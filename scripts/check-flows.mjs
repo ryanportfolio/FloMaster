@@ -1,4 +1,4 @@
-// Drives the booking, callback, tag-switch and zoom-story flows in headed Chrome and
+// Drives the booking, callback, tag-switch and repair flows in headed Chrome and
 // reports pass/fail for each check. Run after `astro build`.
 import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
@@ -131,67 +131,51 @@ try {
   await page.goto(`${base}/faq`);
   check("sticky bar shows from load on FAQ", await page.evaluate(() => !document.querySelector("[data-sticky]").classList.contains("is-waiting")));
 
-  // 7. Zoom story (home): a wheel notch into it starts it and holds the page; a second notch 3 s in
-  // ends it (end state) and the page scrolls on; coming back up shows the end state; after leaving
-  // upward it plays again; End ends it. Phone: a swipe in starts it, a second swipe 3 s in ends it.
+  // 7. The sample follows native scrolling. A fast wheel move must not end it permanently.
   {
-    const st = (p) => p.evaluate(() => ({ mode: window.__zs.mode(), T: Math.round(window.__zs.T()), total: window.__zs.total(), y: Math.round(scrollY), pin: window.__zs.pinY(), why: window.__zs.endWhy()?.why }));
-    // just above the point where the story starts (the section's top within 12% of the screen of its pinned place)
-    // the story loads at the first scroll (or once it is two screens away)
-    const above = async (p) => { await p.evaluate(() => dispatchEvent(new Event("scroll"))); await p.waitForFunction(() => window.__zs); await p.evaluate(() => scrollTo(0, window.__zs.pinY() - Math.round(innerHeight * 0.12) - 40)); };
-    const dctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    const d = await dctx.newPage();
-    await d.goto(`${base}/`);
-    await above(d);
-    await d.waitForTimeout(600);
+    const enter = async (p) => {
+      await p.goto(`${base}/`);
+      await p.evaluate(() => document.fonts.ready);
+      await p.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+      await p.waitForSelector('#zoom[data-live]', { timeout: 8000 });
+      return p.locator('#zoom').evaluate(el => {
+        const plate = el.querySelector('.plate');
+        const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(plate).top);
+        scrollTo({ top: start, behavior: 'instant' });
+        return { start, travel: el.offsetHeight - plate.offsetHeight };
+      });
+    };
+    const d = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+    const { start, travel } = await enter(d);
+    check('repair gives each step room within 2.3 screens', travel >= 1680 && travel <= 860 * 2.3);
     await d.mouse.move(640, 430);
-    await d.mouse.wheel(0, 100);
-    await d.waitForTimeout(1500);
-    let s = await st(d);
-    check("zoom story: a wheel notch into it starts it and holds the page", s.mode === "playing" && Math.abs(s.y - s.pin) <= 2 && s.T > 800, `mode=${s.mode} T=${s.T} y-pin=${s.y - s.pin}`);
-    await d.waitForTimeout(1500);
-    await d.mouse.wheel(0, 100);
-    await d.waitForTimeout(1000);
-    s = await st(d);
-    check("zoom story: a second notch ends it and the page scrolls on", s.mode === "ended" && s.why === "wheel" && s.T === s.total && s.y > s.pin + 20, `mode=${s.mode} why=${s.why} T=${s.T} y-pin=${s.y - s.pin}`);
-    await d.mouse.wheel(0, -100);
-    await d.waitForTimeout(1200);
-    s = await st(d);
-    check("zoom story: scrolling back up into it shows the end state", s.mode === "ended" && s.T === s.total && Math.abs(s.y - s.pin) < 200, `mode=${s.mode} T=${s.T} y-pin=${s.y - s.pin}`);
-    await d.evaluate(() => scrollTo(0, 0));
-    await d.waitForTimeout(500);
-    await above(d);
-    await d.waitForTimeout(600);
-    await d.mouse.wheel(0, 100);
-    await d.waitForTimeout(1200);
-    const again = (await st(d)).mode;
-    await d.keyboard.press("End");
-    await d.waitForTimeout(1200);
-    s = await st(d);
-    const max = await d.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    check("zoom story: plays again after leaving upward; End ends it at the page bottom", again === "playing" && s.mode === "ended" && Math.abs(s.y - max) < 3, `again=${again} mode=${s.mode} y=${s.y} max=${max}`);
-    await dctx.close();
+    await d.mouse.wheel(0, Math.round(travel));
+    await d.waitForSelector('#zoom[data-tested]', { timeout: 3000 });
+    check('fast scroll reaches the dry joint without locking', Math.abs(await d.evaluate(() => scrollY) - start - travel) < 5);
+    await d.mouse.wheel(0, -Math.round(travel / 2));
+    await d.waitForFunction(() => !document.querySelector('#zoom').hasAttribute('data-tested'), null, { timeout: 3000 });
+    check('reverse scroll restores an intermediate repair step', await d.locator('#zoom .step').evaluateAll(steps => {
+      const index = steps.findIndex(el => el.hasAttribute('data-current'));
+      return index > 0 && index < steps.length - 1;
+    }));
+    await d.keyboard.press('End');
+    await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
+    check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));
+    await d.close();
 
     // Touch: phone width, real touch input through the DevTools protocol.
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const t = await tctx.newPage();
     const cdp = await tctx.newCDPSession(t);
-    await t.goto(`${base}/`);
-    await above(t);
-    await t.waitForTimeout(600);
+    const phone = await enter(t);
     const swipe = async (dist) => {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 230, y: 380 + dist / 2 }] });
       for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 230, y: 380 + dist / 2 - (i * dist) / 8 }] }); await t.waitForTimeout(16); }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
-    await swipe(200);
-    await t.waitForTimeout(3000);
-    s = await st(t);
-    check("zoom story: a swipe into it starts it and holds the page (phone)", s.mode === "playing" && Math.abs(s.y - s.pin) <= 2, `mode=${s.mode} T=${s.T} y-pin=${s.y - s.pin}`);
     await swipe(300);
-    await t.waitForTimeout(1200);
-    const s2 = await st(t);
-    check("zoom story: a second swipe ends it and the page scrolls with it (phone)", s2.mode === "ended" && s2.why === "swipe" && s2.T === s2.total && s2.y > s.y + 50, `mode=${s2.mode} why=${s2.why} y ${s.y} -> ${s2.y}`);
+    await t.waitForFunction(y => scrollY > y + 100, phone.start, { timeout: 3000 });
+    check('a single phone swipe advances the page', await t.evaluate(() => scrollY) > phone.start + 100);
     await tctx.close();
   }
 

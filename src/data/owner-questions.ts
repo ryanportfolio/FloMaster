@@ -190,14 +190,6 @@ const questions: Omit<QuestionItem, "id" | "kind" | "n">[] = [
     ],
     options: ["1 note per service is fine", "1 note per job (write them under Price ranges, Part 1)"],
   },
-  {
-    title: "Real street on the map",
-    body: [
-      "Zoom story on the home page: zooms from a Hampton Roads map down to 1 Norfolk house, into the leak in its wall.",
-      "Map shows a real Norfolk block around W 36th St (Park Place). House on it is made up.",
-    ],
-    options: ["Fine as it is", "Use a street from a real job (customer's OK)", "Use a made-up place"],
-  },
 ];
 
 // ---- Part 3: photo shot list ----
@@ -235,28 +227,6 @@ const shotGroups: { title: string; intro?: string[]; outro?: string[]; shots: Sh
     ],
     shots: [
       { id: "shot.10", title: "The problem, as you found it", codes: "P28", body: "Leak, drip, stain. Before you touch anything.", where: "Home page top, under the X-ray lens" },
-    ],
-  },
-  {
-    title: "The zoom story (P28, P40)",
-    intro: [
-      "On the home page now: zooms from Hampton Roads into 1 Norfolk house, through its gable wall to a corroded copper joint, shows the repair, pulls back out to the closed, dry wall.",
-      "Map part (all of Hampton Roads down to about a dozen blocks) is drawn from OpenStreetMap, the free public map: no photos. Everything closer in is AI drawings now (P28), and the job is a sample (P40).",
-      "From 1 real job, minimum 6 shots of 1 leak inside a wall. Each shot centered on what the next one shows. All straight on, landscape, camera's highest resolution.",
-    ],
-    outro: [
-      "2 limits: real photos won't line up as perfectly as drawings, so the zoom fades photo to photo instead of gliding.",
-      "Map zooms to the customer's real block, so the house would be findable. See question 6 in Part 2.",
-    ],
-    // Ids kept from when the sink job had 3 shots (shot.11 and shot.12 retired), so answers
-    // already saved stay with their shots; the numbers shown run on from 9.
-    shots: [
-      { id: "shot.13", title: "The house", codes: "P28, P40", body: "Outside of the house, straight on, leak wall in the middle. Straight down from above (drone) matches the map best; from the street works if the story cuts from map to it.", where: "Home page, zoom story" },
-      { id: "shot.14", title: "The wall before", codes: "P28, P40", body: "Stained wall, straight on, stain in the center.", where: "Home page, zoom story" },
-      { id: "shot.15", title: "The wall opened", codes: "P28, P40", body: "Same spot as the stained wall photo: the opening, pipe between the studs, wet stain.", where: "Home page, zoom story" },
-      { id: "shot.16", title: "The failed joint", codes: "P28, P40", body: "Close, joint in the center, crack or drip sharp.", where: "Home page, zoom story" },
-      { id: "shot.17", title: "The joint repaired", codes: "P28, P40", body: "Same spot and framing as the failed joint photo.", where: "Home page, zoom story" },
-      { id: "shot.18", title: "The wall closed and dry", codes: "P28, P40", body: "Same spot as the stained wall photo.", where: "Home page, zoom story" },
     ],
   },
 ];

@@ -1,356 +1,309 @@
 ---
-// The zoom story: one sample job in Norfolk, played as one camera move from the Hampton Roads
-// chart down to a failed copper joint inside a wall, the repair, and the pull-back to the closed,
-// dry house (22.3 s). Beside the stage (below it on a phone) a carbon-copy work order fills in as
-// the camera finds the job. Ported from the approved scroll-zoom specimen (v3).
-//
-// Playback (src/scripts/zoom-story.js): scrolling down into the section starts it; the page holds
-// while it plays. A second scroll or swipe ends it (end state) and the page moves on; so do End,
-// Home, Tab, anchor links, find-in-page and the scrollbar. It plays the same with reduced motion.
-// At rest (no script, no WebGL 2, or the story's code or a picture failed to load): the whole work
-// order, filled in, and five stills with captions. "Sample job" stays visible on the work order and
-// the first caption: the job is an illustration, not a real one (P40).
-//
-// Pictures: public/zoom/ (fixed URLs, see src/data/zoom-story.ts). Nothing here loads with the
-// first screen: the layers are fetched by script once the section is about two screens away,
-// every <img> is lazy, and the postmark's chart crop gets its URL from the same script.
-import Fact from "./Fact.astro";
-import { facts, isPublicBuild, photoFacts } from "../data/facts";
-import { zoomLayers, zoomPlaces, zoomStory, zoomRows, zoomNotes, zoomSnapLeak, zoomStills } from "../data/zoom-story";
+import Fact from './Fact.astro';
+import { zoomNotes } from '../data/zoom-story';
 
-const Z = "/zoom/";
-const zIndex = (l: (typeof zoomLayers)[number]) => l.level * 10 + zoomLayers.filter((x) => x.level === l.level).indexOf(l);
-const beatOf = (key: string) => zoomRows.find((r) => r.key === key)!.beat;
-const RING = "M170 22 C 140 4, 50 2, 20 26 C -6 48, 18 92, 96 94 C 176 96, 204 62, 184 32 C 172 14, 146 8, 118 9";
-// The P28 tag (prototype, tags on): on the stage, and on the first still when the section is at rest
-const photoTag = `Illustrations · ${photoFacts.beforeAfter.code}: AI stand-ins now, for one real job before launch`;
+const stages = [
+  ['Failed', 'Pinhole at a corroded joint'],
+  ['Removed', 'Water off, old joint cut out'],
+  ['Fitting', 'New copper'],
+  ['Soldering', 'Heat draws solder into the joint'],
+  ['Tested', 'Dry, under pressure'],
+];
 ---
-<script is:inline>
-  // Before the section is parsed: switch to the playable layout at once (no reflow from the still
-  // sequence). Without WebGL 2 the story's script switches back to the stills; asking for a WebGL
-  // context here would hold up the first screen.
-  document.documentElement.classList.add("zs-on");
-</script>
-<section class="zs" id="zoom" aria-labelledby="zs-h" data-reveal="off">
-  <h2 class="visually-hidden" id="zs-h">One leak in a Norfolk wall</h2>
-  <div class="zs-pin">
 
-    <div class="zs-side" data-side="a" role="group" aria-label="Work order">
-      <div class="sa-band" aria-hidden="true"></div>
-      <div class="sa-post" data-beat={beatOf("where")} aria-hidden="true">
-        <svg viewBox="0 0 270 124">
-          <defs><clipPath id="sa-pc"><circle cx="62" cy="62" r="41"/></clipPath><path id="sa-pr" d="M62 62 m-50 0 a50 50 0 1 1 100 0 a50 50 0 1 1 -100 0"/></defs>
-          <image data-href={`${Z}L1-d2000.webp`} x="-18" y="8" width="160" height="108" preserveAspectRatio="xMidYMid slice" clip-path="url(#sa-pc)"/>
-          <circle cx="62" cy="62" r="41" class="sa-post-in"/><circle cx="62" cy="62" r="59" class="sa-post-out"/>
-          <text class="sa-post-t"><textPath href="#sa-pr">NORFOLK VIRGINIA &#8226; HAMPTON ROADS &#8226;</textPath></text>
-          <path class="sa-post-w" d="M132 40 c 12 -10 24 -10 36 0 s 24 10 36 0 s 24 -10 36 0 s 18 6 24 4 M132 62 c 12 -10 24 -10 36 0 s 24 10 36 0 s 24 -10 36 0 s 18 6 24 4 M132 84 c 12 -10 24 -10 36 0 s 24 10 36 0 s 24 -10 36 0 s 18 6 24 4"/>
-        </svg>
+<section id="zoom" class="copper" aria-labelledby="copper-title" data-reveal="off">
+  <div class="plate">
+    <div class="fallback-before" aria-hidden="true">
+      <img src="/zoom/copper-leak.webp" alt="" loading="lazy" width="1600" height="900" />
+      <span>Failed &nbsp;/&nbsp; Pinhole at a corroded joint</span>
+    </div>
+    <div class="drawing" aria-hidden="true">
+      <img src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" />
+      <canvas></canvas>
+    </div>
+    <header class="caption">
+      <div class="folio">
+        <Fact k="sampleJob"><span class="sample-label">Sample job</span></Fact>
+        <span>Norfolk <i>/</i> Gable wall</span>
       </div>
-      <figure class="sa-snap sa-snap--failed" data-beat={beatOf("failed")} aria-hidden="true">
-        <span class="sa-snap-img"><img src={`${Z}snap-failed.webp`} alt="" width="320" height="320" loading="lazy" decoding="async"><svg class="sa-snap-ring" data-beat={beatOf("failed")} style={`left:${zoomSnapLeak[0] - 19}%;top:${zoomSnapLeak[1] - 15}%`} viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d={RING}/></svg></span>
-        <span class="sa-tape sa-tape--l"></span><span class="sa-tape sa-tape--r"></span>
-      </figure>
-      <figure class="sa-snap sa-snap--fixed" data-beat={beatOf("fixed")} aria-hidden="true">
-        <span class="sa-snap-img"><img src={`${Z}snap-fixed.webp`} alt="" width="320" height="320" loading="lazy" decoding="async"></span>
-        <svg class="sa-tick" data-beat={beatOf("fixed")} viewBox="0 0 60 30" aria-hidden="true"><path pathLength="1" d="M5 15 C 9 18, 13 22, 19 27 C 28 15, 40 7, 56 3"/></svg>
-        <span class="sa-tape sa-tape--l"></span><span class="sa-tape sa-tape--r"></span>
-      </figure>
-      <div class="sa-stack">
-        <div class="sa-slip">
-          <div class="sa-top">
-            <p class="sa-title"><Fact k="sampleJob" text="Work order" /> <span class="sample-label">Sample job</span></p>
-            <p class="sa-no"><span class="sa-no-v">Va. Master Plumber</span></p>
-          </div>
-          <dl class="sa-f">
-            {zoomRows.map((r) => (
-              <div class={`sa-row sa-row--${r.key}`}><dt>{r.label}</dt><dd>{r.key === "tested" ? (
-                <><Fact k="workPromises"><span class="sa-v" data-beat={r.beat} data-sr data-tier="0.12">{r.value}</span></Fact><span class="sa-stamp" data-beat={r.beat} aria-hidden="true">Tested dry</span></>
-              ) : (
-                <span class="sa-v" data-beat={r.beat} data-sr data-tier="0.12">{r.value}</span>
-              )}</dd></div>
-            ))}
-          </dl>
-          <div class="sa-notes">
-            <p class="sa-notes-k">Notes</p>
-            {zoomNotes.map((n) => <p class="sa-line"><span data-beat={n.beat} data-sr data-tier="0.3">{n.text}</span></p>)}
-          </div>
+      <h2 id="copper-title">One leak in a<br /> Norfolk wall</h2>
+    </header>
+    <button type="button" class="pause" aria-label="Pause scene motion" aria-pressed="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path class="bars" d="M7 5v10m6-10v10" /><path class="play" d="m7 4 8 6-8 6z" />
+      </svg>
+    </button>
+    <div class="callout" aria-hidden="true">
+      <span class="leader"></span><span class="call-label">Tested</span>
+    </div>
+    <div class="record">
+      <div class="readout" aria-hidden="true">
+        <div class="index"><span>Work order</span><span class="count">05 <i>/</i> 05</span></div>
+        <div class="steps">
+          {stages.map(([label, title], i) => (
+            <div class="step" data-current={i === 4 ? '' : undefined}>
+              <span>{label}</span><strong>{title}</strong>
+            </div>
+          ))}
         </div>
+        <div class="rule">{stages.map(() => <b></b>)}</div>
+      </div>
+      <div class="summary">
+        <Fact k="workPromises">{zoomNotes.map(n => <span class="promise">{n}.</span>)}</Fact>
       </div>
     </div>
-    <div class="zs-stage">
-      <img class="zs-poster" src={`${Z}L0-d2000.webp`} alt="" aria-hidden="true" width="1500" height="1000" loading="lazy" decoding="async">
-      <canvas aria-hidden="true"></canvas>
-      {/* over the pictures, placed by the camera: place names on the opening chart, the falling drip */}
-      <div class="zs-fx" aria-hidden="true">
-        {zoomPlaces.map((p) => <span class={`zs-name zs-name--${p.side}`} data-x={p.x} data-y={p.y} data-late={p.late ? "1" : undefined}>{p.name}</span>)}
-        <svg class="zs-drop" viewBox="0 0 40 56"><defs><linearGradient id="zs-dg" x1="0" x2="1"><stop offset="0" stop-color="#8cc6ea"/><stop offset=".55" stop-color="#d9effb"/><stop offset="1" stop-color="#6aaed6"/></linearGradient></defs><path d="M20 2 C 26 16, 37 28, 37 38 A 17 17 0 0 1 3 38 C 3 28, 14 16, 20 2 Z" fill="url(#zs-dg)" stroke="#1b3556" stroke-width="2.4"/><path d="M12 36 C 12 31, 14 28, 16 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
-      </div>
-      <div class="zs-layers visually-hidden">
-        {zoomLayers.map((l) => <img alt={l.alt} data-key={l.key} data-level={l.level} data-whole={l.whole ? "1" : undefined} data-patch-of={l.patchOf} data-box={l.box?.join(",")} data-base={`${Z}${l.key}`} decoding="async" style={`z-index:${zIndex(l)}`}>)}
-      </div>
-      <p class="zs-credit">Map &copy; OpenStreetMap contributors</p>
-      {!isPublicBuild && <span class="photo-tag">{photoTag}</span>}
-    </div>
+    <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. Heat draws solder into the joint. With the water back on, the seam stays dry under pressure.</p>
   </div>
-  <div class="zs-stills">
-    {zoomStills.map((s, i) => {
-      const row = zoomRows[s.row];
-      const note = s.note !== undefined ? zoomNotes[s.note].text : null;
-      const caption = <><b>{row.label}:</b> {row.value}{note && <><br>{note}</>}</>;
-      return (
-        <figure class="zs-still">
-          <div class="zs-still-img"><div class:list={["zs-still-frame", { "zs-still-frame--whole": s.whole }]}>
-            <img src={`${Z}${s.src}-d2000.webp`} alt={s.alt} width="1500" height="1000" loading="lazy" decoding="async">
-            {s.patch && <img class="zs-patch" src={`${Z}${s.patch}-d2000.webp`} alt="" style={s.style} loading="lazy" decoding="async">}
-          </div></div>
-          <figcaption>{i === 0 && <><span class="sample-label">Sample job</span> </>}{caption}</figcaption>
-          {i === 0 && !isPublicBuild && <span class="photo-tag">{photoTag}</span>}
-        </figure>
-      );
-    })}
-    <p class="zs-credit zs-credit--still">Map &copy; OpenStreetMap contributors</p>
-  </div>
-  <script type="application/json" id="zs-story" set:html={JSON.stringify(zoomStory)}></script>
 </section>
 
 <script>
-  // The story's code loads at the visitor's
-  // first scroll, swipe or key press, or once the section is about two screens away, whichever
-  // comes first. Loaded with the page, its 32 KB sat in the first screen's critical path and cost
-  // the phone LCP about 0.25 s in Lighthouse.
-  // If the code does not arrive, the section shows at rest (the stills and the whole work order,
-  // as without script) and the next scroll, swipe or key press tries once more. Chrome remembers a
-  // module that failed to load and fails the same import again without asking the server, so the
-  // retry asks for the chunk's address (named in the error) with a query added.
-  const section = document.getElementById("zoom");
-  const INPUT = ["wheel", "touchstart", "keydown", "scroll"];
-  let state: "idle" | "loading" | "done" = "idle";
-  let tries = 0;
-  let again = "";
-  const listen = (on: boolean) => { for (const t of INPUT) (on ? addEventListener : removeEventListener)(t, go, { capture: true, passive: true } as AddEventListenerOptions); };
-  const go = () => {
-    if (state !== "idle") return;
-    state = "loading";
-    listen(false);
-    io?.disconnect();
-    (again ? import(/* @vite-ignore */ again) : import("../scripts/zoom-story.js")).then(() => { state = "done"; }, (e) => {
-      document.documentElement.classList.remove("zs-on");
-      const url = String(e?.message ?? "").match(/https?:\/\/\S+?\.js/)?.[0];
-      again = url ? `${url}?retry=${Date.now()}` : "";
-      state = ++tries < 2 ? "idle" : "done";
-      if (state === "idle") listen(true);
-    });
-  };
-  listen(true);
-  const io = section && "IntersectionObserver" in window ? new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) go(); }, { rootMargin: "200% 0px" }) : null;
-  if (section) io?.observe(section);
+  const section = document.querySelector<HTMLElement>('#zoom');
+  if (section && 'IntersectionObserver' in window) {
+    const load = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      load.disconnect();
+      import('./copper/scene').then(({ mount }) => mount(section)).catch(() => {
+        // Keep the static repair if the module cannot load.
+      }).finally(() => section.setAttribute('data-ready', ''));
+    }, { rootMargin: '100% 0px' });
+    load.observe(section);
+  } else {
+    section?.setAttribute('data-ready', '');
+  }
 </script>
 
-<style is:global>
-  /* ---------- The zoom ---------- */
-
-  .zs { position: relative; background: var(--surface-paper); }
-  /* The pin fills the screen under the sticky top area (and, on a phone, above the Call and Book
-     bar); the page holds there while the story plays. */
-  .zs-pin { position: sticky; top: var(--sticky-h); height: calc(100svh - var(--sticky-h)); display: grid; grid-template-rows: minmax(46%, 1fr) auto; gap: 0.6rem; padding: 0.6rem; }
-  .zs-stage { position: relative; overflow: hidden; background: var(--paper); border-radius: 18px; contain: strict; min-height: 0; }
-  .zs-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
-  .zs-stage canvas.is-live { opacity: 1; }
-  /* the opening chart as a plain image, under the canvas until the canvas has drawn it */
-  .zs-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  /* place names and the drip: positioned by the script with the camera; transform and opacity only */
-  .zs-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .zs-name { position: absolute; left: 0; top: 0; white-space: nowrap; font: 700 clamp(.875rem, .8rem + .3vw, 1.0625rem)/1 var(--font-slab); letter-spacing: .04em; color: var(--navy-900); opacity: 0; will-change: transform, opacity;
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px rgb(255 255 255 / .9); }
-  .zs-name::before { content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--navy-900); box-shadow: 0 0 0 2px #fff; }
-  .zs-name--r { padding-left: 13px; translate: -3.5px -50%; }
-  .zs-name--r::before { left: 0; }
-  .zs-name--l { padding-right: 13px; translate: calc(3.5px - 100%) -50%; }
-  .zs-name--l::before { right: 0; }
-  .zs-drop { position: absolute; left: 0; top: 0; width: 40px; height: 56px; opacity: 0; transform-origin: 0 0; will-change: transform, opacity; }
-  /* the chart is drawn from OpenStreetMap data */
-  .zs-credit { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 2; margin: 0; padding: 0.1rem 0.4rem; border-radius: 4px; background: rgb(255 255 255 / 0.85); color: var(--ink-soft); font: 400 0.75rem/1.4 var(--font-body); pointer-events: none; }
-  .zs-credit--still { position: static; background: none; padding: 0; }
-  .zs-side { position: relative; min-height: 0; overflow: hidden; border-radius: 18px; }
+<style>
+  .copper {
+    --pad: clamp(1rem, 5.1vw, 7rem);
+    --cta: 0px;
+    /* Even the shortest action spans two standard wheel notches on desktop. */
+    --travel: max(1680px, 220svh);
+    --stage: calc(100svh - var(--sticky-h) - var(--cta));
+    position: relative;
+    isolation: isolate;
+    scroll-margin-top: var(--sticky-h);
+    background: #0b1721;
+    color: #f4f3ef;
+  }
+  @media (pointer: coarse) { .copper { --travel: 190svh; } }
+  .plate {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Reserve the travel while the lazy scene downloads, not after a fast scroll. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel)); }
+  }
+  .copper[data-live] { height: calc(var(--stage) + var(--travel)); }
+  .copper[data-live] .plate {
+    position: sticky;
+    display: block;
+    top: var(--sticky-h);
+    height: var(--stage);
+    container-type: size;
+  }
+  .drawing, .fallback-before { position: relative; height: clamp(14rem, 36svh, 32rem); }
+  .drawing { grid-row: 3; }
+  .fallback-before { grid-row: 2; }
+  .drawing img, .drawing canvas, .fallback-before img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fallback-before span {
+    position: absolute;
+    inset: auto var(--pad) 1rem;
+    width: fit-content;
+    max-width: calc(100% - 2 * var(--pad));
+    padding: .25rem .5rem;
+    background: #101b21;
+  }
   @media (min-width: 900px) {
-    .zs-pin { grid-template-columns: minmax(22rem, 31%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 1.25rem; gap: 1.5rem; }
-    .zs-poster { inset: 3%; width: 94%; height: 94%; object-fit: contain; }
+    .copper:not([data-live]) .plate { grid-template-columns: 1fr 1fr; }
+    .caption, .record { grid-column: 1 / -1; }
+    .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 2; height: auto; aspect-ratio: 16 / 9; }
   }
-  /* At rest (no script, no WebGL 2, or the story's code or a picture failed to load): the whole
-     work order, filled in, then a short still sequence instead of the zoom */
-  html:not(.zs-on) .zs-pin { position: static; height: auto; max-width: 34rem; margin: 0 auto; padding: var(--band-space) clamp(0.6rem, 3vw, 1.25rem) 0; }
-  html:not(.zs-on) .zs-stage { display: none; }
-  html:not(.zs-on) .zs .sr-word { transform: none; }
-  html:not(.zs-on) .zs .sr-char { opacity: 1; }
-  html:not(.zs-on) .zs .sa-post { opacity: .95; }
-  html:not(.zs-on) .zs .sa-stamp { opacity: .9; }
-  html:not(.zs-on) .zs .sa-snap { opacity: 1; }
-  html:not(.zs-on) .zs :is(.sa-tick, .sa-snap-ring) { stroke-dashoffset: 0; }
-  html:not(.zs-on) .zs .sa-row--tested .fact-tag { opacity: 1; }
-  html.tags-on:not(.zs-on) .zs .sa-row--tested .fact-v { outline-color: #e0a100; }
-  @media (min-width: 900px) { html:not(.zs-on) [data-side="a"] { min-height: 38rem; } }
-  .zs-stills .sample-label { vertical-align: 0.2em; }
-  .zs-stills { display: grid; gap: 2.5rem; max-width: 60rem; margin: 0 auto; padding: var(--band-space) 1.25rem; }
-  .zs-still { position: relative; margin: 0; }
-  .zs-still-img { aspect-ratio: 3 / 2; overflow: hidden; border-radius: 18px; background: var(--paper); }
-  .zs-still-frame { position: relative; width: 100%; height: 100%; transform: scale(1.6); }
-  .zs-still-frame--whole { transform: none; }
-  .zs-still-frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .zs-still-frame .zs-patch { inset: auto; }
-  .zs-still figcaption { margin-top: 0.75rem; font: 600 1.25rem/1.35 var(--font-slab); color: var(--navy-900); }
-  html:not(.zs-on) .zs-pin { display: block; }
-  .zs-on .zs-stills { display: none; }
+  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before { display: none; }
+  .copper[data-live] canvas { display: block; }
+  .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
-  /* ---------- Text reveal: harnessfirmware.com split-reveal (masked line > word > character) ---------- */
-  .zs .sr { --mt: .12em; --mx: .15em; --mb: .28em; }
-  .zs .sr-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .zs .sr-visual { display: block; }
-  .zs .sr-visual:has(> .sr-mask) { display: flex; flex-direction: column; }
-  .zs .sr-mask { position: relative; display: block; overflow: clip; padding: var(--mt) var(--mx) var(--mb); margin: calc(-1 * var(--mt)) calc(-1 * var(--mx)) calc(-1 * var(--mb)); }
-  .zs .sr-line { display: block; }
-  .zs .sr-word { display: inline-block; transform: translateY(calc(100% + var(--mt) + var(--mb))); }
-  .zs .sr-char { display: inline-block; opacity: 0; }
-  .zs .sr.is-in .sr-word { transform: none; }
-  .zs .sr.is-in .sr-char { opacity: 1; }
-  .zs .sr.is-out .sr-word { transform: translateY(calc(-100% - var(--mt) - var(--mb))); }
-  .zs .sr.is-out .sr-char { opacity: 0; }
-  /* The P38 tag (prototype, tags on) and the P40 tag arrive with their entries. */
-  .zs .sa-row--tested .fact-tag { opacity: 0; }
-  .zs .sa-row--tested:has(.sa-v.is-in) .fact-tag { opacity: 1; }
-  .zs .sa-row--tested .fact-v { display: block; width: fit-content; }
-  .tags-on .zs .sa-row--tested .fact-v:not(:has(.is-in)) { outline-color: transparent; }
-
-  /* ---------- The column: a carbon-copy work order on the card's navy waves ---------- */
-  .zs { --zs-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath d='M0 14C12 3.33 36 3.33 48 14S84 24.67 96 14V0H0Z'/%3E%3C/svg%3E"); }
-  [data-side="a"] { background: var(--paper); display: flex; flex-direction: column; justify-content: flex-end; padding: 1.6rem 1.6rem 1.8rem; }
-  .sa-band { position: absolute; inset: 0 0 auto 0; height: 46%; background: var(--navy) var(--waves) 0 0 / 96px 48px;
-    -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 23px) no-repeat, var(--zs-edge) 0 100% / 96px 24px repeat-x;
-    mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 23px) no-repeat, var(--zs-edge) 0 100% / 96px 24px repeat-x; }
-  .sa-stack { position: relative; padding: 0 12px 12px 0; }
-  /* the matching copy under the first, offset and turned a little */
-  .sa-stack::before { content: ""; position: absolute; inset: 12px 0 0 12px; border-radius: 18px; background: var(--sky-100); box-shadow: 0 2px 6px rgb(12 27 48 / .18); transform: rotate(1.2deg); }
-  .sa-slip { position: relative; background: var(--white); border-radius: 18px; box-shadow: 0 18px 40px rgb(12 27 48 / .28), 0 2px 6px rgb(12 27 48 / .16); padding: 1.4rem 1.6rem 1rem; }
-  .sa-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .15rem 1rem; padding-bottom: .55rem; border-bottom: 2px solid var(--navy); }
-  .sa-title { margin: 0; font: 700 var(--step-1)/1.2 var(--font-slab); color: var(--navy-900); }
-  .sa-no { margin: 0; text-align: right; line-height: 1.25; }
-  .sa-no-k { display: block; font: 600 var(--step--2)/1.3 var(--font-body); color: var(--ink-soft); }
-  .sa-no-v { font: 700 var(--step--1)/1.3 var(--font-slab); color: var(--navy-900); white-space: nowrap; }
-  .sa-f { margin: 0; }
-  .sa-row { position: relative; display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .1rem 1rem; align-items: baseline; padding: .7rem 0; border-bottom: 1px solid var(--line); min-height: 3.4rem; }
-  .sa-row dt { font: 600 var(--step--1)/1.35 var(--font-body); color: var(--ink-soft); }
-  .sa-row dd { position: relative; margin: 0; font: 700 var(--step-1)/1.25 var(--font-slab); color: var(--navy-900); }
-  .sa-v { display: block; }
-  .sa-notes { position: relative; padding: .8rem 0 .2rem; }
-  .sa-notes-k { margin: 0 0 .3rem; font: 600 var(--step--1)/1.35 var(--font-body); color: var(--ink-soft); }
-  .sa-line { margin: 0 0 .4rem; font: 500 var(--step-0)/1.35 var(--font-slab); color: var(--navy-900); }
-  /* stamps and the snapshot land with a thump; hidden until their beat */
-  .sa-post, .sa-stamp, .sa-snap { position: absolute; opacity: 0; pointer-events: none; }
-  .sa-post { left: 1.2rem; top: 1.6rem; width: min(62%, 17rem); transform: rotate(-8deg); --r: -8deg; }
-  .sa-post svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .sa-post-in, .sa-post-out { fill: none; stroke: var(--white); stroke-width: 2.5; }
-  .sa-post-in { stroke-width: 3; }
-  .sa-post-t { fill: var(--white); font: 800 11.5px/1 var(--font-slab); letter-spacing: 1.7px; }
-  .sa-post-w { fill: none; stroke: var(--white); stroke-width: 3.2; stroke-linecap: round; }
-  .sa-post.is-in { opacity: .95; }
-  /* Tested dry: stamped over the foot of the slip */
-  .sa-stamp { right: .1rem; bottom: -.2rem; margin: 0; padding: .35rem .7rem .3rem; border: 3px solid #1d4e8f; border-radius: 6px; color: #1d4e8f; font: 800 1.3rem/1 var(--font-slab); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; transform: rotate(-9deg); --r: -9deg; mix-blend-mode: multiply;
-    -webkit-mask: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / .72) 85%); mask: radial-gradient(circle at 30% 40%, #000 55%, rgb(0 0 0 / .72) 85%); }
-  .sa-stamp.is-in { opacity: .9; }
-  @keyframes sa-thump { from { opacity: 0; transform: rotate(var(--r)) scale(1.9); } 60% { opacity: 1; } to { opacity: .9; transform: rotate(var(--r)) scale(1); } }
-  /* the snapshot of the failed joint, taped above the slip; the leak circled in red pen */
-  .sa-snap { right: 1.4rem; top: 1.3rem; width: min(40%, 12rem, 21vh); margin: 0; padding: .5rem .5rem 1.5rem; background: #fdfdfb; box-shadow: 0 12px 26px rgb(0 0 0 / .38), 0 1px 3px rgb(0 0 0 / .25); transform: rotate(5deg); }
-  .sa-snap-img { position: relative; display: block; aspect-ratio: 1; overflow: hidden; }
-  .sa-snap-img img { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* the repair, dropped over the failed joint, down and to the left; its tick in pen */
-  .sa-snap--fixed { right: calc(1.4rem + min(40%, 12rem, 21vh) * .74); top: calc(1.3rem + min(40%, 12rem, 21vh) * .4); transform: rotate(-6deg); --r: -6deg; }
-  @keyframes sa-drop2 { from { opacity: 0; transform: translate(-1rem, -1.4rem) rotate(-16deg) scale(1.08); } 40% { opacity: 1; } to { opacity: 1; transform: rotate(-6deg); } }
-  .sa-tick { position: absolute; right: .55rem; bottom: .2rem; width: 2.6rem; height: 1.3rem; overflow: visible; fill: none; stroke: #1d4e8f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .sa-tick.is-in { stroke-dashoffset: 0; }
-  .sa-tick.is-out { opacity: 0; }
-  .sa-snap-ring { position: absolute; width: 38%; height: 30%; overflow: visible; fill: none; stroke: #c62828; stroke-width: 3.2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .sa-snap-ring.is-in { stroke-dashoffset: 0; }
-  .sa-snap-ring.is-out { opacity: 0; }
-  .sa-tape { position: absolute; top: -.55rem; width: 3.4rem; height: 1.15rem; background: rgb(228 241 249 / .8); box-shadow: 0 1px 2px rgb(12 27 48 / .15); }
-  .sa-tape--l { left: -1rem; transform: rotate(-32deg); }
-  .sa-tape--r { right: -1rem; transform: rotate(28deg); }
-  .sa-snap.is-in { opacity: 1; }
-  @keyframes sa-drop { from { opacity: 0; transform: translate(1.2rem, -1.4rem) rotate(14deg) scale(1.08); } 40% { opacity: 1; } to { opacity: 1; transform: rotate(5deg); } }
-  .sa-post.is-out, .sa-stamp.is-out, .sa-snap.is-out { opacity: 0; }
-  /* ---------- Shorter columns (desktop under 980 px tall, and phones): a tighter slip, so the
-     snapshots above it stay in view. Values drop to body size (the floor), not below. ---------- */
-  @media (max-width: 899px), (max-height: 980px) {
-    [data-side="a"] { padding: 1.2rem 1.2rem 1.3rem; }
-    .sa-slip { padding: 1rem 1.25rem .7rem; }
-    .sa-row { grid-template-columns: 4.6rem minmax(0, 1fr); padding: .4rem 0; min-height: 0; }
-    .sa-row dd { font-size: var(--step-0); }
-    .sa-notes { padding-top: .5rem; }
-    .sa-stamp { font-size: 1.02rem; bottom: -.35rem; }
+  .caption { grid-row: 1; padding: 1.5rem var(--pad); }
+  .copper[data-live] .caption {
+    position: absolute;
+    inset: 6% calc(var(--pad) + 56px) auto var(--pad);
+    padding: 0;
+    z-index: 2;
+    pointer-events: none;
   }
-  /* ---------- Phones: the picture above, the work order under it as on desktop, without the notes
-     (owner's call, to leave the picture room). The site's phone has a sticky top area above the
-     pin and the Call and Book bar below it, so the pin stops above the bar. ---------- */
+  .folio, .index, .callout, .step span {
+    font: 600 clamp(.875rem, .8vw, 1rem)/1.2 var(--font-body);
+    letter-spacing: .045em;
+  }
+  .folio, .index { display: flex; gap: .8em; align-items: center; flex-wrap: wrap; }
+  .folio i, .index i { font-style: normal; color: #b6c8ce; }
+  .folio :global(.sample-label) {
+    border-radius: 0;
+    border: 1px solid #a89a80;
+    color: #efe2ca;
+    background: transparent;
+    font-size: inherit;
+    line-height: 1.3;
+    padding: .22em .45em;
+  }
+  .caption h2 {
+    font: 650 clamp(2rem, min(4.9vw, 8.2svh), 6rem)/.99 var(--font-slab);
+    letter-spacing: -.05em;
+    color: #f3f1ea;
+    margin: .28em 0 0;
+  }
+  .pause {
+    position: absolute;
+    inset: 6% var(--pad) auto auto;
+    height: 44px;
+    width: 44px;
+    border: 1px solid #9caaaf;
+    border-radius: 50%;
+    color: #eff4f4;
+    background: #101b21;
+    cursor: pointer;
+    display: none;
+    place-items: center;
+    z-index: 3;
+  }
+  .pause:focus-visible { outline: 3px solid #fff1cd; outline-offset: 3px; }
+  .pause svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .pause .play, .pause[aria-pressed=true] .bars { display: none; }
+  .pause[aria-pressed=true] .play { display: block; }
+  .copper[data-live] .pause { display: grid; }
+
+  .record {
+    grid-row: 4;
+    padding: 1.5rem var(--pad);
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .copper[data-live] .record {
+    position: absolute;
+    inset: auto 0 0;
+    padding-block: 1.5rem clamp(1rem, 5cqh, 4rem);
+    background: linear-gradient(transparent, #0b1721bd 22%, #0b1721f5);
+  }
+  .readout { width: min(34rem, 55%); min-width: 0; }
+  .index { color: #d1dfe3; gap: 1.5em; }
+  .count { font-variant-numeric: tabular-nums; color: #e8ddd1; }
+  .step, .step span { display: none; }
+  .step[data-current] { display: block; }
+  .copper[data-live] .steps { display: grid; }
+  .copper[data-live] .step {
+    display: block;
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 90ms linear;
+  }
+  .copper[data-live] .step[data-current] { opacity: 1; }
+  .step strong {
+    font: 550 clamp(1.5rem, 3.05vw, 3.8rem)/1.08 var(--font-slab);
+    letter-spacing: -.037em;
+    display: block;
+    margin: .25em 0 .4em;
+    color: #f6f1e9;
+  }
+  .rule { display: flex; gap: 4px; width: min(100%, 19rem); }
+  .rule b { flex: 1; height: 2px; background: #dca579; }
+  .rule b[data-next] { background: #66777e; }
+  .summary {
+    color: #e1e8e8;
+    font-size: clamp(.875rem, 1.05vw, 1.2rem);
+    line-height: 1.4;
+    text-align: right;
+  }
+  .folio :global(.fact) { pointer-events: auto; }
+  .summary :global(.fact-v) { display: inline-block; }
+  .summary :global(.fact-q) { inset: auto 0 100% auto; margin: 0 0 4px; }
+  .summary :global(.fact-q::before) { top: 100%; bottom: auto; }
+  @media (max-width: 600px) and (orientation: portrait) {
+    .summary :global(.fact-q) { left: 0; right: auto; }
+    :global(.tags-on) .copper :global(.fact-tag) { display: table; margin-inline: 0; }
+    .copper :global(.fact-q) { max-width: min(18rem, 84vw); }
+  }
+  .promise { display: block; }
+  .copper[data-live]:not([data-tested]) .summary:not(:focus-within) {
+    position: absolute;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+
+  /* scene.ts positions the dot. The line continues below the lit metal. */
+  .callout {
+    --rise: clamp(30px, 6cqh, 66px);
+    --run: clamp(14px, 2.5cqw, 44px);
+    position: absolute;
+    left: 64%;
+    top: 66%;
+    display: none;
+    align-items: center;
+    gap: .4em;
+    padding-top: var(--rise);
+    color: #ecf5f4;
+    font-weight: 500;
+    pointer-events: none;
+  }
+  .copper[data-live] .callout { display: flex; }
+  .call-label { background: #101b21eb; padding: .15em .34em; }
+  .leader {
+    position: relative;
+    margin-left: var(--run);
+    width: clamp(24px, 1.5cqw, 32px);
+    height: 1px;
+    background: currentColor;
+  }
+  .leader::before, .leader::after { content: ''; position: absolute; }
+  .leader::before {
+    left: calc(-1 * var(--run));
+    bottom: 0;
+    width: var(--run);
+    height: calc(var(--rise) + .75em);
+    background: linear-gradient(to top right, transparent calc(50% - .7px), currentColor 50%, transparent calc(50% + .7px));
+  }
+  .leader::after {
+    left: calc(-1 * var(--run) - 3px);
+    bottom: calc(var(--rise) + .75em - 3px);
+    width: 6px;
+    height: 6px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: #15232880;
+  }
+
   @media (max-width: 899px) {
-    .zs-stage { order: -1; }
-    .sa-notes { display: none; }
-    /* the postmark and the snapshots sit on a strip of the navy band above the slip */
-    [data-side="a"] { padding-top: 3rem; }
-    .sa-band { height: 5.4rem; }
-    .sa-post { left: .5rem; top: .25rem; width: 7.4rem; }
-    .sa-snap { right: .6rem; top: .3rem; width: 4.8rem; padding: .22rem .22rem .55rem; z-index: 1; }
-    .sa-snap--fixed { right: 4.8rem; top: .7rem; }
-    .sa-tick { right: .2rem; bottom: .05rem; width: 1.4rem; height: .55rem; }
-    .sa-tape { width: 2.2rem; height: .8rem; top: -.4rem; }
-    /* the snapshots overlap the title's line only: the license runs the full width under it, and
-       "Sample job" sits on the band between the postmark and the snapshots */
-    .sa-title { flex: 1 1 100%; padding-right: 8.6rem; }
-    .sa-title .sample-label { position: absolute; z-index: 2; left: 6.9rem; top: -2.05rem; }
-    .sa-no { flex: 1 1 100%; text-align: left; }
-    .sa-no-k { display: inline; }
-    /* Tested dry: smaller, over the slip's bottom edge, clear of the last row */
-    .sa-stamp { font-size: .85rem; border-width: 2.5px; right: .3rem; bottom: -1.5rem; }
-    [data-side="a"] { padding-bottom: 1.6rem; }
-    .zs-pin { height: calc(100svh - var(--sticky-h) - 4.2rem - env(safe-area-inset-bottom)); grid-template-rows: minmax(0, 1fr) auto; padding: .4rem; gap: .4rem; }
+    /* Share the site’s mobile bar allowance; keep hardware insets additive. */
+    .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
+    .copper[data-live] .caption, .pause { top: clamp(.75rem, 3cqh, 2rem); }
+    .callout { width: max-content; transform: translateX(-100%) scaleX(-1); }
+    .call-label { transform: scaleX(-1); }
+    .folio { column-gap: .5em; row-gap: .2em; letter-spacing: .015em; }
+    .caption h2 { font-size: clamp(2rem, min(8.6vw, 8cqh), 4.1rem); }
+    .copper[data-live] .record { padding-block: 1rem; }
   }
-
-  /* Short phones (under 800 px tall): a smaller postmark and snapshots, values at 16 px (body text
-     never smaller) and tighter rows, so the picture keeps its room. */
-  @media (max-width: 899px) and (max-height: 799px) {
-    [data-side="a"] { padding-top: 2rem; }
-    .sa-band { height: 4.2rem; }
-    .sa-post { top: .2rem; width: 5.6rem; }
-    .sa-snap { top: .2rem; width: 3.8rem; }
-    .sa-snap--fixed { right: 3.9rem; top: .5rem; }
-    .sa-title { padding-right: 7rem; font-size: var(--step-0); }
-    .sa-title .sample-label { left: 5.2rem; top: -1.7rem; }
-    .sa-slip { padding: .7rem 1rem .5rem; }
-    .sa-top { padding-bottom: .35rem; }
-    .sa-row { grid-template-columns: 4.1rem minmax(0, 1fr); padding: .2rem 0; }
-    .sa-row dd { font-size: 1rem; }
+  @media (max-width: 600px) and (orientation: portrait) {
+    .record { display: grid; gap: .55rem; }
+    .readout { width: 100%; }
+    .summary { text-align: left; }
+    .callout { --rise: clamp(38px, 7cqh, 56px); --run: 12px; gap: .12em; }
   }
-
-  /* ---------- Motion. It plays the same with reduced motion (owner's decision), so the
-     transitions and animations sit in cascade layers: a layered !important beats the unlayered
-     reduced-motion rule in global.css, and the earlier layer (zs-now: jump to a state without
-     motion) beats the later one. ---------- */
-  @layer zs-now, zs-motion;
-  @layer zs-motion {
-    .zs .sr.is-in .sr-word { transition: transform .5s cubic-bezier(.33, 1, .68, 1) var(--d, 0s) !important; }
-    .zs .sr.is-in .sr-char { transition: opacity .5s cubic-bezier(.33, 1, .68, 1) var(--d, 0s) !important; }
-    .zs .sr.is-out .sr-word { transition: transform .4s cubic-bezier(.32, 0, .67, 0) var(--o, 0s) !important; }
-    .zs .sr.is-out .sr-char { transition: opacity .4s cubic-bezier(.32, 0, .67, 0) var(--o, 0s) !important; }
-    .zs .sa-row--tested .fact-tag { transition: opacity .4s ease .7s !important; }
-    .zs .sa-post.is-in { animation: sa-thump .45s cubic-bezier(.2, .9, .3, 1.15) .2s both !important; }
-    .zs .sa-stamp.is-in { animation: sa-thump .45s cubic-bezier(.2, .9, .3, 1.15) .8s both !important; }
-    .zs .sa-snap.is-in { animation: sa-drop .6s cubic-bezier(.2, .8, .3, 1) .15s both !important; }
-    .zs .sa-snap--fixed.is-in { animation-name: sa-drop2 !important; }
-    .zs .sa-tick.is-in { transition: stroke-dashoffset .5s cubic-bezier(.45, .05, .35, 1) .85s !important; }
-    .zs .sa-tick.is-out { transition: opacity .3s !important; }
-    .zs .sa-snap-ring.is-in { transition: stroke-dashoffset .8s cubic-bezier(.45, .05, .35, 1) .9s !important; }
-    .zs .sa-snap-ring.is-out { transition: opacity .3s !important; }
-    .zs :is(.sa-post, .sa-stamp, .sa-snap).is-out { transition: opacity .35s !important; }
-  }
-  @layer zs-now {
-    .zs .is-now, .zs .is-now * { transition: none !important; animation: none !important; }
-    .zs .sa-row--tested:has(.is-now) .fact-tag { transition: none !important; }
+  @media (max-height: 580px) and (orientation: landscape) {
+    .copper[data-live] .caption, .pause { top: .5rem; }
+    .caption h2 { font-size: clamp(1.6rem, 6cqh, 2rem); }
+    .caption h2 br { display: none; }
+    .copper[data-live] .record { padding-block: .6rem 1rem; }
+    .readout { width: 53%; }
+    .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }
+    .callout { --rise: 16px; }
   }
 </style>

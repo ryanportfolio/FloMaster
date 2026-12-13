@@ -43,9 +43,9 @@ try {
   await page.goto(`${server.base}/`, { waitUntil: "load" });
   await page.tap("#zip-home"); await page.keyboard.type("23320");
   await page.tap("form[data-zipcheck] button");
-  // Zoom story: End just above it jumps to its end state (the story's heaviest key response).
-  await page.waitForFunction(() => window.__zs);
-  await page.evaluate(() => scrollTo(0, window.__zs.pinY() - Math.round(innerHeight * 0.12) - 40));
+  // Measure End while the copper repair is visible, without intercepting the key.
+  await page.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForSelector('#zoom[data-live]', { timeout: 10000 });
   await page.evaluate(() => document.activeElement?.blur());
   await page.waitForTimeout(300);
   await page.keyboard.press("End");
