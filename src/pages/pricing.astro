@@ -27,13 +27,14 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
               <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li>
               <li><Icon name="text" /><span><Fact k="startsOnYes" text="You decide before I start" /></span></li>
               <li><Icon name="valve" /><span><Fact k="calloutFee" /> for an on-site estimate, <Fact k="calloutCredited" /></span></li>
-              <li><Icon name="shield" /><span>No <Fact k="cardFee" text="card" /> or <Fact k="diagnosticFee" text="diagnostic" /> fee</span></li>
+              <li><Icon name="shield" /><span><Fact k="diagnosticFee" text="No diagnostic fee" /></span></li>
               <li><Icon name="warranty" /><span><Fact k="payment" text="Pay when it's done" /></span></li>
             </ul>
             <a class="pr-phone num" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" />{facts.phone.value}</a>
           </div>
           <dl class="pr-terms">
             <div><dt>After hours: <Fact k="afterHoursFee" /></dt><dd><Fact k="afterHoursWhen" /></dd></div>
+            <div><dt>Card fee: <Fact k="cardFee" /></dt><dd>No fee for check or cash</dd></div>
             <div><dt>Payment</dt><dd><Fact k="payment" /></dd></div>
             <div><dt>Canceling</dt><dd><Fact k="cancellation" /></dd></div>
             <div><dt>Permits</dt><dd><Fact k="permits" /></dd></div>
