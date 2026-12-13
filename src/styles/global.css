@@ -308,7 +308,23 @@ html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.
     html::-webkit-scrollbar-thumb:active { --water: var(--navy); }
   }
   @supports not selector(::-webkit-scrollbar) {
-    html { scrollbar-color: var(--navy) var(--sky-100); }
+    html { scrollbar-color: #116ca8 var(--sky-100); }
+    /* Firefox exposes native colors but no track texture. Etch the scale
+       along the page edge, leaving the entire native thumb draggable. */
+    @media (min-width: 1000px) {
+      html::after {
+        content: "";
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: 9px;
+        z-index: 41;
+        pointer-events: none;
+        background:
+          repeating-linear-gradient(var(--navy) 0 2px, transparent 2px 40px) right / 7px 100% no-repeat,
+          repeating-linear-gradient(var(--slate-ink) 0 1px, transparent 1px 8px) right / 4px 100% no-repeat,
+          linear-gradient(90deg, var(--navy) 1px, #94b6ce 1px, white 54%, var(--sky-100));
+      }
+    }
     body { scrollbar-color: auto; } /* Stop inheritance into menus and forms. */
   }
 }
