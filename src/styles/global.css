@@ -277,16 +277,23 @@ html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.
 /* Plumber's sight glass. Only paint the page scrollbar; the browser owns travel and input. */
 @media screen and (hover: hover) and (pointer: fine) and (forced-colors: none) {
   @supports selector(::-webkit-scrollbar) {
-    html::-webkit-scrollbar { width: 18px; }
-    html::-webkit-scrollbar-thumb:horizontal { background: var(--navy); }
+    html::-webkit-scrollbar { width: 18px; height: 18px; }
+    html::-webkit-scrollbar-track:horizontal,
+    html::-webkit-scrollbar-corner { background: var(--sky-100); }
+    html::-webkit-scrollbar-thumb:horizontal {
+      min-width: 48px;
+      border: 2px solid var(--sky-100);
+      border-radius: 8px;
+      background: linear-gradient(var(--navy), var(--water), var(--navy));
+    }
     html::-webkit-scrollbar-track:vertical {
       background:
         repeating-linear-gradient(var(--slate-ink) 0 1px, transparent 1px 40px) left 2px top / 7px 100% no-repeat,
         repeating-linear-gradient(var(--slate) 0 1px, transparent 1px 8px) left 2px top / 3px 100% no-repeat,
         linear-gradient(90deg, var(--navy) 1px, #94b6ce 1px, var(--sky-100) 35%, white 70%, #90b3cd calc(100% - 1px), var(--navy) 0);
     }
+    html::-webkit-scrollbar-thumb { --water: #116ca8; }
     html::-webkit-scrollbar-thumb:vertical {
-      --water: #116ca8;
       min-height: 48px;
       border: 2px solid transparent;
       border-radius: 8px;
@@ -297,10 +304,11 @@ html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.
       background-clip: padding-box;
       box-shadow: inset 0 0 0 1px var(--navy-950);
     }
-    html::-webkit-scrollbar-thumb:vertical:hover { --water: #008bc7; }
-    html::-webkit-scrollbar-thumb:vertical:active { --water: var(--navy); }
+    html::-webkit-scrollbar-thumb:hover { --water: #008bc7; }
+    html::-webkit-scrollbar-thumb:active { --water: var(--navy); }
   }
   @supports not selector(::-webkit-scrollbar) {
     html { scrollbar-color: var(--navy) var(--sky-100); }
+    body { scrollbar-color: auto; } /* Stop inheritance into menus and forms. */
   }
 }
