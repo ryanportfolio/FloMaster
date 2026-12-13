@@ -1,5 +1,5 @@
 // Antonio's checklist (the hidden admin page, src/pages/antonio-1q79h4to.astro).
-// Same content and grouping as docs/owner-questions.md, built from the data files:
+// Current checklist, built from the data files (the printed draft is historical):
 // facts.ts (code, label, value, pages), services.ts (price ranges), area.ts (ZIPs).
 // Only the short wording is written here: the user asked for terse "caveman" copy on
 // this page, so each fact gets a short ask instead of its full question. Values,

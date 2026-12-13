@@ -5,7 +5,7 @@
 // the written answer beside it says everything the chart shows.
 import Fact from "./Fact.astro";
 import { CITIES, SEAMS_D, NEIGHBORS_D, STATE_LINE_D, CROSSINGS, WATER, NUDGE, VERTICAL, REST } from "./zipchart/shapes";
-import { pins } from "./zipchart/coverage";
+import { pins, williamsburgPoint } from "./zipchart/coverage";
 import { transformOf } from "./zipchart/camera";
 // Bundled on its own as one classic script (Vite's worker bundling, used only to get a
 // self-contained file and its URL); the loader below adds it after the page has loaded.
@@ -20,7 +20,7 @@ type L = { id: string; cls: string; text: string; x: number; y: number; zoom?: b
 const labels: L[] = [
   ...WATER.map((w) => ({ id: `water:${w.slug}`, cls: "zc-w", text: w.name, x: w.x, y: w.y, zoom: w.zoomOnly })),
   ...CROSSINGS.map((c) => ({ id: `shield:${c.id}`, cls: "zc-s", text: c.route, x: c.shield[0], y: c.shield[1], shield: shieldW(c.route) })),
-  ...pins.map((c) => ({ id: `city:${c.slug}`, cls: "zc-c", text: c.name, x: c.label[0], y: c.label[1], city: c.name })),
+  ...pins.map((c) => ({ id: `city:${c.slug}`, cls: "zc-c", text: c.name, x: c.label[0], y: c.label[1] + (c.slug === "williamsburg" ? 37 : 0), city: c.name })),
 ];
 ---
 <div class="zc-wrap">
@@ -31,6 +31,7 @@ const labels: L[] = [
         <path class="zc-nb" d={NEIGHBORS_D} />
         <path class="zc-st" d={STATE_LINE_D} />
         {CITIES.map((c) => <path class="zc-city" data-c={c.name} d={c.d} />)}
+        <circle cx={williamsburgPoint[0]} cy={williamsburgPoint[1]} r="8" fill="var(--paper)" />
         <path class="zc-seam" d={SEAMS_D} />
         {CROSSINGS.map((x) => <polyline class="zc-x" points={x.pts.map((p) => p.join(",")).join(" ")} />)}
       </g>
