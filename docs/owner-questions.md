@@ -1,5 +1,7 @@
 # Questions for Antonio: what the FloMasters website needs from you
 
+> Historical draft. Do not use for current prices, hours or service coverage. Use the website’s owner checklist instead.
+
 This lists every fact and photo the website prototype needs you to confirm. Tick each box that's right as shown, write the correct answer on the line in the margin where it isn't, and hand the pages back.
 
 Each item shows its code (P12 and so on), what the site says now in quotes, the question, and the pages it's on. Your business name, phone number (757) 277-6194, Master Plumber license 2710081569 and "Established 2024" came from your business card and are already confirmed.

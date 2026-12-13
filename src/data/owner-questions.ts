@@ -1,5 +1,5 @@
 // Antonio's checklist (the hidden admin page, src/pages/antonio-1q79h4to.astro).
-// Same content and grouping as docs/owner-questions.md, built from the data files:
+// Current checklist, built from the data files (the printed draft is historical):
 // facts.ts (code, label, value, pages), services.ts (price ranges), area.ts (ZIPs).
 // Only the short wording is written here: the user asked for terse "caveman" copy on
 // this page, so each fact gets a short ask instead of its full question. Values,
@@ -34,14 +34,13 @@ export type Group = { id: string; title: string; intro?: string[]; outro?: strin
 export type Part = { id: string; title: string; intro: string[]; groups: Group[] };
 
 // ---- helpers ----
-const clock = (h: number) => `${h % 12 || 12} ${h < 12 ? "a.m." : "p.m."}`;
 const windowLabels = (open: number, close: number) => {
   const out: string[] = [];
   for (let s = open; s + 2 <= close; s += 2) out.push(rangeLabel(s, s + 2));
   return out;
 };
-const weekdayWindows = windowLabels(workingHours.weekday[0], workingHours.weekday[1]);
-const saturdayWindows = windowLabels(workingHours.saturday[0], workingHours.saturday[1]);
+const afternoonWindows = windowLabels(workingHours[1][0], workingHours[1][1]);
+const fullDayWindows = windowLabels(workingHours[6][0], workingHours[6][1]);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // ---- Part 1: short asks, one per fact (no codes or jargon in the wording) ----
@@ -54,19 +53,16 @@ const asks: Partial<Record<FactKey, string>> = {
   calloutFee: "Trip fee? How much?",
   calloutCredited: "Trip fee taken off job price when customer says go?",
   diagnosticFee: "Separate fee to find problem?",
-  afterHoursFee: "Extra for evenings, weekends, holidays? How much?",
   afterHoursWhen: "Which hours count as after-hours?",
   cancellation: "Cancel rules?",
   pricingModel: "Flat price per job, or time plus parts?",
   permits: "How you charge for permits?",
   serviceList: "Which jobs get own page? Which you want less of?",
   hours: "Normal work hours?",
-  emergency247: "Emergency calls 24 hours, 7 days? If not, what hours?",
-  afterHoursAnswer: "After hours, who picks up: you or answering service?",
-  emergencyArrival: "Emergency in the 7 cities: how fast you get there, usually?",
+  emergency247: "Can customers call anytime?",
   valveTypes: "Which shut-off valves most in Hampton Roads homes? This advice right?",
   callback: "Customer leaves number. How fast you call back?",
-  callbackAfterHours: `Number left after hours. Call back when work starts (${clock(workingHours.weekday[0])} weekdays, ${clock(workingHours.saturday[0])} Saturday)?`,
+  callbackAfterHours: "How soon do you reply after hours?",
   windows: "Which arrival windows you can promise?",
   bookingConfirm: "Online booking: confirmed right away, or you text to confirm? How fast?",
   textConsent: "Fine print for booking texts. Settle with texting company when booking system built",
@@ -98,7 +94,7 @@ const photoAsks: Record<keyof typeof photoFacts, string> = {
 // lines are copied from the components named, so keep them in step with those files.
 const listed: Partial<Record<FactKey, string[]>> = {
   serviceList: services.map((s) => s.title),
-  windows: [`Weekdays: ${weekdayWindows.join(" · ")}`, `Saturdays: ${saturdayWindows.join(" · ")}`],
+  windows: [`Mon, Tue, Thu, Fri: ${afternoonWindows.join(" · ")}`, `Wed, Sat, Sun: ${fullDayWindows.join(" · ")}`],
   // src/components/AboutRows.astro (steps) plus the labor warranty line
   workPromises: [
     "I find the cause before I name a price",
@@ -138,7 +134,7 @@ const priceItems = (): FactItem[] =>
     label: s.title,
     now: null,
     lines: [...s.prices.map((p) => `${p.job}: ${p.range}`), `Time on site: ${s.timeOnSite}`],
-    sub: `Top of range: ${s.topOfRange}`,
+    sub: `Pricing note: ${s.topOfRange}`,
     ask: "Prices and times right? Change any you won't stand behind",
     pages: facts.priceRanges.pages,
   }));
@@ -160,16 +156,8 @@ const zipItems = (): FactItem[] =>
   });
 
 // ---- Part 2: open questions ----
-const sat = `${clock(workingHours.saturday[0])} to ${clock(workingHours.saturday[1])}`;
+// Retire q.1 (weekend hours confirmed) without shifting saved answers.
 const questions: Omit<QuestionItem, "id" | "kind" | "n">[] = [
-  {
-    title: "Saturday bookings and the fee",
-    body: [
-      `Your hours: Saturday ${sat}. Booking page offers Saturday windows (${saturdayWindows.join(", ")}).`,
-      `Weekends count as after-hours (P14), so every Saturday visit gets the "${facts.afterHoursFee.value}" fee.`,
-    ],
-    options: ["Take Saturday bookings, with fee", "Take Saturday bookings, no fee", "No Saturday bookings"],
-  },
   {
     title: "Which number the texts come from",
     body: [
@@ -197,7 +185,7 @@ const questions: Omit<QuestionItem, "id" | "kind" | "n">[] = [
   {
     title: "What puts a price at top of its range",
     body: [
-      "Each service has 1 note now, shared by its 3 jobs. Toilet repair and fixture install share 1 note, for example.",
+      "Each service has one pricing note for all its jobs.",
       "Want 1 note per job instead?",
     ],
     options: ["1 note per service is fine", "1 note per job (write them under Price ranges, Part 1)"],
@@ -286,7 +274,7 @@ export const parts: Part[] = [
       fg("license", "License, insurance, business", ["contractorLicense", "insurance", "bonded", "yearsInTrade", "email"]),
       fg("fees", "Prices and fees", ["calloutFee", "calloutCredited", "diagnosticFee", "afterHoursFee", "afterHoursWhen", "cancellation", "pricingModel", "permits", "serviceList"]),
       { id: "prices", title: "Price ranges", intro: ["Typical prices and times on site right for your jobs? Change any you won't stand behind.", "Top of range: what the site says puts a job at the top."], items: priceItems() },
-      fg("hours", "Hours, arrival, emergencies", ["hours", "emergency247", "afterHoursAnswer", "emergencyArrival", "valveTypes", "callback", "callbackAfterHours", "windows", "bookingConfirm", "textConsent"]),
+      fg("hours", "Hours, arrival, emergencies", ["hours", "emergency247", "valveTypes", "callback", "callbackAfterHours", "windows", "bookingConfirm", "textConsent"]),
       { id: "area", title: "Service area", intro: ["ZIP list typed from memory, not checked with the Post Office."], items: zipItems() },
       fg("promises", "Promises and warranty", ["laborWarranty", "warrantyExclusions", "partsWarranty", "workPromises", "quoting", "startsOnYes", "commercialOffer"]),
       fg("payment", "Payment", ["payment", "cardFee"]),
@@ -298,7 +286,7 @@ export const parts: Part[] = [
     id: "questions",
     title: "Part 2: open questions",
     intro: ["Came up while building. Pick one. Add a note if you want."],
-    groups: [{ id: "open", title: "Open questions", items: questions.map((q, i) => ({ ...q, id: `q.${i + 1}`, kind: "question", n: i + 1 })) }],
+    groups: [{ id: "open", title: "Open questions", items: questions.map((q, i) => ({ ...q, id: `q.${i + 2}`, kind: "question", n: i + 1 })) }],
   },
   {
     id: "shots",

@@ -2,7 +2,8 @@
 // mark, then still again. Reduced motion: the final view in the same task as the written answer.
 // Per frame it writes one transform on the land group, label offsets, one water translate and the
 // mark; it never reads layout during a glide (sizes come from a ResizeObserver).
-import { ZIPS, OUTSIDE } from "./points";
+import { OUTSIDE } from "./points";
+import { coveredPoints } from "./coverage";
 import { zoomPath, duration, targetFor, clampCam, transformOf, REST, EASE_GLIDE, EASE_RING, type Cam } from "./camera";
 
 type Kind = "yes" | "maybe" | "no" | "bad";
@@ -181,7 +182,7 @@ export function initChart(root: HTMLElement) {
     tagOn = kind !== "bad";
     tag.hidden = !tagOn;
     if (!tagOn) return;
-    tag.innerHTML = kind === "yes" ? `Yes, I cover ${zip}` : kind === "maybe" ? `<b>${zip}</b><span>Call me to check</span>` : `<span>${zip} is outside my area</span><span>I work in the 7 cities of Hampton Roads</span>`;
+    tag.innerHTML = kind === "yes" ? `Yes, I cover ${zip}` : kind === "maybe" ? `<b>${zip}</b><span>Call me to check</span>` : `<span>${zip} isn't on my list</span><span>Call me to check</span>`;
     tag.classList.toggle("dash", kind === "maybe");
     // An outside answer runs as two full-width lines; beside a dot on a phone (sticky bar shown) it
     // keeps its usual width, so it fits next to the dot near the top instead of under the bar.
@@ -325,7 +326,7 @@ export function initChart(root: HTMLElement) {
   }
   function makePlan(a: Answer): Plan {
     let pt: number[] | null = null, mark: MarkKind = "none";
-    if (a.kind === "yes" || a.kind === "maybe") { pt = ZIPS[a.zip] || null; if (pt) mark = a.kind === "yes" ? "ring-solid" : "ring-dashed"; }
+    if (a.kind === "yes" || a.kind === "maybe") { pt = coveredPoints[a.zip] || null; if (pt) mark = a.kind === "yes" ? "ring-solid" : "ring-dashed"; }
     else if (a.kind === "no" && OUTSIDE[a.zip]) { pt = OUTSIDE[a.zip]; mark = "dot"; }
     const p = { a, mark, pt, redraw: false, armed: false, ease: EASE_GLIDE, t0: 0, m0: 0, labelsDone: false, alt: new Map(), need: [0, 0], W } as unknown as Plan;
     p.to = targetOf(p);

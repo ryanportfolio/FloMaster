@@ -19,6 +19,7 @@ import { facts } from "../data/facts";
 import { cities } from "../data/area";
 import { dpor } from "../data/faq";
 import { CITIES, REST } from "./zipchart/shapes";
+import { pins } from "./zipchart/coverage";
 // The map shows the chart's resting frame (zipchart/shapes REST: centre x, centre y, width; height
 // is 0.827 of it), as in the footer, with the same label offsets so no two names collide.
 const [mx, my, mw] = REST;
@@ -78,11 +79,11 @@ const phases = [
 
   <section class="row row--full" aria-labelledby="ab-creds">
     <div class="rb cz">
-      <div class="cz-map" role="img" aria-label={`Map of Hampton Roads with the cities I work in: ${cities.slice(0, -1).join(", ")} and ${cities[cities.length - 1]}`}>
+      <div class="cz-map" role="img" aria-label={`Service area map: ${cities.slice(0, -1).join(", ")} and ${cities[cities.length - 1]}`}>
         <span class="cz-va" aria-hidden="true">VA</span>
         <svg viewBox={mapView} aria-hidden="true" focusable="false">
           {CITIES.map((c) => <path class="cz-land" d={c.d} />)}
-          {CITIES.map((c) => (
+          {pins.map((c) => (
             <g class="cz-pin" transform={`translate(${c.label[0]} ${c.label[1]})`}>
               <circle r="10" />
               {(() => { const [dx, dy, anchor] = pinText[c.name] ?? [18, 0, "start"]; return <text x={dx} y={dy} dy=".35em" text-anchor={anchor}>{c.name}</text>; })()}

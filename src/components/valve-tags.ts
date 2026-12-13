@@ -12,7 +12,7 @@ const marks = "ABCDEFGH";
 
 export const serviceTags = (s: Service): ValveTag[] => [
   ...s.prices.map((p, i) => ({ id: `tag-price-${i}`, label: p.job, k: "priceRanges" as FactKey, value: p.range })),
-  { id: "tag-callout", label: "Call-out", k: "calloutFee" as FactKey, value: facts.calloutFee.value },
+  { id: "tag-callout", label: "On-site estimate", k: "calloutFee" as FactKey, value: facts.calloutFee.value },
 ].map((t, i) => ({ ...t, mark: marks[i] }));
 
 // The letter stamped on the thing a tag identifies.

@@ -2,12 +2,11 @@
 // - working hours: workingHours (machine version of P10, facts.hours)
 // - window length: two hours, the example in the P29 question (facts.windows, still open)
 // - move-by time: the hour count in P15 (facts.cancellation)
-// - weekend fee: P14 (facts.afterHoursWhen says weekends count as after-hours)
 // No availability is invented: every window inside the hours shows as open.
 import { facts, workingHours } from "../../data/facts";
 
 export type Win = { label: string; start: number; end: number; from: string; to: string; fromMer: string; toMer: string; moveBy: string };
-export type Day = { iso: string; label: string; dow: string; dowLong: string; date: number; month: string; weekend: boolean; open: number; close: number; hoursLabel: string; windows: Win[] };
+export type Day = { iso: string; label: string; dow: string; dowLong: string; date: number; month: string; open: number; close: number; hoursLabel: string; windows: Win[] };
 
 const LENGTH = 2;
 const TZ = { timeZone: "America/New_York" } as const;
@@ -18,13 +17,12 @@ const clock = (h: number) => `${h12(h)} ${ampm(h)}`;
 export const rangeLabel = (s: number, e: number) => (ampm(s) === ampm(e) ? `${h12(s)} to ${clock(e)}` : `${clock(s)} to ${clock(e)}`);
 
 export const moveHours = Number(facts.cancellation.value.match(/(\d+) hours?/)?.[1] ?? 0);
-export const weekendIsAfterHours = /weekend/i.test(facts.afterHoursWhen.value);
 
-const hoursFor = (dow: number) => (dow === 0 ? workingHours.sunday : dow === 6 ? workingHours.saturday : workingHours.weekday);
+const hoursFor = (dow: number) => workingHours[dow];
 const dowOf = (d: Date) => DAYS.indexOf(d.toLocaleDateString("en-US", { weekday: "long", ...TZ }));
 
-// The time `moveHours` before the window starts. When that falls before the day opens (a 7 a.m.
-// window with a 2-hour term gives 5 a.m.), the term is stated as written instead of as a clock
+// The time `moveHours` before the window starts. When that falls before the day opens (an 8 a.m.
+// window with a 2-hour term gives 6 a.m.), the term is stated as written instead of as a clock
 // time outside working hours; moving the deadline to the evening before would change the term.
 function moveBy(date: Date, start: number): string {
   const today = hoursFor(dowOf(date));
@@ -36,9 +34,11 @@ function moveBy(date: Date, start: number): string {
 // The next `count` days that have working hours, starting tomorrow, Virginia time.
 export function nextDays(count = 6): Day[] {
   const days: Day[] = [];
-  const d = new Date();
+  // Advance calendar dates at noon UTC so a clock change cannot skip or repeat a Virginia day.
+  const today = new Intl.DateTimeFormat("en-CA", TZ).format(new Date());
+  const d = new Date(`${today}T12:00:00Z`);
   while (days.length < count) {
-    d.setDate(d.getDate() + 1);
+    d.setUTCDate(d.getUTCDate() + 1);
     const dow = dowOf(d);
     const hours = hoursFor(dow);
     if (!hours) continue;
@@ -55,7 +55,6 @@ export function nextDays(count = 6): Day[] {
       dowLong: DAYS[dow],
       date: Number(d.toLocaleDateString("en-US", { day: "numeric", ...TZ })),
       month: d.toLocaleDateString("en-US", { month: "short", ...TZ }),
-      weekend: dow === 6,
       open,
       close,
       hoursLabel: `${clock(open)} to ${clock(close)}`,

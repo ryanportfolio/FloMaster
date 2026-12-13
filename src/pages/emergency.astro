@@ -11,7 +11,7 @@ import { facts } from "../data/facts";
 <Base title="Emergency plumber" description="Burst pipe, flooding or no water in Hampton Roads? Turn off your main shut-off, then call Antonio directly.">
   <PageHero title="Water leaking now? Do this first" emergency actions>
     <p class="lead now">Then call me at <a class="num" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a></p>
-    <p class="now-note"><Fact k="afterHoursAnswer" />.</p>
+    <p class="now-note"><Fact k="emergency247" />. After hours, I reply <Fact k="callbackAfterHours" />. If you need help now, call an available emergency plumber.</p>
   </PageHero>
 
   <section class="section">
@@ -32,7 +32,7 @@ import { facts } from "../data/facts";
         </li>
         <li>
           <h2>Call me</h2>
-          <p><Fact k="emergency247" />. I'm <Fact k="emergencyArrival" /> in the 7 cities.</p>
+          <p><Fact k="emergency247" />. After hours, I reply <Fact k="callbackAfterHours" />.</p>
           <a class="btn btn--signal" href={`tel:${facts.phoneHref.value}`}>Call {facts.phone.value}</a>
         </li>
       </ol>
@@ -40,8 +40,8 @@ import { facts } from "../data/facts";
         <Photo src={emergency} fact="jobs" priority alt="A gloved hand turning a red-handled main water shut-off valve" widths={[480, 768, 1080]} sizes="(min-width: 1000px) 440px, 100vw" class="em-photo" shot="hand on a main shut-off valve" />
         <div class="panel fee">
           <h2 class="fee-h">What an emergency visit costs</h2>
-          <p>Normal prices, plus <strong><Fact k="afterHoursFee" /></strong> <Fact k="afterHoursWhen" />. The call-out fee is <Fact k="calloutFee" />, <Fact k="calloutCredited" />.</p>
-          <p class="small muted">I'll tell you the after-hours cost on the phone before I drive out.</p>
+          <p>Normal prices, plus <strong><Fact k="afterHoursFee" /></strong> <Fact k="afterHoursWhen" />. An on-site estimate costs <Fact k="calloutFee" />, <Fact k="calloutCredited" />.</p>
+          <p class="small muted">If I can make an after-hours visit, I'll confirm the cost by phone first.</p>
         </div>
       </aside>
     </div>
@@ -51,7 +51,7 @@ import { facts } from "../data/facts";
     <div class="wrap cb">
       <div>
         <h2>Can't get through?</h2>
-        <p class="lead">If I'm on a job and can't pick up, leave your number and I'll call you back <Fact k="callback" /></p>
+        <p class="lead">If I'm on a job and can't pick up, leave your number and I'll call you back <Fact k="callback" />. After hours, I reply <Fact k="callbackAfterHours" />. If you need help now, call an available emergency plumber.</p>
       </div>
       <CallbackForm id="cb-emergency" urgent />
     </div>

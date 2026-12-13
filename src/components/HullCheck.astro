@@ -24,12 +24,12 @@ const tel = `tel:${facts.phoneHref.value}`;
         <ul class="hc-key" aria-hidden="true">
           <li><svg viewBox="-12 -12 24 24"><circle class="k-c" r="8" /><circle class="k-k" r="8" /></svg>I cover it</li>
           <li><svg viewBox="-12 -12 24 24"><circle class="k-c k-d" r="8" pathLength="100" /><circle class="k-k k-d" r="8" pathLength="100" /></svg>Call me to check</li>
-          <li><svg viewBox="-12 -12 24 24"><circle class="k-dot" r="4" /></svg>Outside my area</li>
+          <li><svg viewBox="-12 -12 24 24"><circle class="k-dot" r="4" /></svg>ZIP not listed</li>
         </ul>
       </div>
       <template data-ans-yes><strong>Yes, I cover {"{city}"}.</strong> <a href="/book">Book a time</a> or call <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-maybe><strong>Call me to check.</strong> Parts of {"{city}"} are a longer drive, so it depends on the job: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
-      <template data-ans-no><strong>That's outside my area.</strong> I work in the 7 cities of Hampton Roads. If you're close to the edge, call and ask: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
+      <template data-ans-no><strong>That ZIP isn't on my list.</strong> In Hampton Roads or Williamsburg? Call to check: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-bad>Enter a 5-digit ZIP code, for example 23510.</template>
     </form>
     <div class="hc-chart"><ZipChart /></div>
@@ -66,7 +66,7 @@ const tel = `tel:${facts.phoneHref.value}`;
       shown = html;
       out.dataset.kind = a.kind;
       box.dataset.out = a.kind;
-      cityLine.textContent = a.kind === "yes" || a.kind === "maybe" ? a.city : a.kind === "no" ? "Outside my area" : "";
+      cityLine.textContent = a.kind === "yes" || a.kind === "maybe" ? a.city : a.kind === "no" ? "ZIP not listed" : "";
       // Then the chart, in the same task; its glide starts after this paint.
       const detail = { kind: a.kind, zip: "zip" in a ? a.zip : "", city: "city" in a ? a.city : "" };
       if (chart) (chart as HTMLElement & { zcLast?: typeof detail }).zcLast = detail;

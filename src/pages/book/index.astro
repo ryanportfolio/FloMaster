@@ -27,7 +27,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
       <div class="wrap bh">
         <div class="bh-intro">
           <h1>Book a time</h1>
-          <p class="lead"><span class="lead-wo">Each answer goes straight onto your work order. </span>Once you book, <Fact k="bookingConfirm" text={facts.bookingConfirm.value.replace(/\.$/, "")} /></p>
+          <p class="lead">Once you book, <Fact k="bookingConfirm" text={facts.bookingConfirm.value.replace(/\.$/, "")} /></p>
         </div>
         <WorkOrderCard />
       </div>
@@ -75,7 +75,8 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
           <aside class="side" aria-label="Costs, and what to do in an emergency">
             <CostTags />
             <div class="panel urgent">
-              <p><strong>Emergency?</strong></p>
+              <p><strong>Need help right away?</strong> I can't guarantee an immediate response. If it can't wait, call an emergency plumber.</p>
+              <p>For a scheduled visit, you can contact me anytime.</p>
               <a class="btn btn--signal btn--block" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> {facts.phone.value}</a>
             </div>
           </aside>
@@ -149,7 +150,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
     if (!/^\d{5}$/.test(z)) { zipStatus.textContent = ""; return null; }
     const city = zips[z];
     zipStatus.className = `zip-status small ${city ? "ok" : "no"}`;
-    zipStatus.textContent = !city ? "That ZIP is outside my area. Call me and I'll tell you if I can help." : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
+    zipStatus.textContent = !city ? "That ZIP isn't on my list. Call me and I'll tell you if I can help." : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
     return city ?? null;
   };
 
@@ -169,7 +170,6 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
       jobId: job?.value,
       window: win?.value, windowDay: win?.dataset.dayLabel, windowLabel: win?.dataset.winLabel, windowDate: win?.dataset.date,
       windowStart: win ? Number(win.dataset.start) : undefined, windowEnd: win ? Number(win.dataset.end) : undefined,
-      afterHours: win ? win.dataset.weekend === "true" : undefined,
       street: done.where ? street : undefined, zip: done.where ? zip : undefined, city,
       phone: done.phone ? phone : undefined,
     };
@@ -194,7 +194,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
     const detail = {
       job: job ? { title: job.dataset.title ?? "", rows: prices[job.value] ?? null } : null,
       priceOpen: form.dataset.priceOpen === "true",
-      win: win ? { label: `${win.dataset.dayLabel}, ${win.dataset.winLabel}`, weekend: win.dataset.weekend === "true" } : null,
+      win: win ? { label: `${win.dataset.dayLabel}, ${win.dataset.winLabel}` } : null,
       city,
     };
     (window as unknown as { __fmBook: typeof detail }).__fmBook = detail;
@@ -273,8 +273,6 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
   .bh { display: grid; gap: 0.85rem; align-items: center; }
   .bh h1 { margin: 0 0 0.25rem; font-size: var(--step-3); }
   .bh .lead { margin: 0; color: var(--sky-100); font-size: var(--step-0); line-height: 1.45; }
-  /* On a phone the order itself shows what it is for; the first line goes so question 1 starts sooner. */
-  @media (max-width: 699px) { .lead-wo { display: none; } }
   @media (min-width: 900px) {
     .book-head { padding-block: 2rem 2.25rem; }
     .bh { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: 3rem; }

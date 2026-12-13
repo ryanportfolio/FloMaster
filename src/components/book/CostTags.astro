@@ -9,7 +9,6 @@ import { facts } from "../../data/facts";
 ---
 <section class="vt on-navy" aria-labelledby="vt-h" data-vt>
   <h2 id="vt-h" class="sum-h">What it costs</h2>
-  <p class="vt-intro">Each charge, tagged to the point in the visit where it applies</p>
 
   <div class="tag tag--lic">
     <p class="tag-k">Virginia Master Plumber</p>
@@ -21,7 +20,7 @@ import { facts } from "../../data/facts";
     <li class="stop">
       <p class="when" data-vt-arrive>When I arrive</p>
       <div class="tag">
-        <p class="tag-k">Call-out</p>
+        <p class="tag-k">On-site estimate</p>
         <p class="tag-n num"><Fact k="calloutFee" /></p>
         <p class="tag-note"><Fact k="calloutCredited" /></p>
       </div>
@@ -37,7 +36,7 @@ import { facts } from "../../data/facts";
       <p class="when">Before I start</p>
       <div class="tag tag--job">
         <p class="tag-k"><span data-price-job>Your job</span> <span class="tagwrap"><Fact k="priceRanges" text="" /></span></p>
-        <div data-price-rows><p class="tag-note">Pick a problem in question 1 and its typical prices show here.</p></div>
+        <div data-price-rows><p class="tag-note">Pick a problem in question 1 to see pricing here.</p></div>
         <p class="tag-note"><Fact k="pricingModel" /></p>
       </div>
     </li>
@@ -49,13 +48,9 @@ import { facts } from "../../data/facts";
           <p class="tag-n num"><Fact k="afterHoursFee" /></p>
           <p class="tag-note"><Fact k="afterHoursWhen" /></p>
         </div>
-        <div data-ah="weekend" hidden>
-          <p class="tag-n num"><Fact k="afterHoursFee" /></p>
-          <p class="tag-note">Your window is on a Saturday. It applies <Fact k="afterHoursWhen" />.</p>
-        </div>
-        <div data-ah="weekday" hidden>
+        <div data-ah="selected" hidden>
           <p class="tag-n tag-n--no">Doesn't apply</p>
-          <p class="tag-note">Your window is on a weekday, inside my hours. It applies <Fact k="afterHoursWhen" />.</p>
+          <p class="tag-note">Your window is inside my regular working hours.</p>
         </div>
       </div>
     </li>
@@ -81,7 +76,7 @@ import { facts } from "../../data/facts";
 
 <script>
   type Row = { job: string; range: string };
-  type State = { job: { title: string; rows: Row[] | null } | null; priceOpen: boolean; win: { label: string; weekend: boolean } | null; city: string | null };
+  type State = { job: { title: string; rows: Row[] | null } | null; priceOpen: boolean; win: { label: string } | null; city: string | null };
   const root = document.querySelector<HTMLElement>("[data-vt]")!;
   const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -92,10 +87,10 @@ import { facts } from "../../data/facts";
     q("[data-price-rows]").innerHTML = rows
       ? `<dl class="vt-rows">${rows.map((r) => `<div><dt>${esc(r.job)}</dt><dd class="num">${s.priceOpen ? `<span class="fact" data-open>${esc(r.range)}</span>` : esc(r.range)}</dd></div>`).join("")}</dl>`
       : s.job
-        ? `<p class="tag-note">No typical price for this one. I'll write you a flat price on site before I start.</p>`
-        : `<p class="tag-note">Pick a problem in question 1 and its typical prices show here.</p>`;
+        ? ""
+        : `<p class="tag-note">Pick a problem in question 1 to see pricing here.</p>`;
     q("[data-vt-win]").textContent = s.win ? s.win.label : "Your arrival window";
-    const ah = !s.win ? "none" : s.win.weekend ? "weekend" : "weekday";
+    const ah = s.win ? "selected" : "none";
     root.querySelectorAll<HTMLElement>("[data-ah]").forEach((el) => (el.hidden = el.dataset.ah !== ah));
   };
   document.addEventListener("fm:book", (e) => render((e as CustomEvent<State>).detail));
@@ -105,8 +100,7 @@ import { facts } from "../../data/facts";
 
 <style>
   .vt { background: var(--navy) var(--waves); background-size: 72px 36px; color: var(--white); border-radius: var(--radius-lg); padding: 1.5rem 1.4rem 1.25rem; }
-  .sum-h { color: var(--white); font-size: var(--step-2); margin-bottom: 0.25rem; }
-  .vt-intro { color: var(--sky-100); font-size: var(--step--1); margin: 0 0 1.1rem; }
+  .sum-h { color: var(--white); font-size: var(--step-2); margin-bottom: 1rem; }
   .vt a { color: var(--white); }
 
   /* A tag: stamped key word, stamped number, a note. The dot is where it is fixed. */

@@ -5,21 +5,15 @@ import WorkOrderSlip from "../components/WorkOrderSlip.astro";
 import HullCheck from "../components/HullCheck.astro";
 import Fact from "../components/Fact.astro";
 import CallToAction from "../components/CallToAction.astro";
-import { facts, workingHours } from "../data/facts";
+import { facts, hoursRows as hours } from "../data/facts";
 
 // The work order's hours, from the same data as the booking calendar and the callback form (P10).
-const clock = (h: number) => (h === 12 ? "12 p.m." : h < 12 ? `${h} a.m.` : `${h - 12} p.m.`);
-const span = (r: number[]) => `${clock(r[0])} to ${clock(r[1])}`;
-const hours = [
-  { d: "Mon to Fri", t: span(workingHours.weekday) },
-  { d: "Sat", t: workingHours.saturday ? span(workingHours.saturday) : "Closed for planned work" },
-  { d: "Sun", t: workingHours.sunday ? span(workingHours.sunday) : "Closed for planned work" },
-];
+
 const emergencies = ["Leaks", "Floods", "No water", "Sewage backups"];
 const fee = `+${facts.afterHoursFee.value.replace(/ extra$/, "")}`;
 ---
-<Base title="Service area" description="FloMasters works across all 7 cities of Hampton Roads: Chesapeake, Hampton, Newport News, Norfolk, Portsmouth, Suffolk and Virginia Beach. Check your ZIP.">
-  <WorkOrderHero title="All 7 cities of Hampton Roads" lead="Chesapeake, Hampton, Newport News, Norfolk, Portsmouth, Suffolk and Virginia Beach">
+<Base title="Service area" description="FloMasters works across Hampton Roads and Williamsburg: Chesapeake, Hampton, Newport News, Norfolk, Portsmouth, Suffolk, Virginia Beach and Williamsburg. Check your ZIP.">
+  <WorkOrderHero title="Hampton Roads and Williamsburg" lead="Chesapeake, Hampton, Newport News, Norfolk, Portsmouth, Suffolk, Virginia Beach and Williamsburg">
     <WorkOrderSlip title={facts.owner.value} id="wo-area" form="plumber">
       <div class="sa-f sa-first">
         <p class="fk">Service hours <Fact k="hours" text="" /></p>
@@ -28,13 +22,13 @@ const fee = `+${facts.afterHoursFee.value.replace(/ extra$/, "")}`;
         </dl>
       </div>
       <div class="sa-f sa-em">
-        <p class="sa-stamp"><Fact k="emergency247" plain><span>24/7</span></Fact></p>
+        <p class="sa-stamp"><span>Call</span></p>
         <div>
-          <p class="fk sa-em-k">Emergency line</p>
+          <p class="fk sa-em-k">Call anytime</p>
           <ul class="sa-boxes" role="list">
             {emergencies.map((e) => <li><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="3" /><path d="M5.2 10.4l3.2 3.2 6.6-7" /></svg>{e}</li>)}
           </ul>
-          <p class="sa-em-t">I answer the phone and come out any hour, every day of the year</p>
+          <p class="sa-em-t">After hours, I reply <Fact k="callbackAfterHours" />.</p>
         </div>
       </div>
       <div class="sa-f sa-foot">

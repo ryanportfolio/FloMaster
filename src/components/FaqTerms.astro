@@ -34,7 +34,7 @@ import { cities } from "../data/area";
           {g.qs.map((q, i) => (
             <details class="clause" id={q.id} data-faq>
               <summary><span class="cl-no num">{g.n}.{i + 1}</span><span class="cl-q">{q.q}</span><Chevron class="chev" /></summary>
-              <div class="cl-a"><FaqAnswer id={q.id} cityList /></div>
+              <div class="cl-a"><FaqAnswer id={q.id} /></div>
             </details>
           ))}
         </section>

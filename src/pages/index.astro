@@ -18,7 +18,7 @@ import drainsTall from "../assets/photos/drains-tall.jpg";
 import ValveStates from "../components/ValveStates.astro";
 import CallbackHull from "../components/book/CallbackHull.astro";
 import { facts } from "../data/facts";
-import { services } from "../data/services";
+import { services, priceSummary } from "../data/services";
 import { reviews, shortDate } from "../data/reviews";
 import { cities } from "../data/area";
 const newest = reviews[0];
@@ -26,7 +26,7 @@ const newest = reviews[0];
 const qMark = newest.pull && newest.text.includes(newest.pull) ? newest.pull : "";
 const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
 ---
-<Base title="home" description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Chesapeake, Hampton, Newport News, Norfolk, Portsmouth, Suffolk and Virginia Beach. Every price and fee listed. Call or book online.">
+<Base title="home" description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
 
   <!--
     Section rhythm (surface / layout). No two neighbours share both.
@@ -50,7 +50,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
         <div class="fork" data-hero-actions>
           <a class="btn btn--signal fork-btn" href={`tel:${facts.phoneHref.value}`}>
             <Icon name="phone" />
-            <span><span class="fork-k">Water leaking now?</span> Call <Fact k="emergency247" plain text="24/7" /></span>
+            <span><span class="fork-k">Water leaking now?</span> Call <Fact k="emergency247" plain text="anytime" /></span>
           </a>
           <a class="btn btn--primary fork-btn" href="/book">
             <Icon name="calendar" />
@@ -86,7 +86,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
         <h2>How I price</h2>
         <FactBlock k="quoting"><ol class="steps" role="list">
           <li><strong>You see the price before I start.</strong> A written, flat price for the job. No hourly meter.</li>
-          <li><strong>Every fee is on the website.</strong> Call-out <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Card fee: <Fact k="cardFee" />.</li>
+          <li><strong>Every fee is on the website.</strong> On-site estimate: <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Card fee: <Fact k="cardFee" />.</li>
           <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M4 6 C 40 2, 78 20, 104 64"/><path d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first.</strong> If a repair will do, I'll say so before quoting a replacement.</li>
         </ol></FactBlock>
         <a class="btn btn--navy" href="/pricing">See prices and fees</a>
@@ -109,7 +109,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
               <span class="svc-body">
                 <span class="svc-title">{s.title}</span>
                 <span class="svc-short">{s.short}</span>
-                <span class="svc-price">From <strong class="num"><Fact k="priceRanges" plain text={s.prices[0].range.split(" to ")[0]} /></strong></span>
+                <span class="svc-price"><strong class="num"><Fact k="priceRanges" plain text={priceSummary(s)} /></strong></span>
               </span>
             </a>
           </li>
@@ -156,7 +156,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
         <li class="emerg-first"><ValveStates tone="navy" level={3} step="1" /></li>
         <li class="emerg-step"><p><strong>Turn off the water heater</strong> if the leak is near it</p></li>
         <li class="emerg-step emerg-call">
-          <p><strong class="emerg-k">Call me</strong> <Fact k="afterHoursAnswer" />, <Fact k="emergencyArrival" /></p>
+          <p><strong class="emerg-k">Call anytime.</strong> After hours, I reply <Fact k="callbackAfterHours" />.</p>
           <a class="btn btn--signal emerg-btn" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call {facts.phone.value}</a>
         </li>
       </ol>
@@ -168,7 +168,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     <div class="wrap area">
       <div>
         <h2>Where I work</h2>
-        <p class="lead">All 7 cities of Hampton Roads</p>
+        <p class="lead">Hampton Roads and Williamsburg</p>
         <ul class="cities">{cities.map((c) => <li><Icon name="pin" />{c}</li>)}</ul>
       </div>
       <div class="panel panel--lift zip-panel"><ZipCheck id="zip-home" /></div>

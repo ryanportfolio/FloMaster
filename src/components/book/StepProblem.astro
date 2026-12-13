@@ -1,6 +1,6 @@
 ---
 // Booking question 1 as stamped valve tags. Tapping a problem hangs a tag on it, wired to that
-// button: what the job is, its typical price, the call-out fee and who to call, stamped the way
+// button: what the job is, its price, the on-site estimate fee and who to call, stamped the way
 // a tag on a shut-off valve names the line and the plumber. The tag is this question's answer
 // tag: the page shows no second one. The tag shows through CSS (:has(:checked)), so it works
 // without JavaScript; the page script only announces it and keeps it in view.
@@ -34,7 +34,7 @@ import { facts } from "../../data/facts";
             </div>
             <div class="t-side">
               <div class="row callout">
-                <p class="stamp">Call-out <span class="num"><Fact k="calloutFee" /></span></p>
+                <p class="stamp">On-site estimate <span class="num"><Fact k="calloutFee" /></span></p>
                 <p class="small"><Fact k="calloutCredited" /></p>
               </div>
               {p.urgent && <p class="urgent">{p.urgent}</p>}
@@ -60,11 +60,10 @@ import { facts } from "../../data/facts";
             <label for="other-note">What are you seeing?</label>
             <input id="other-note" name="note" type="text" autocomplete="off" />
           </div>
-          <p class="small">I'll write you a flat price after I look, before I start.</p>
         </div>
         <div class="t-side">
           <div class="row callout">
-            <p class="stamp">Call-out <span class="num"><Fact k="calloutFee" /></span></p>
+            <p class="stamp">On-site estimate <span class="num"><Fact k="calloutFee" /></span></p>
             <p class="small"><Fact k="calloutCredited" /></p>
           </div>
           <div class="row who">
@@ -119,11 +118,11 @@ import { facts } from "../../data/facts";
   /* Stamped type: capitals, wide spacing, heavy, so a number reads at a glance. */
   .stamp { font: 700 0.9375rem/1.35 var(--font-slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy-900); }
   .line { padding-top: 0.1rem; min-height: 1.4rem; }
-  .price { font: 800 clamp(2.25rem, 1.6rem + 2.6vw, 3.25rem)/1.05 var(--font-slab); letter-spacing: 0.02em; color: var(--navy-900); margin-top: 0.6rem !important; }
+  .price { font: 800 clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem)/1.15 var(--font-slab); letter-spacing: 0.02em; color: var(--navy-900); margin-top: 0.6rem !important; }
   .for { color: var(--ink-soft); font-size: var(--step--1); }
   .also { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-  .also li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-top: 1px solid var(--line); font-size: var(--step--1); }
-  .also strong { font-family: var(--font-slab); font-size: var(--step-0); color: var(--navy-900); white-space: nowrap; }
+  .also li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; padding: 0.35rem 0; border-top: 1px solid var(--line); font-size: var(--step--1); }
+  .also strong { font-family: var(--font-slab); font-size: var(--step-0); color: var(--navy-900); }
   .row { border-top: 2px solid var(--navy); margin-top: 0.85rem; padding-top: 0.7rem; }
   .callout .stamp { font-size: 1.0625rem; }
   .callout .stamp .num { font-size: 1.5rem; letter-spacing: 0.04em; margin-left: 0.35rem; }

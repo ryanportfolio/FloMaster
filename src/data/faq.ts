@@ -14,13 +14,12 @@ export type Group = {
   qs: { id: string; q: string }[];
 };
 
-// "within 30 minutes during working hours" -> 30, "min"; "1-year labor warranty" -> 1, "year".
-const mins = (v: string) => v.match(/(\d+)\s*minutes?/)?.[1];
+const hours = (v: string) => v.match(/(\d+) hour/)?.[1] ?? v;
 const years = (v: string) => v.match(/(\d+)-year/)?.[1];
 
 export const groups: Group[] = [
   {
-    id: "fees", n: 1, title: "Fees and prices", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Call-out",
+    id: "fees", n: 1, title: "Fees and prices", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Estimate",
     qs: [
       { id: "q-callout", q: "Do you charge just to come out?" },
       { id: "q-hourly", q: "Do you charge by the hour?" },
@@ -29,7 +28,7 @@ export const groups: Group[] = [
     ],
   },
   {
-    id: "booking", n: 2, title: "Booking and callbacks", key: "callback", big: mins(facts.callback.value) ?? facts.callback.value, unit: mins(facts.callback.value) ? "min" : "", tag: "Callback",
+    id: "booking", n: 2, title: "Booking and callbacks", key: "callback", big: hours(facts.callback.value), unit: "hour", tag: "Callback",
     qs: [
       { id: "q-callback", q: "I left my number. When do you call back?" },
       { id: "q-windows", q: "How do arrival windows work?" },
@@ -38,11 +37,10 @@ export const groups: Group[] = [
     ],
   },
   {
-    id: "emergencies", n: 3, title: "Emergencies", key: "emergencyArrival", big: mins(facts.emergencyArrival.value) ?? facts.emergencyArrival.value, unit: mins(facts.emergencyArrival.value) ? "min" : "", tag: "Emergency",
+    id: "emergencies", n: 3, title: "Emergencies", key: "callbackAfterHours", big: hours(facts.callbackAfterHours.value), unit: "hours", tag: "After-hours reply",
     qs: [
-      { id: "q-night", q: "Do you really answer at night?" },
-      { id: "q-afterhours", q: "What does a night or weekend visit cost?" },
-      { id: "q-wait", q: "What should I do while I wait?" },
+      { id: "q-night", q: "Can I call at night?" },
+      { id: "q-afterhours", q: "When does the after-hours fee apply?" },
     ],
   },
   {

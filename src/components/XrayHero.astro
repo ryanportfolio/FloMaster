@@ -55,10 +55,11 @@ const scenes = await Promise.all(list.map(async (s, i) => {
   const job = services.find((x) => x.slug === s.svc)!.prices[s.job];
   const ray = await getImage({ src: s.ray, widths, sizes, format: "webp", quality: s.q ?? 70 });
   const photo = i ? await getImage({ src: s.photo, widths, sizes, format: "webp", quality: s.q ?? 70 }) : null;
+  const say = `Found it: ${s.found} ${job.job}, ${job.range}.`;
   return {
     ...s, job,
-    say: `Found it: ${s.found} ${job.job}, ${job.range}, typical range.`,
-    data: { photo: photo?.srcSet.attribute ?? "", ray: ray.srcSet.attribute, at: s.at, label: s.label, say: `Found it: ${s.found} ${job.job}, ${job.range}, typical range.` },
+    say,
+    data: { photo: photo?.srcSet.attribute ?? "", ray: ray.srcSet.attribute, at: s.at, label: s.label, say },
   };
 }));
 // Every scene's photo and X-ray share one size, so the lens maps the same way on each.
@@ -85,7 +86,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
         <p class="xr-note-k">Found it</p>
         <p class="xr-note-t">{s.found}</p>
         <p class="xr-note-price"><span class="xr-note-job">{s.job.job}</span> <strong class="num"><Fact k="priceRanges" text={s.job.range} /></strong></p>
-        <p class="xr-note-sub">Typical range. Your exact price is in writing before I start.</p>
+        <p class="xr-note-sub">{s.job.range.includes(" to ") && "Typical range. "}Your exact price is in writing before I start.</p>
       </div>
     ))}
   </div>

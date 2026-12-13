@@ -18,7 +18,7 @@ export const sample = {
   job: "Water heater",
   address: "1200 Colonial Ave, Norfolk 23517",
   windowDay: "Thu Oct 8",
-  windowTime: "10 a.m. to 12 p.m.",
+  windowTime: "12 to 2 p.m.",
   textsTo: "(757) 555-0142",
   jobDone: "Replaced the thermostat; water heater tested and working",
   paid: "$245",
