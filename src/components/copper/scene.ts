@@ -201,6 +201,8 @@ export function mount(root: HTMLElement) {
       }
       const s = Math.min(steps.length - 1, Math.floor(p * steps.length));
       setStage(s);
+      // On a fast native exit, reveal the promises without speeding through the repair.
+      root.toggleAttribute("data-exiting", scrollY > start + travel);
       if (!paused) {
         const mix = 1 - Math.exp(-elapsed / 110);
         x += (px - x) * mix;

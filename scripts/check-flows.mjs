@@ -158,11 +158,14 @@ try {
     check('a burst takes at least 3.5 seconds to reach the pressure test', Date.now() - burst >= 3500);
     check('fast scroll reaches the dry joint without locking', Math.abs(await d.evaluate(() => scrollY) - start - travel) < 5);
     await d.mouse.wheel(0, -Math.round(travel / 2));
-    await d.waitForFunction(() => !document.querySelector('#zoom').hasAttribute('data-tested'), null, { timeout: 3000 });
+    await d.waitForFunction(() => document.querySelectorAll('#zoom .step')[2].hasAttribute('data-current'), null, { timeout: 3000 });
     check('reverse scroll restores an intermediate repair step', await d.locator('#zoom .step').evaluateAll(steps => {
       const index = steps.findIndex(el => el.hasAttribute('data-current'));
       return index > 0 && index < steps.length - 1;
     }));
+    await d.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), start + travel + 60);
+    await d.waitForFunction(() => getComputedStyle(document.querySelector('#zoom .summary')).clipPath === 'none', null, { timeout: 2000 });
+    check('leaving reveals the promises without skipping to Tested', !await d.locator('#zoom').evaluate(el => el.hasAttribute('data-tested')));
     await d.keyboard.press('End');
     await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
     check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));

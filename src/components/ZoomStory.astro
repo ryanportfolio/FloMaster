@@ -65,7 +65,7 @@ const stages = [
       import('./copper/scene').then(({ mount }) => mount(section)).catch(() => {
         // Keep the static repair if the module cannot load.
       }).finally(() => section.setAttribute('data-ready', ''));
-    }, { rootMargin: '100% 0px' });
+    }, { rootMargin: '200% 0px' });
     load.observe(section);
   } else {
     section?.setAttribute('data-ready', '');
@@ -76,7 +76,7 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* Even the shortest action spans two standard wheel notches on desktop. */
+    /* Five equal stages, at least 960px each on desktop. */
     --travel: max(4800px, 550svh);
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     position: relative;
@@ -95,6 +95,7 @@ const stages = [
   /* Reserve the travel while the lazy scene downloads, not after a fast scroll. */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel)); }
+    .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
   .copper[data-live] { height: calc(var(--stage) + var(--travel)); }
   .copper[data-live] .plate {
@@ -233,7 +234,7 @@ const stages = [
     .copper :global(.fact-q) { max-width: min(18rem, 84vw); }
   }
   .promise { display: block; }
-  .copper[data-live]:not([data-tested]) .summary:not(:focus-within) {
+  .copper[data-live]:not([data-tested]):not([data-exiting]) .summary:not(:focus-within) {
     position: absolute;
     clip-path: inset(50%);
     pointer-events: none;
