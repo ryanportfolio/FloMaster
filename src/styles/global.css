@@ -316,7 +316,8 @@ html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.
         content: "";
         position: fixed;
         inset: 0 0 0 auto;
-        width: 9px;
+        /* A fixed box excludes the scrollbar from 100%, but not 100vw. */
+        width: clamp(0px, 100vw - 100%, 9px);
         z-index: 41;
         pointer-events: none;
         background:
