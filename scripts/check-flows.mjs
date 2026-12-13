@@ -147,10 +147,15 @@ try {
     };
     const d = await browser.newPage({ viewport: { width: 1280, height: 860 } });
     const { start, travel } = await enter(d);
-    check('repair gives each step room within 2.3 screens', travel >= 1680 && travel <= 860 * 2.3);
+    check('repair gives each step at least one screen', travel >= 860 * 5 && travel <= 860 * 6);
     await d.mouse.move(640, 430);
     await d.mouse.wheel(0, Math.round(travel));
-    await d.waitForSelector('#zoom[data-tested]', { timeout: 3000 });
+    // Even a whole-story wheel burst must render every intervening caption.
+    const burst = Date.now();
+    for (let i = 1; i < 5; i++) {
+      await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 3000 });
+    }
+    check('a burst takes at least 3.5 seconds to reach the pressure test', Date.now() - burst >= 3500);
     check('fast scroll reaches the dry joint without locking', Math.abs(await d.evaluate(() => scrollY) - start - travel) < 5);
     await d.mouse.wheel(0, -Math.round(travel / 2));
     await d.waitForFunction(() => !document.querySelector('#zoom').hasAttribute('data-tested'), null, { timeout: 3000 });

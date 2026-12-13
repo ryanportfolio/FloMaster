@@ -77,7 +77,7 @@ const stages = [
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
     /* Even the shortest action spans two standard wheel notches on desktop. */
-    --travel: max(1680px, 220svh);
+    --travel: max(4800px, 550svh);
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     position: relative;
     isolation: isolate;
@@ -85,7 +85,7 @@ const stages = [
     background: #0b1721;
     color: #f4f3ef;
   }
-  @media (pointer: coarse) { .copper { --travel: 190svh; } }
+  @media (pointer: coarse) { .copper { --travel: max(3200px, 550svh); } }
   .plate {
     position: relative;
     overflow: hidden;

@@ -36,19 +36,24 @@ void main(){
  q-=vec2(.0035,-.009)*load;
  float inspect=smoothstep(.86,.995,p);
  // A cut spool carries its own short pipe tails. Lift it clear before lifting it out of view.
- float lift=smoothstep(.13,.27,p),exitOld=smoothstep(.265,.435,p);
- vec2 carry=vec2(mix(-.125,.160,mobile)*lift-.095*exitOld,mix(.370,.455,mobile)*lift+mix(.55,.85,mobile)*exitOld);
- float tilt=-.21*smoothstep(.18,.30,p),ct=cos(tilt),sn=sin(tilt);vec2 v=q-carry;
- vec2 old=vec2(ct*v.x+sn*v.y,-sn*v.x+ct*v.y);
- float newLift=-(1.-smoothstep(.34,.515,p))*.93;
- tube(q,0.,-8.,-.283,.135,.122,0.);tube(q,0.,.283,8.,.135,.122,0.);
- if(p<.435){tube(old,0.,-.281,.281,.135,.122,3.);tube(old,0.,-.23,.23,.159,.136,1.);}
+ // Open an axial gap before either part crosses the pipe axis. At .52
+ // even the projected rims clear: (.52-.315)*C > (.159+.135)*S.
+ float spread=smoothstep(.135,.225,p)*(1.-smoothstep(.49,.575,p));
+ float stopX=mix(.283,.52,spread);
+ float lift=smoothstep(.205,.345,p),exitOld=smoothstep(.325,.465,p);
+ vec2 carry=vec2(-.095*exitOld,.37*lift+mix(.55,.85,mobile)*exitOld);
+ vec2 old=q-carry;
+ float newLift=-(1.-smoothstep(.315,.49,p))*.73;
+ tube(q,0.,-8.,-stopX,.135,.122,0.);tube(q,0.,stopX,8.,.135,.122,0.);
+ if(p<.465){tube(old,0.,-.281,.281,.135,.122,3.);tube(old,0.,-.23,.23,.159,.136,1.);}
  // Sockets telescope .032 over each retained tube. No new butt-cut tails.
  const float socket=.315;
  tube(q,newLift,-socket,socket,.159,.135,2.);
- float aFront=mix(-1.70,1.83,smoothstep(.55,.815,p));
+ float aFront=mix(-1.70,1.83,smoothstep(.6,.8,p));
  if(depth>-99.){
    float a=atan(loc.y,loc.z), x=loc.x;vec2 mm=vec2(x,a*radius);
+   // Carry the machining marks with the retained pipe as it slides.
+   if(kind==0.)mm.x-=sign(x)*(stopX-.283);
    float oxide=stone(mm*23.+5.),scale=n(mm*320.),pits=n(mm*760.);
    float edge=abs(abs(x)-((kind==1. || kind==3.) ? .23 : socket)),lip=gauss((edge-.002)*480.);
    float roll=(kind==1.||kind==2.)?-.23*gauss((edge-.008)*167.)+.12*lip:0.;
@@ -57,7 +62,7 @@ void main(){
   float crust=smoothstep(.53,.68,oxide+.095*scale+.11*gauss((x-.10)*9.))*float(kind==1.);
   float turn= a+roll+.024*(scale-.5)+.023*sin(x*24.+a)+.13*m.y+.018*sin(clock*.69);
   float broad=gauss((turn-.64)*2.7), strip=gauss((turn-.77)*11.5),bounce=gauss((turn+.72)*3.7),rim=gauss((abs(turn)-1.45)*7.);
-  float grain=n(vec2(x*22.+a*.8,a*1270.));float sand=n(vec2(x*960.+sin(a*2.)*4.,a*11.));
+  float grain=n(vec2(mm.x*22.+a*.8,a*1270.));float sand=n(vec2(mm.x*960.+sin(a*2.)*4.,a*11.));
   vec3 metal=mix(vec3(.64,.294,.157),vec3(.88,.46,.253),oxide);
   if(kind==2.){metal=mix(vec3(.87,.407,.209),vec3(.96,.56,.34),oxide*.55);
      broad=gauss((turn-.50)*3.5);strip=gauss((turn-.62)*16.);bounce*=.45;}
@@ -66,7 +71,7 @@ void main(){
    col=metal*(.27+(.41+.56*quiet)*broad+.28*bounce)*(.88+.22*grain+.13*sand-.33*tarnish);
   col+=vec3(.85,.73,.60)*strip*(.19+.22*grain)*quiet*(1.-.7*tarnish);
   col+=vec3(.26,.39,.47)*(bounce*.47+rim*.68)+vec3(.22,.11,.044)*gauss((turn-.17)*14.)*.4;
-  col*=1.-.59*gauss((edge-.008)*105.)*float(kind==0.);
+  col*=1.-.59*gauss((edge-.008)*105.)*float(kind==0.)*(1.-spread);
   col=mix(col,vec3(.062,.096,.082)+vec3(.20,.25,.19)*(scale*.55+pits*.45)+vec3(.05,.16,.14)*oxide,crust*(.53+.42*scale));
   col*=1.-.36*smoothstep(.81,.98,pits)*tarnish;
    if(end==1.){
@@ -87,11 +92,11 @@ void main(){
      col*=1.-.37*runoff;col+=vec3(.46,.59,.63)*runoff*gauss((turn-.73)*10.);
      col*=1.-.97*(1.-smoothstep(.003,.007,h));
    }
-   if(p>=.515 && x>socket-.085){
+   if(p>=.575 && x>socket-.085){
      float dx=x-socket,arc=(a-aFront)*.138;
      float groove=end==1.?gauss((length(loc.yz)-.1365)*470.):gauss((dx-.003)*172.);
      col*=1.-.59*groove;
-     float heat=smoothstep(.55,.59,p)*(1.-smoothstep(.76,.815,p));
+     float heat=smoothstep(.59,.63,p)*(1.-smoothstep(.76,.815,p));
      float flux=heat*gauss(dx*32.)*gauss((arc-.004)*31.);
      col*=1.-.43*flux;
      float trace=arc-.012-dx*.51;
@@ -105,7 +110,7 @@ void main(){
  // Intersect the meridian of one concave spun fillet, independent of the copper
  // face/barrel hit. Its circular shoulder and tangential toe share one surface.
  const float width=.009;
- if(p>=.55 && abs(q.y)<.160 && abs(q.x-socket*C)<.12){
+ if(p>=.6 && abs(q.y)<.160 && abs(q.x-socket*C)<.12){
    float lo=socket,hi=socket+width;
    vec2 yz0=vec2(q.y,(lo*C-q.x)/S),yz1=vec2(q.y,(hi*C-q.x)/S);
    if(length(yz0)<=.141 && length(yz1)>=.135){
@@ -145,7 +150,7 @@ void main(){
    }
  }
  // Convex liquid nose: intersect an ellipsoid in the moving tangential frame.
- if(p>.55 && p<.815 && abs(q.x-socket*C)<.12){
+ if(p>.6 && p<.8 && abs(q.x-socket*C)<.12){
    vec2 radial=vec2(sin(aFront),cos(aFront)), tangent=vec2(radial.y,-radial.x);
    vec3 center=vec3(socket+.005,.1388*radial), axes=vec3(.0068,.0053,.010);
    vec3 ray=vec3(S,C*radial.y,C*tangent.y);
