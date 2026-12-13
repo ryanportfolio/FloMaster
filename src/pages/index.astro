@@ -105,7 +105,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
         {services.map((s, i) => (
           <li class:list={["svc", { "svc--feature": i === 0 }]}>
             <a href={`/residential/${s.slug}`} class="svc-link">
-              <Photo src={s.photo} alt="" fact="jobs" widths={i === 0 ? [480, 768, 1080] : [480, 768]} sizes={i === 0 ? "(min-width: 640px) 90vw, 100vw" : "(min-width: 1000px) 340px, (min-width: 640px) 45vw, 100vw"} class="svc-photo" art={i === 0 && s.slug === "drains" ? { media: "(min-width: 1000px)", src: drainsTall, widths: [480, 720, 1024], sizes: "480px" } : undefined} />
+              <Photo src={s.photo} shot={s.shot === null ? null : undefined} alt="" fact="jobs" widths={i === 0 ? [480, 768, 1080] : [480, 768]} sizes={i === 0 ? "(min-width: 640px) 90vw, 100vw" : "(min-width: 1000px) 340px, (min-width: 640px) 45vw, 100vw"} class="svc-photo" art={i === 0 && s.slug === "drains" ? { media: "(min-width: 1000px)", src: drainsTall, widths: [480, 720, 1024], sizes: "480px" } : undefined} />
               <span class="svc-body">
                 <span class="svc-title">{s.title}</span>
                 <span class="svc-short">{s.short}</span>
