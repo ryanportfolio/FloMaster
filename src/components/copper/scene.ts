@@ -45,6 +45,7 @@ export function mount(root: HTMLElement) {
     steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     ticks = root.querySelectorAll(".rule b");
   let p = 0,
+    velocity = 0,
     lastStage = -1,
     px = 0,
     py = 0,
@@ -102,20 +103,19 @@ export function mount(root: HTMLElement) {
       v = r * Math.sin(a);
     if (stage === 1) {
       const lift = smooth(0.13, 0.27, p),
-        away = smooth(0.30, 0.43, p);
-      u = (-0.125 + 0.285 * mob) * lift - 1.65 * away;
-      v = (0.370 + 0.085 * mob) * lift + 0.13 * away;
+        away = smooth(0.265, 0.435, p);
+      u = (-0.125 + 0.285 * mob) * lift - 0.095 * away;
+      v = (0.370 + 0.085 * mob) * lift + (0.55 + 0.30 * mob) * away;
     }
     if (stage === 2) v -= (1 - smooth(0.34, 0.515, p)) * 0.93;
     u -= 0.12 * close;
     v -= 0.018 * close;
-    guide.style.opacity = String(
-      stage === 1
-        ? 1 - smooth(0.28, 0.32, p)
-        : stage === 2
-          ? smooth(0.46, 0.52, p)
-          : 1,
-    );
+    // Fade out before switching the point of interest, in either direction.
+    const from = [0, 0.175, 0.46, 0.555, 0.81][stage];
+    const to = [0.175, 0.32, 0.555, 0.81, 1][stage];
+    const enter = stage === 0 ? 1 : smooth(from, from + 0.035, p);
+    const exit = stage === 4 ? 0 : smooth(to - 0.035, to, p);
+    guide.style.opacity = String(enter * (1 - exit));
     // Point beside the hole and the moving silver front, not over them.
     const inset = stage === 0 || stage === 3 ? 14 : 0;
     // Keep the entire leader on the label side of the seam, even on phones.
@@ -134,19 +134,42 @@ export function mount(root: HTMLElement) {
       lastStage = s;
     }
   }
+  // Follow actual page position, not wheel units or input-event frequency.
+  // Exact critically damped step, with a bounded lead for big wheel notches
+  // and PageDown. Never queue gestures or carry momentum past a reversal.
+  function follow(target: number, ms: number) {
+    const gap = target - p;
+    if (paused || !last || Math.abs(gap) < 0.0002) {
+      p = target;
+      velocity = 0;
+      return;
+    }
+    if (velocity * gap < 0) velocity = 0;
+    const dt = Math.min(ms, 32) / 1000;
+    const rate = 22;
+    const lead = Math.min(Math.abs(gap), 0.17);
+    const speed = Math.abs(velocity);
+    const decay = Math.exp(-rate * dt);
+    const slope = rate * lead - speed;
+    const advance = lead - (lead + slope * dt) * decay;
+    p += Math.sign(gap) * Math.min(advance, Math.abs(gap));
+    velocity = Math.sign(gap) * (speed + rate * slope * dt) * decay;
+  }
   function draw(time: number) {
     raf = 0;
     if (lost || !visible || document.hidden) return;
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    // Use a whole number of refreshes per draw, e.g. 50 fps at 100 Hz.
+    const target = Math.max(0, Math.min(1, (scrollY - start) / travel));
+    // Use every display refresh while scrubbing. Limit only idle motion.
     const dt = prev ? time - prev : 16.67;
     prev = time;
     if (dt > 3 && dt < 55) period = period * 0.89 + dt * 0.11;
     const every = Math.max(1, Math.ceil((1000 / 60 - 0.35) / period));
-    if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
+    if (!last || target !== p || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
+      follow(target, elapsed);
       last = time;
       if (!paused) t += Math.min(elapsed, 50) * 0.001;
       if (elapsed > 34) {
@@ -172,12 +195,12 @@ export function mount(root: HTMLElement) {
         canvas.height = height;
         gl!.viewport(0, 0, width, height);
       }
-      p = Math.max(0, Math.min(1, (scrollY - start) / travel));
       const s = p < 0.175 ? 0 : p < 0.40 ? 1 : p < 0.555 ? 2 : p < 0.81 ? 3 : 4;
       setStage(s);
       if (!paused) {
-        x += (px - x) * 0.14;
-        y += (py - y) * 0.14;
+        const mix = 1 - Math.exp(-elapsed / 110);
+        x += (px - x) * mix;
+        y += (py - y) * mix;
       }
       mark(s);
       gl!.uniform2f(size, width, height);

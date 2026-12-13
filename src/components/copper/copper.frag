@@ -35,14 +35,14 @@ void main(){
  float load=smoothstep(.825,.879,p)-1.34*smoothstep(.879,.929,p)+.34*smoothstep(.929,.977,p);
  q-=vec2(.0035,-.009)*load;
  float inspect=smoothstep(.86,.995,p);
- // A cut spool carries its own short pipe tails. Lift it clear before rolling it away.
- float lift=smoothstep(.13,.27,p),exitOld=smoothstep(.30,.43,p);
- vec2 carry=vec2(mix(-.125,.160,mobile)*lift-1.65*exitOld,mix(.370,.455,mobile)*lift+.13*exitOld);
+ // A cut spool carries its own short pipe tails. Lift it clear before lifting it out of view.
+ float lift=smoothstep(.13,.27,p),exitOld=smoothstep(.265,.435,p);
+ vec2 carry=vec2(mix(-.125,.160,mobile)*lift-.095*exitOld,mix(.370,.455,mobile)*lift+mix(.55,.85,mobile)*exitOld);
  float tilt=-.21*smoothstep(.18,.30,p),ct=cos(tilt),sn=sin(tilt);vec2 v=q-carry;
  vec2 old=vec2(ct*v.x+sn*v.y,-sn*v.x+ct*v.y);
  float newLift=-(1.-smoothstep(.34,.515,p))*.93;
  tube(q,0.,-8.,-.283,.135,.122,0.);tube(q,0.,.283,8.,.135,.122,0.);
- if(p<.43){tube(old,0.,-.281,.281,.135,.122,3.);tube(old,0.,-.23,.23,.159,.136,1.);}
+ if(p<.435){tube(old,0.,-.281,.281,.135,.122,3.);tube(old,0.,-.23,.23,.159,.136,1.);}
  // Sockets telescope .032 over each retained tube. No new butt-cut tails.
  const float socket=.315;
  tube(q,newLift,-socket,socket,.159,.135,2.);

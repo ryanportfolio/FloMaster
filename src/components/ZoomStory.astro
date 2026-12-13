@@ -183,6 +183,14 @@ const stages = [
   .count { font-variant-numeric: tabular-nums; color: #e8ddd1; }
   .step, .step span { display: none; }
   .step[data-current] { display: block; }
+  .copper[data-live] .steps { display: grid; }
+  .copper[data-live] .step {
+    display: block;
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 90ms linear;
+  }
+  .copper[data-live] .step[data-current] { opacity: 1; }
   .step strong {
     font: 550 clamp(1.5rem, 3.05vw, 3.8rem)/1.08 var(--font-slab);
     letter-spacing: -.037em;
