@@ -62,7 +62,7 @@ import { facts } from "../data/facts";
         </div>
         <button class="btn btn--navy btn--block" type="submit" data-vsubmit disabled data-needs-js>Request a visit</button>
         <p class="small ok" role="status" data-vdone></p>
-        <p class="small">Urgent? Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</p>
+        <p class="small urgent-call">Urgent? Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a></p>
       </form>
     </div>
   </section>
@@ -108,5 +108,6 @@ import { facts } from "../data/facts";
   .v-h { font-size: var(--step-2); margin-bottom: 0.25rem; }
   .ok { color: var(--ok); font-weight: 700; }
   .ok:empty { display: none; }
+  .urgent-call { max-width: none; text-align: center; }
   .go { margin-top: 0.6rem; }
 </style>
