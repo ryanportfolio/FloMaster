@@ -1,0 +1,257 @@
+import fragment from "./copper.frag?raw";
+const vertex = `#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+export function mount(root: HTMLElement) {
+  const canvas = root.querySelector("canvas")!,
+    plate = root.querySelector<HTMLElement>(".plate")!,
+    motion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (motion.matches) {
+    motion.addEventListener("change", () => mount(root), { once: true });
+    return;
+  }
+  const gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: "low-power",
+  });
+  if (!gl) return;
+  const prog = gl.createProgram()!;
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    gl.attachShader(prog, s);
+    gl.deleteShader(s);
+  }
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    gl.deleteProgram(prog);
+    return;
+  }
+  gl.useProgram(prog);
+  const uniform = (n: string) => gl.getUniformLocation(prog, n),
+    size = uniform("size"),
+    progress = uniform("progress"),
+    pointer = uniform("pointer"),
+    clock = uniform("clock");
+  const title = root.querySelector<HTMLElement>(".caption h2")!;
+  const guide = root.querySelector<HTMLElement>(".callout")!;
+  const button = root.querySelector<HTMLButtonElement>(".pause")!,
+    steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
+    ticks = root.querySelectorAll(".rule b");
+  let p = 0,
+    lastStage = -1,
+    px = 0,
+    py = 0,
+    x = 0,
+    y = 0,
+    paused = false,
+    visible = false,
+    raf = 0,
+    last = 0,
+    prev = 0,
+    period = 16.67,
+    lost = false,
+    slow = 0,
+    fast = 0,
+    scale = 1,
+    t = 0,
+    frame = 0,
+    dirty = true;
+  let start = 0,
+    travel = 1,
+    w = 1,
+    h = 1,
+    checkLayout = true;
+  function layout() {
+    const rect = root.getBoundingClientRect();
+    start = scrollY + rect.top - (parseFloat(getComputedStyle(plate).top) || 0);
+    travel = Math.max(1, root.offsetHeight - plate.offsetHeight);
+    w = plate.clientWidth;
+    h = plate.clientHeight;
+    checkLayout = false;
+  }
+  // Project the same local feature as the orthographic drawing into the overlay.
+  function mark(stage: number) {
+    const smooth = (a: number, b: number, v: number) => {
+      const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    };
+    // Make room for the lifted piece, including on the reverse pass.
+    title.style.opacity = String(1 - smooth(0.13, 0.21, p) + smooth(0.40, 0.5, p));
+    const mob = 1 - smooth(0.64, 1, w / h),
+      ang = 0.2 + 0.14 * mob,
+      close = smooth(0.44, 0.68, p) * (1 - smooth(0.81, 1, p)),
+      k = (1 - 0.34 * mob) * (1 + 0.21 * close) * h;
+    const a =
+      stage === 0
+        ? 0.97
+        : stage === 3
+          ? Math.max(
+              -1.57,
+              Math.min(1.57, -1.7 + 3.53 * smooth(0.55, 0.815, p)),
+            )
+          : 0.48;
+    const r = stage === 0 ? 0.159 : 0.143;
+    let u = (stage === 0 ? 0.202 : 0.322) * 0.8660254 - 0.5 * r * Math.cos(a),
+      v = r * Math.sin(a);
+    if (stage === 1) {
+      const lift = smooth(0.13, 0.27, p),
+        away = smooth(0.30, 0.43, p);
+      u = (-0.125 + 0.285 * mob) * lift - 1.65 * away;
+      v = (0.370 + 0.085 * mob) * lift + 0.13 * away;
+    }
+    if (stage === 2) v -= (1 - smooth(0.34, 0.515, p)) * 0.93;
+    u -= 0.12 * close;
+    v -= 0.018 * close;
+    guide.style.opacity = String(
+      stage === 1
+        ? 1 - smooth(0.28, 0.32, p)
+        : stage === 2
+          ? smooth(0.46, 0.52, p)
+          : 1,
+    );
+    // Point beside the hole and the moving silver front, not over them.
+    const inset = stage === 0 || stage === 3 ? 14 : 0;
+    // Keep the entire leader on the label side of the seam, even on phones.
+    const clearance = stage >= 3 ? (w <= 899 ? -24 : 38) : 0;
+    guide.style.left = `${clearance + (0.56 - 0.06 * mob) * w + k * (Math.cos(ang) * u - Math.sin(ang) * v + x * 0.006)}px`;
+    guide.style.top = `${(1 - (0.48 - 0.02 * mob)) * h + inset - k * (Math.sin(ang) * u + Math.cos(ang) * v + y * 0.006)}px`;
+  }
+  function setStage(s: number) {
+    if (s !== lastStage) {
+      steps.forEach((el, i) => el.toggleAttribute("data-current", i === s));
+      ticks.forEach((el, i) => el.toggleAttribute("data-next", i > s));
+      root.querySelector(".count")!.firstChild!.textContent = `0${s + 1} `;
+      root.querySelector(".call-label")!.textContent =
+        steps[s].firstElementChild!.textContent;
+      root.toggleAttribute("data-tested", s === 4);
+      lastStage = s;
+    }
+  }
+  function draw(time: number) {
+    raf = 0;
+    if (lost || !visible || document.hidden) return;
+    // A preference can change before the browser delivers its change event.
+    if (motion.matches) return sync();
+    if (checkLayout) layout();
+    // Use a whole number of refreshes per draw, e.g. 50 fps at 100 Hz.
+    const dt = prev ? time - prev : 16.67;
+    prev = time;
+    if (dt > 3 && dt < 55) period = period * 0.89 + dt * 0.11;
+    const every = Math.max(1, Math.ceil((1000 / 60 - 0.35) / period));
+    if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
+      const elapsed = last ? time - last : 16.67;
+      last = time;
+      if (!paused) t += Math.min(elapsed, 50) * 0.001;
+      if (elapsed > 34) {
+        slow++;
+        fast = 0;
+      } else {
+        slow = 0;
+        fast = elapsed < 22 ? fast + 1 : 0;
+      }
+      if (slow >= 6) {
+        scale = Math.max(0.5, scale - 0.12);
+        slow = 0;
+      }
+      if (fast >= 300) {
+        scale = Math.min(1, scale + 0.06);
+        fast = 0;
+      }
+      const d = Math.min(devicePixelRatio, 2) * scale;
+      const width = Math.max(1, Math.round(w * d)),
+        height = Math.max(1, Math.round(h * d));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        gl!.viewport(0, 0, width, height);
+      }
+      p = Math.max(0, Math.min(1, (scrollY - start) / travel));
+      const s = p < 0.175 ? 0 : p < 0.40 ? 1 : p < 0.555 ? 2 : p < 0.81 ? 3 : 4;
+      setStage(s);
+      if (!paused) {
+        x += (px - x) * 0.14;
+        y += (py - y) * 0.14;
+      }
+      mark(s);
+      gl!.uniform2f(size, width, height);
+      gl!.uniform2f(pointer, x, y);
+      gl!.uniform1f(progress, p);
+      gl!.uniform1f(clock, t);
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      frame++;
+      dirty = false;
+    }
+    if (!paused || dirty) raf = requestAnimationFrame(draw);
+  }
+  function wake() {
+    if (!raf && visible && !document.hidden && !lost && !motion.matches) {
+      prev = last = 0;
+      raf = requestAnimationFrame(draw);
+    }
+  }
+  function invalidate() {
+    dirty = true;
+    wake();
+  }
+  function sync() {
+    if (lost || motion.matches) {
+      setStage(4);
+      title.style.removeProperty("opacity");
+    }
+    root.toggleAttribute("data-live", !lost && !motion.matches);
+    checkLayout = true;
+    if (lost || !visible || document.hidden || motion.matches) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else invalidate();
+  }
+  motion.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  canvas.addEventListener(
+    "webglcontextlost",
+    () => {
+      lost = true;
+      sync();
+      io.disconnect();
+      ro.disconnect();
+    },
+    { once: true },
+  );
+  const io = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    sync();
+  });
+  io.observe(plate);
+  const ro = new ResizeObserver(() => {
+    checkLayout = true;
+    invalidate();
+  });
+  ro.observe(plate);
+  ro.observe(document.body);
+  addEventListener("scroll", invalidate, { passive: true });
+  plate.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "touch") {
+      const r = plate.getBoundingClientRect();
+      px = ((e.clientX - r.left) / w) * 2 - 1;
+      py = ((e.clientY - r.top) / h) * 2 - 1;
+    }
+  });
+  plate.addEventListener("pointerleave", () => {
+    px = py = 0;
+  });
+  button.addEventListener("click", () => {
+    paused = !paused;
+    button.setAttribute("aria-pressed", String(paused));
+    invalidate();
+  });
+  // Read-only measurement: counts actual submissions, not requestAnimationFrame callbacks.
+  Object.defineProperty(canvas, "sceneFrames", { get: () => frame });
+  sync();
+}

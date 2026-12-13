@@ -23,11 +23,10 @@ const facts = [
 const photos = ["portrait", "hero", "van", "jobs", "beforeAfter"].map((k) => `ph.${k}`);
 const prices = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"].map((k) => `price.${k}`);
 const zips = ["chesapeake", "hampton", "newport-news", "norfolk", "portsmouth", "suffolk", "virginia-beach", "williamsburg"].map((k) => `zip.${k}`);
-const questions = Array.from({ length: 5 }, (_, i) => `q.${i + 2}`);
+const questions = Array.from({ length: 4 }, (_, i) => `q.${i + 2}`);
 // shot.6 (fixtures) supplied by the client.
-// shot.11 and shot.12 (the sink job's repair and test, shown by the old repair story) are retired;
-// the zoom story's shots keep their ids 13 to 18.
-const shots = [1, 2, 3, 4, 5, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18].map((n) => `shot.${n}`);
+// Retired q.6 and shots 11–18 belonged to earlier homepage repair stories.
+const shots = [1, 2, 3, 4, 5, 7, 8, 9, 10].map((n) => `shot.${n}`);
 
 // The /review page's answer boxes, one per open fact it lists, by the fact's code and label
 // (src/pages/review.astro fails the build if its rows and this list differ).

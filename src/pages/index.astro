@@ -31,7 +31,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   <!--
     Section rhythm (surface / layout). No two neighbours share both.
     hero navy / photo · proof bar raised / license + five-column list · newest review paper / quote + panel ·
-    zoom story paper / full-screen pinned stage + work order · services navy / feature grid ·
+    copper repair / full-screen scroll sequence · services navy / feature grid ·
     callback sky / hull number + form card ·
     meet paper / layered photo · emergency navy / valve panel + steps ·
     area paper / list + panel · reviews tint / card row · closing paper / navy card
@@ -94,7 +94,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     </div>
   </section>
 
-  <!-- The zoom story: one sample job, from the chart of Hampton Roads down to the leak and back to the dry wall. -->
+  <!-- One sample job: a leaking copper joint in Norfolk. -->
   <ZoomStory />
 
   <!-- Services -->
@@ -380,6 +380,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   .area { display: grid; gap: var(--space-4); align-items: start; }
   @media (min-width: 900px) { .area { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-5); } }
   .cities { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+  @media (max-width: 360px) { .cities { grid-template-columns: 1fr; } }
   .cities li { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0; border-top: 1px solid var(--line); font-family: var(--font-slab); font-weight: 600; font-size: 1.25rem; color: var(--navy-900); }
   .cities :global(svg) { width: 1.2rem; height: 1.2rem; color: var(--slate); flex: none; }
   .zip-panel { padding: var(--space-4) var(--space-3); }
