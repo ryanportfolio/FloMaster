@@ -39,6 +39,7 @@ export function mount(root: HTMLElement) {
     progress = uniform("progress"),
     pointer = uniform("pointer"),
     clock = uniform("clock");
+  const compact = matchMedia("(max-width: 899px)");
   const title = root.querySelector<HTMLElement>(".caption h2")!;
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const button = root.querySelector<HTMLButtonElement>(".pause")!,
@@ -73,8 +74,8 @@ export function mount(root: HTMLElement) {
     const rect = root.getBoundingClientRect();
     start = scrollY + rect.top - (parseFloat(getComputedStyle(plate).top) || 0);
     travel = Math.max(1, root.offsetHeight - plate.offsetHeight);
-    w = plate.clientWidth;
-    h = plate.clientHeight;
+    w = Math.max(1, plate.clientWidth);
+    h = Math.max(1, plate.clientHeight);
     checkLayout = false;
   }
   // Project the same local feature as the orthographic drawing into the overlay.
@@ -119,7 +120,7 @@ export function mount(root: HTMLElement) {
     // Point beside the hole and the moving silver front, not over them.
     const inset = stage === 0 || stage === 3 ? 14 : 0;
     // Keep the entire leader on the label side of the seam, even on phones.
-    const clearance = stage >= 3 ? (w <= 899 ? -24 : 38) : 0;
+    const clearance = stage >= 3 ? (compact.matches ? -24 : 38) : 0;
     guide.style.left = `${clearance + (0.56 - 0.06 * mob) * w + k * (Math.cos(ang) * u - Math.sin(ang) * v + x * 0.006)}px`;
     guide.style.top = `${(1 - (0.48 - 0.02 * mob)) * h + inset - k * (Math.sin(ang) * u + Math.cos(ang) * v + y * 0.006)}px`;
   }
@@ -146,8 +147,8 @@ export function mount(root: HTMLElement) {
     }
     if (velocity * gap < 0) velocity = 0;
     const dt = Math.min(ms, 32) / 1000;
-    const rate = 22;
-    const lead = Math.min(Math.abs(gap), 0.17);
+    const rate = 19;
+    const lead = Math.min(Math.abs(gap), 0.135);
     const speed = Math.abs(velocity);
     const decay = Math.exp(-rate * dt);
     const slope = rate * lead - speed;
@@ -162,12 +163,12 @@ export function mount(root: HTMLElement) {
     if (motion.matches) return sync();
     if (checkLayout) layout();
     const target = Math.max(0, Math.min(1, (scrollY - start) / travel));
-    // Use every display refresh while scrubbing. Limit only idle motion.
+    // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
     prev = time;
     if (dt > 3 && dt < 55) period = period * 0.89 + dt * 0.11;
     const every = Math.max(1, Math.ceil((1000 / 60 - 0.35) / period));
-    if (!last || target !== p || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
+    if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
       follow(target, elapsed);
       last = time;
@@ -228,8 +229,17 @@ export function mount(root: HTMLElement) {
       setStage(4);
       title.style.removeProperty("opacity");
     }
+    const activating = !lost && !motion.matches && !root.hasAttribute("data-live");
     root.toggleAttribute("data-live", !lost && !motion.matches);
     checkLayout = true;
+    // Paint at the restored scroll offset before exposing an empty canvas.
+    if (activating && !document.hidden) {
+      const wasVisible = visible;
+      visible = true;
+      last = 0;
+      draw(performance.now());
+      visible = wasVisible;
+    }
     if (lost || !visible || document.hidden || motion.matches) {
       cancelAnimationFrame(raf);
       raf = 0;
@@ -244,11 +254,15 @@ export function mount(root: HTMLElement) {
       sync();
       io.disconnect();
       ro.disconnect();
+      removeEventListener("scroll", invalidate);
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", sync);
     },
     { once: true },
   );
-  const io = new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
+  const io = new IntersectionObserver((entries) => {
+    // Tab and immediate reverse scroll can queue exit and re-entry together.
+    visible = entries[entries.length - 1].isIntersecting;
     sync();
   });
   io.observe(plate);
@@ -262,8 +276,10 @@ export function mount(root: HTMLElement) {
   plate.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "touch") {
       const r = plate.getBoundingClientRect();
-      px = ((e.clientX - r.left) / w) * 2 - 1;
-      py = ((e.clientY - r.top) / h) * 2 - 1;
+      if (!r.width || !r.height) return;
+      const axis = (v: number) => Math.max(-1, Math.min(1, 2 * v - 1));
+      px = axis((e.clientX - r.left) / r.width);
+      py = axis((e.clientY - r.top) / r.height);
     }
   });
   plate.addEventListener("pointerleave", () => {

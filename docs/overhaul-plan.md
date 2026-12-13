@@ -96,6 +96,8 @@ The user asked me to pick by recommendation and note the choices so they can cha
 
 ## The scroll story (user, 2026-10-06)
 
+> Historical plan. The copper repair now follows native scroll in both directions, with before and after stills for reduced motion.
+
 The user asked for a scroll-driven repair story with images made for it, and picked "zoom into the leak": from the Tidewater chart down to one Norfolk house, into the wall and the cracked joint, the repair, and back out to a dry wall. It replaces the drag slider. Rules the user set for it, which override "scroll-linked effects" under Dropped and "scroll locking" under Rules for every round, for this section only:
 
 - No labels that name the effect ("X-ray", stage numbers); the camera tells the story.

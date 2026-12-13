@@ -49,7 +49,7 @@ const stages = [
         <div class="rule">{stages.map(() => <b></b>)}</div>
       </div>
       <div class="summary">
-        <Fact k="workPromises">{zoomNotes.map(n => <p>{n.text}.</p>)}</Fact>
+        <Fact k="workPromises">{zoomNotes.map(n => <span class="promise">{n}.</span>)}</Fact>
       </div>
     </div>
     <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. Heat draws solder into the joint. With the water back on, the seam stays dry under pressure.</p>
@@ -62,9 +62,13 @@ const stages = [
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
-      import('./copper/scene').then(({ mount }) => mount(section)).catch(() => {});
+      import('./copper/scene').then(({ mount }) => mount(section)).catch(() => {
+        // Keep the static repair if the module cannot load.
+      }).finally(() => section.setAttribute('data-ready', ''));
     }, { rootMargin: '100% 0px' });
     load.observe(section);
+  } else {
+    section?.setAttribute('data-ready', '');
   }
 </script>
 
@@ -72,6 +76,8 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
+    /* Even the shortest action spans two standard wheel notches on desktop. */
+    --travel: max(1680px, 220svh);
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     position: relative;
     isolation: isolate;
@@ -79,13 +85,18 @@ const stages = [
     background: #0b1721;
     color: #f4f3ef;
   }
+  @media (pointer: coarse) { .copper { --travel: 190svh; } }
   .plate {
     position: relative;
     overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  .copper[data-live] { height: calc(var(--stage) + 126svh); }
+  /* Reserve the travel while the lazy scene downloads, not after a fast scroll. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel)); }
+  }
+  .copper[data-live] { height: calc(var(--stage) + var(--travel)); }
   .copper[data-live] .plate {
     position: sticky;
     display: block;
@@ -111,7 +122,12 @@ const stages = [
     padding: .25rem .5rem;
     background: #101b21;
   }
-  .drawing canvas, .copper[data-live] .fallback-before { display: none; }
+  @media (min-width: 900px) {
+    .copper:not([data-live]) .plate { grid-template-columns: 1fr 1fr; }
+    .caption, .record { grid-column: 1 / -1; }
+    .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 2; height: auto; aspect-ratio: 16 / 9; }
+  }
+  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before { display: none; }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
@@ -207,8 +223,21 @@ const stages = [
     line-height: 1.4;
     text-align: right;
   }
-  .summary p { margin: 0; }
-  .copper[data-live]:not([data-tested]) .summary { display: none; }
+  .folio :global(.fact) { pointer-events: auto; }
+  .summary :global(.fact-v) { display: inline-block; }
+  .summary :global(.fact-q) { inset: auto 0 100% auto; margin: 0 0 4px; }
+  .summary :global(.fact-q::before) { top: 100%; bottom: auto; }
+  @media (max-width: 600px) and (orientation: portrait) {
+    .summary :global(.fact-q) { left: 0; right: auto; }
+    :global(.tags-on) .copper :global(.fact-tag) { display: table; margin-inline: 0; }
+    .copper :global(.fact-q) { max-width: min(18rem, 84vw); }
+  }
+  .promise { display: block; }
+  .copper[data-live]:not([data-tested]) .summary:not(:focus-within) {
+    position: absolute;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
 
   /* scene.ts positions the dot. The line continues below the lit metal. */
   .callout {

@@ -14,7 +14,7 @@ Checks (run after `npm run build`; each starts and stops its own preview server 
 
 | Command | Checks |
 |---|---|
-| `node scripts/check-flows.mjs` | Booking errors and focus, ZIP check, phone carried to the callback form, no personal data in URLs, tags off by default and moving nothing, sticky bar timing, home zoom story (a wheel notch into it starts it and holds the page, a second notch 3 s in ends it and scrolls on, End ends it, the end state shows coming back up) |
+| `node scripts/check-flows.mjs` | Booking errors and focus, ZIP check, phone carried to the callback form, no personal data in URLs, tags off by default and moving nothing, sticky bar timing, home copper repair (wheel travel, reverse, End and phone swipe) |
 | `node scripts/check-a11y.mjs` | axe-core (local copy), WCAG 2.x A/AA rules, every page, phone and desktop, tags off and on |
 | `node scripts/check-keyboard.mjs` | Focus visible and never under the sticky bar; target sizes; Call buttons at least 44x44 |
 | `node scripts/check-overflow.mjs` | No sideways scrolling at 320 and 375 px |

@@ -147,7 +147,7 @@ try {
     };
     const d = await browser.newPage({ viewport: { width: 1280, height: 860 } });
     const { start, travel } = await enter(d);
-    check('repair fits in 1.5 screens of travel', travel > 0 && travel <= 860 * 1.5);
+    check('repair gives each step room within 2.3 screens', travel >= 1680 && travel <= 860 * 2.3);
     await d.mouse.move(640, 430);
     await d.mouse.wheel(0, Math.round(travel));
     await d.waitForSelector('#zoom[data-tested]', { timeout: 3000 });
