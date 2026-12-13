@@ -30,20 +30,18 @@ export const facts = {
   contractorClass: f("P04", "Contractor license class", "Virginia Class A contractor", "You hold a Virginia Class A contractor license (any job size). What is its number, so the site can show it?", ["Header", "About", "Commercial", "Service area"]),
   insurance: f("P05", "Insurance", "Fully insured", "Who insures you, and for how much general liability cover?", ["Trust strip", "Footer", "Commercial"]),
   bonded: f("P06", "Bonding", "Bonded", "Are you bonded? If so, for how much?", ["Trust strip", "Footer"]),
-  emergency247: f("P07", "24/7 service", "24/7 emergency line", "Do you take emergency calls 24 hours a day, 7 days a week? If not, what hours?", ["Hero", "Emergency", "Footer"]),
-  afterHoursAnswer: f("P08", "Who answers after hours", "You reach me directly, day or night", "Who answers the phone after hours: you, or an answering service?", ["Emergency"]),
+  emergency247: f("P07", "When to call", "You can call anytime", "", ["Hero", "Emergency", "Footer"], "confirmed", "Client feedback"),
   valveTypes: f("P39", "Shut-off valve types", "Wheel valve: turn it right (clockwise) until it stops. Lever valve: a quarter turn, lever across the pipe means off.", "Which shut-off valves do you see most in Hampton Roads homes, and is 'turn right until it stops' / 'lever across the pipe' the advice you give?", ["Home", "Emergency"]),
-  emergencyArrival: f("P09", "Emergency arrival time", "usually there within 60 minutes", "How fast can you usually reach an emergency in the 7 cities?", ["Emergency", "FAQ"]),
-  hours: f("P10", "Working hours", "Mon to Fri 7 a.m. to 6 p.m., Sat 8 a.m. to 1 p.m.", "What are your regular working hours?", ["Footer", "Service area", "FAQ"]),
-  callback: f("P11", "Callback time", "within 30 minutes during working hours", "When someone leaves their number, how fast can you call back?", ["Book", "Emergency"]),
-  callbackAfterHours: f("P11", "Callback outside working hours", "when I start the next working day", "When someone leaves their number outside working hours, do you call them back as soon as you start work (7 a.m. on weekdays, 8 a.m. on Saturdays, going by your hours)?", ["Book", "Emergency"]),
-  calloutFee: f("P12", "Call-out fee", "$89", "Do you charge a call-out or trip fee? How much?", ["Pricing", "Book", "Confirmation"]),
-  calloutCredited: f("P12", "Call-out fee credited", "taken off the price if you go ahead with the job", "Is the call-out fee taken off the job price when the customer goes ahead?", ["Pricing", "Book", "Confirmation"]),
+  hours: f("P10", "Working hours", "8 a.m. to 5 p.m. on Wednesday, Saturday and Sunday, and noon to 5 p.m. on all other days", "", ["Footer", "Service area", "FAQ"], "confirmed", "Client feedback"),
+  callback: f("P11", "Callback time", "within 1 hour during working hours", "", ["Book", "Emergency"], "confirmed", "Client feedback"),
+  callbackAfterHours: f("P11", "Callback outside working hours", "within 24 hours", "", ["Book", "Emergency"], "confirmed", "Client feedback"),
+  calloutFee: f("P12", "On-site estimate", "$75", "", ["Pricing", "Book", "Confirmation"], "confirmed", "Client feedback"),
+  calloutCredited: f("P12", "Call-out fee credited", "taken off the price if you go ahead with the job", "", ["Pricing", "Book", "Confirmation"], "confirmed", "Client feedback"),
   diagnosticFee: f("P13", "Diagnostic fee", "None", "Do you charge a separate diagnostic fee?", ["Pricing"]),
-  afterHoursFee: f("P14", "After-hours fee", "$150 extra", "Do you charge extra for evenings, weekends or holidays? How much?", ["Pricing", "Emergency"]),
-  afterHoursWhen: f("P14", "After-hours window", "after 6 p.m., weekends and holidays", "Which hours count as after-hours?", ["Pricing", "Emergency"]),
+  afterHoursFee: f("P14", "After-hours fee", "$100 extra", "", ["Pricing", "Emergency"], "confirmed", "Client feedback"),
+  afterHoursWhen: f("P14", "After-hours window", "outside my regular working hours", "", ["Pricing", "Emergency"], "confirmed", "Client feedback"),
   cancellation: f("P15", "Cancellation terms", "Free to cancel or move up to 2 hours before", "What are your cancellation terms?", ["Pricing", "Confirmation"]),
-  cardFee: f("P16", "Card fee", "None", "Do you add a fee for card payments?", ["Pricing", "FAQ"]),
+  cardFee: f("P16", "Card fee", "3%", "", ["Pricing", "FAQ"], "confirmed", "Client feedback"),
   priceRanges: f("P17", "Price ranges", "", "Are these typical prices and times on site right for your jobs? Change any you would not stand behind.", ["Service pages", "Pricing", "Book"]),
   pricingModel: f("P18", "How I charge", "A flat price for the job, agreed in writing before I start. No hourly meter running.", "Do you charge a flat price per job, or time and materials?", ["Pricing"]),
   laborWarranty: f("P19", "Labor warranty", "1-year labor warranty", "How long do you guarantee your labor?", ["Pricing", "Trust strip", "Done update"]),
@@ -55,7 +53,7 @@ export const facts = {
   reviewPolicy: f("P23", "Review policy", "Newest first, every review shown in full, good or bad, with my replies.", "Will the site show all your reviews in full, including low ratings? (Recommended: yes, pulled live from the review site.)", ["Reviews"]),
   workPromises: f("P38", "How I work", "", "Are you comfortable promising each of these on every job: you answer the phone and do the work yourself; you show the customer the old part; drop cloths down and clean-up; everything tested before you leave?", ["Home", "About"]),
   reviewReplies: f("P24", "Review replies", "I read and reply to every review myself.", "Who replies to your reviews?", ["Reviews"]),
-  yearsInTrade: f("P31", "Years in the trade", "18 years", "How many years have you worked as a plumber, including before FloMasters?", ["Trust strip", "About"]),
+  yearsInTrade: f("P31", "Years in the trade", "15 years", "", ["Trust strip", "About"], "confirmed", "Client feedback"),
   bookingConfirm: f("P30", "Booking confirmation", "I'll text you within an hour during working hours to confirm this time.", "Should online bookings confirm instantly, or wait for you to confirm by text? How fast can you confirm?", ["Book", "Confirmation"]),
   permits: f("P36", "Permits", "At cost, only when the city requires one, and I tell you first", "How do you charge for permits?", ["Pricing"]),
   textConsent: f("P37", "Text consent wording", "Message and data rates may apply; reply STOP to opt out.", "Consent wording for booking texts: settle it with the texting provider when the booking system is built.", ["Book"]),
@@ -91,6 +89,16 @@ export const allFacts: Fact[] = (() => {
 })();
 
 // Machine-readable version of the hours fact (P10), in Virginia time. Keep in step with facts.hours.
-export const workingHours = { weekday: [7, 18], saturday: [8, 13], sunday: null as null | number[] };
+const fullDay = [8, 17] as const;
+const afternoon = [12, 17] as const;
+export const workingHours: Record<number, readonly [number, number]> = {
+  0: fullDay, 1: afternoon, 2: afternoon, 3: fullDay, 4: afternoon, 5: afternoon, 6: fullDay,
+};
+export const hoursRows = [
+  { d: "Mon, Tue", t: "Noon to 5 p.m." },
+  { d: "Wed", t: "8 a.m. to 5 p.m." },
+  { d: "Thu, Fri", t: "Noon to 5 p.m." },
+  { d: "Sat, Sun", t: "8 a.m. to 5 p.m." },
+];
 
 export const isPublicBuild = import.meta.env.PUBLIC_BUILD === "1";

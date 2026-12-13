@@ -5,13 +5,13 @@ import Fact from "./Fact.astro";
 <div class="fees">
   <table>
     <caption class="visually-hidden">Every fee FloMasters charges</caption>
-    <thead><tr><th scope="col">Fee</th><th scope="col">Amount</th><th scope="col">Comes off the job price?</th></tr></thead>
+    <thead><tr><th scope="col">Fee</th><th scope="col">Amount</th><th scope="col">How it works</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Call-out (I come to you and look)</th><td class="num amt"><Fact k="calloutFee" /></td><td>Yes, <Fact k="calloutCredited" /></td></tr>
+      <tr><th scope="row">On-site estimate for any job</th><td class="num amt"><Fact k="calloutFee" /></td><td><Fact k="calloutCredited" /></td></tr>
       <tr><th scope="row">Diagnostic fee</th><td class="amt"><Fact k="diagnosticFee" /></td><td>No such fee</td></tr>
-      <tr><th scope="row">After-hours and emergency</th><td class="num amt"><Fact k="afterHoursFee" /></td><td><Fact k="afterHoursWhen" /></td></tr>
+      <tr><th scope="row">After-hours visit</th><td class="num amt"><Fact k="afterHoursFee" /></td><td><Fact k="afterHoursWhen" /></td></tr>
       <tr><th scope="row">Canceling or moving a visit</th><td class="amt">$0</td><td><Fact k="cancellation" /></td></tr>
-      <tr><th scope="row">Card payment fee</th><td class="amt"><Fact k="cardFee" /></td><td>Card, check or cash all cost the same</td></tr>
+      <tr><th scope="row">Card payment fee</th><td class="amt"><Fact k="cardFee" /></td><td>No fee for check or cash</td></tr>
       <tr><th scope="row">Permits</th><td class="amt">At cost</td><td><Fact k="permits" text="Only when the city requires one; I tell you first" /></td></tr>
     </tbody>
   </table>

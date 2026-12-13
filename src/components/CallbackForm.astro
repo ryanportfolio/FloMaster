@@ -8,6 +8,7 @@ const { id, urgent = false } = Astro.props;
 ---
 <form class="cbf panel" data-callback novalidate method="post" action="/book#callback" data-hours={JSON.stringify(workingHours)}>
   <h3 class="cbf-h">Ask for a callback</h3>
+  {urgent && <p>Leave a message anytime. I don't offer immediate service.</p>}
   <div class="field">
     <label for={`${id}-phone`}>Mobile number</label>
     <input id={`${id}-phone`} name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-hint ${id}-phone-err`} required data-carry-phone />
@@ -22,17 +23,19 @@ const { id, urgent = false } = Astro.props;
   <p class="cbf-when small" data-when></p>
   <p class="cbf-done" role="status" data-done></p>
   <template data-in>I'll call you back <Fact k="callback" />.</template>
+  <template data-out>It's outside my working hours. I'll call you back <Fact k="callbackAfterHours" />.</template>
 </form>
 
 <script>
-  type Spec = { weekday: number[]; saturday: number[] | null; sunday: number[] | null };
+  type Spec = typeof import("../data/facts").workingHours;
   // Day and hour in Virginia, whatever the visitor's clock says.
-  const nyParts = (d: Date) => {
-    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(d);
-    return { day: p.find((x) => x.type === "weekday")!.value, hour: Number(p.find((x) => x.type === "hour")!.value) % 24 };
+  const isOpen = (spec: Spec) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+    const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.find((x) => x.type === "weekday")!.value);
+    const hour = Number(p.find((x) => x.type === "hour")!.value);
+    const [open, close] = spec[day];
+    return hour >= open && hour < close;
   };
-  const rangeFor = (spec: Spec, day: string) => (day === "Sun" ? spec.sunday : day === "Sat" ? spec.saturday : spec.weekday);
-  const isOpen = (spec: Spec) => { const { day, hour } = nyParts(new Date()); const r = rangeFor(spec, day); return !!r && hour >= r[0] && hour < r[1]; };
   // Keep every phone field on the page in step, live (WCAG 3.3.7: no re-entering).
   document.addEventListener("input", (e) => {
     const src = e.target as HTMLInputElement;
@@ -45,7 +48,11 @@ const { id, urgent = false } = Astro.props;
   document.querySelectorAll<HTMLFormElement>("[data-callback]").forEach((form) => {
     const when = form.querySelector<HTMLElement>("[data-when]")!;
     const spec: Spec = JSON.parse(form.dataset.hours!);
-    if (isOpen(spec)) when.innerHTML = form.querySelector<HTMLTemplateElement>("[data-in]")!.innerHTML;
+    const showTiming = () => {
+      const template = form.querySelector<HTMLTemplateElement>(isOpen(spec) ? "[data-in]" : "[data-out]")!;
+      when.replaceChildren(template.content.cloneNode(true));
+    };
+    showTiming();
     const phone = form.querySelector<HTMLInputElement>("input[name=phone]")!;
     const err = form.querySelector<HTMLElement>(".error")!;
     const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
@@ -61,13 +68,14 @@ const { id, urgent = false } = Astro.props;
     phone.addEventListener("input", () => { if (tried) check(); try { sessionStorage.setItem("fm-phone", phone.value); } catch {} });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      showTiming();
       tried = true;
       if (!check()) { phone.focus(); return; }
       btn.disabled = true;
       btn.textContent = "Sending...";
       setTimeout(() => {
         btn.textContent = "Sent";
-        done.textContent = "Got it. I'll call you back soon. (Prototype: nothing was sent.)";
+        done.textContent = "Prototype: nothing was sent.";
       }, 600);
     });
   });

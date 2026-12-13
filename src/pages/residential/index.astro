@@ -9,11 +9,11 @@ import Fact from "../../components/Fact.astro";
 import { services } from "../../data/services";
 import { facts } from "../../data/facts";
 ---
-<Base title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with typical prices for every job.">
-  <WorkOrderHero title="Home plumbing, with the prices up front" lead="Typical price ranges for the jobs I do most, and a written, flat price for your job before I start" actions>
+<Base title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with prices for common jobs.">
+  <WorkOrderHero title="Home plumbing, with the prices up front" lead="Prices for the jobs I do most, and a written, flat price for your job before I start" actions>
     <WorkOrderSlip title="On every home job" id="wo-home" form="title">
       <ol class="steps" role="list">
-        <li><span class="st-n" aria-hidden="true">1</span><p>I come out <span class="visually-hidden">for</span><b class="st-big num"><Fact k="calloutFee" /></b></p></li>
+        <li><span class="st-n" aria-hidden="true">1</span><p>On-site estimate: <b class="st-big num"><Fact k="calloutFee" /></b></p></li>
         <li><span class="st-n" aria-hidden="true">2</span><p>You get a <mark><Fact k="pricingModel" text="flat price" /></mark> in writing, before I start</p></li>
         <li><span class="st-n" aria-hidden="true">3</span><p>Go ahead and the <mark><Fact k="calloutCredited"><span class="num">{facts.calloutFee.value}</span> comes off</Fact></mark></p></li>
       </ol>
@@ -32,7 +32,7 @@ import { facts } from "../../data/facts";
               <caption class="visually-hidden">Typical prices for {s.title.toLowerCase()}</caption>
               <tbody>{s.prices.map((p) => <tr><th scope="row">{p.job}</th><td class="num"><Fact k="priceRanges" text={p.range} /></td></tr>)}</tbody>
             </table>
-            <a class="more" href={`/residential/${s.slug}`}>{s.title}: what's covered and what changes the price <Icon name="arrow" class="i-arrow" /></a>
+            <a class="more" href={`/residential/${s.slug}`}>{s.title}: what's covered and how long it takes <Icon name="arrow" class="i-arrow" /></a>
           </div>
         </article>
       ))}
@@ -73,7 +73,7 @@ import { facts } from "../../data/facts";
   .mini { border-collapse: collapse; width: 100%; max-width: 34rem; margin: 0.5rem 0 1rem; }
   .mini th, .mini td { padding: 0.55rem 0; border-bottom: 1px solid var(--line); text-align: left; font-size: 1.0625rem; }
   .mini th { font-weight: 500; }
-  .mini td { text-align: right; font-family: var(--font-slab); font-weight: 700; color: var(--navy); white-space: nowrap; padding-left: 1rem; }
+  .mini td { text-align: right; font-family: var(--font-slab); font-weight: 700; color: var(--navy); text-wrap: balance; padding-left: 1rem; }
   .more { font-weight: 600; }
 
 </style>

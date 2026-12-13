@@ -1,22 +1,19 @@
 ---
 // Prices. Wide screens: "How I charge" in a navy panel beside the prices (sticky while they scroll),
 // the other fee terms under it, then a card of typical prices per service and the guarantee.
-// Phones: the call-out large in a navy card with the other fees beside it, then the services as
+// Phones: the on-site estimate large in a navy card with the other fees beside it, then the services as
 // rows that start open (a tap closes one), each showing its lowest price. Every figure is read from
 // facts.ts and services.ts; open facts carry their "confirm" tags.
 import Base from "../layouts/Base.astro";
 import Fact from "../components/Fact.astro";
 import Icon from "../components/Icon.astro";
 import CallToAction from "../components/CallToAction.astro";
-import { services } from "../data/services";
+import { priceSummary, services } from "../data/services";
 import { facts } from "../data/facts";
 // "1-year labor warranty" -> "1"; the seal shows the years.
 const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
 // "$150 extra" -> "+$150"
 const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
-// A service's lowest price: "$150 to $275" rows -> "$150"
-const low = (r: string) => Number(r.replace(/^\$/, "").split(" ")[0].replace(/,/g, ""));
-const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) => low(p.range))).toLocaleString("en-US")}`;
 ---
 <Base title="Prices, fees and guarantee" description="Every fee FloMasters charges, typical prices for common plumbing jobs, and the written guarantee.">
   <section class="section pr">
@@ -29,7 +26,7 @@ const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) 
             <ul class="pr-rules" role="list">
               <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li>
               <li><Icon name="text" /><span><Fact k="startsOnYes" text="You decide before I start" /></span></li>
-              <li><Icon name="valve" /><span><Fact k="calloutFee" /> call-out, <Fact k="calloutCredited" /></span></li>
+              <li><Icon name="valve" /><span><Fact k="calloutFee" /> for an on-site estimate, <Fact k="calloutCredited" /></span></li>
               <li><Icon name="shield" /><span>No <Fact k="cardFee" text="card" /> or <Fact k="diagnosticFee" text="diagnostic" /> fee</span></li>
               <li><Icon name="warranty" /><span><Fact k="payment" text="Pay when it's done" /></span></li>
             </ul>
@@ -43,14 +40,14 @@ const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) 
           </dl>
         </aside>
 
-        <!-- Phones: the same fees, the call-out first and large -->
+        <!-- Phones: the same fees, the on-site estimate first and large -->
         <div class="pr-m">
           <div class="pm-card on-navy">
-            <p class="pm-big"><span class="pm-n num"><Fact k="calloutFee" plain /></span><span class="pm-k">Call-out</span><span class="pm-sub"><Fact k="calloutCredited" /></span></p>
+            <p class="pm-big"><span class="pm-n num"><Fact k="calloutFee" plain /></span><span class="pm-k">On-site estimate</span><span class="pm-sub"><Fact k="calloutCredited" /></span></p>
             <ul class="pm-list" role="list">
               <li><Icon name="shield" /><span><Fact k="diagnosticFee" text="No diagnostic fee" /></span></li>
               <li><Icon name="clock" /><span><strong>After hours {extra ? <Fact k="afterHoursFee" text={`+${extra}`} /> : <Fact k="afterHoursFee" />}:</strong> <Fact k="afterHoursWhen" /></span></li>
-              <li><Icon name="receipt" /><span><strong><Fact k="cardFee" text="No card fee" />:</strong> <Fact k="payment" text="card, check or cash" /></span></li>
+              <li><Icon name="receipt" /><span><strong>Card fee: <Fact k="cardFee" /></strong>. No fee for check or cash.</span></li>
               <li><Icon name="calendar" /><span><Fact k="cancellation" /></span></li>
             </ul>
           </div>
@@ -61,7 +58,7 @@ const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) 
           <h2 id="typical-prices">Typical prices</h2>
           {services.map((s) => (
             <details class="pc" open data-pc>
-              <summary><h3>{s.title}</h3><span class="pc-from">from <b class="num"><Fact k="priceRanges" plain text={from(s)} /></b></span><svg class="pc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+              <summary><h3>{s.title}</h3><span class="pc-from"><b class="num"><Fact k="priceRanges" plain text={priceSummary(s)} /></b></span><svg class="pc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
               <ul class="pc-rows" role="list">{s.prices.map((p) => (
                 <li><span>{p.job}</span><span class="pc-price num"><Fact k="priceRanges" text={p.range} /></span></li>
               ))}</ul>
@@ -118,7 +115,7 @@ const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) 
   .pr-terms dt { font-weight: 700; color: var(--navy-900); }
   .pr-terms dd { margin: 0.1rem 0 0; color: var(--ink-soft); }
 
-  /* Phones: the call-out card */
+  /* Phones: the on-site estimate card */
   .pm-card { padding: 1.4rem 1.25rem 1.1rem; border-radius: var(--radius-lg); color: var(--white); background: var(--navy-900) var(--waves); background-size: 72px 36px; box-shadow: var(--shadow-3); }
   .pm-big { display: grid; justify-items: center; text-align: center; margin: 0 0 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid rgb(169 210 234 / 0.3); }
   .pm-n { font: 800 clamp(3.5rem, 2rem + 8vw, 4.5rem)/1 var(--font-slab); letter-spacing: -0.02em; }
@@ -142,7 +139,7 @@ const from = (s: (typeof services)[number]) => `$${Math.min(...s.prices.map((p) 
   .pc:not([open]) summary { padding-bottom: 1.1rem; }
   .pc-rows { list-style: none; margin: 0; padding: 0 1.4rem; }
   .pc-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
-  .pc-price { font: 700 1.125rem/1.35 var(--font-slab); color: var(--navy-900); white-space: nowrap; text-align: right; }
+  .pc-price { font: 700 1.125rem/1.35 var(--font-slab); color: var(--navy-900); text-align: right; text-wrap: balance; }
   .pc-more { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; margin: 0 1.4rem 0.3rem; font-weight: 600; }
   .pc-more :global(svg) { width: 1rem; height: 1rem; }
   /* Wide screens: plain cards, every row in view; no fold, no "from" */

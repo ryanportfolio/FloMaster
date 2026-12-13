@@ -7,7 +7,7 @@ interface Props { onNavy?: boolean }
 const { onNavy = false } = Astro.props;
 ---
 <div class:list={["em", { "em--navy": onNavy }]}>
-  <p class="em-t">These texts are for booked visits. Water coming through right now? Call me instead: I'm <Fact k="emergencyArrival" />.</p>
+  <p class="em-t">These texts are for booked visits. Water coming through right now? Call me instead. After hours, I reply <Fact k="callbackAfterHours" />.</p>
   <a class="btn btn--signal" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call <span class="num">{facts.phone.value}</span></a>
 </div>
 

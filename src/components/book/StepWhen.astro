@@ -6,13 +6,13 @@
 // Without JavaScript every day's windows stay visible and the form still works.
 import Fact from "../Fact.astro";
 import StepMark from "./StepMark.astro";
-import { nextDays, monthSpan, weekendIsAfterHours } from "./schedule";
+import { nextDays, monthSpan } from "./schedule";
 const days = nextDays(6);
 const first = days[0];
 ---
 <fieldset class="step hw" id="f-when" data-step="when" aria-describedby="err-when" data-when>
   <legend><StepMark n={2} /> <span class="lg-t">Availability<span class="visually-hidden" data-state></span> <span class="tagwrap"><Fact k="windows" text="" /></span></span></legend>
-  <p class="hint">Pick a day, then a two-hour arrival window. I'll text when I'm on my way.</p>
+  <p class="hint">I'll text when I'm on my way.</p>
 
   <div class="hw-grid">
     <div class="hw-pick">
@@ -31,7 +31,7 @@ const first = days[0];
         <div class="wins" data-day-panel={d.iso} role="radiogroup" aria-label={`Arrival windows, ${d.label}`}>
           {d.windows.map((w) => (
             <label class="win">
-              <input type="radio" name="window" value={`${d.label}, ${w.label}`} data-date={d.iso} data-start={w.start} data-end={w.end} data-day-label={d.label} data-win-label={w.label} data-move-by={w.moveBy} data-weekend={String(d.weekend && weekendIsAfterHours)} />
+              <input type="radio" name="window" value={`${d.label}, ${w.label}`} data-date={d.iso} data-start={w.start} data-end={w.end} data-day-label={d.label} data-win-label={w.label} data-move-by={w.moveBy} />
               <span class="wface">
                 <span class="hn">{w.from}</span><span class="mer">{w.fromMer}</span>
                 <span class="to-w">to</span>
@@ -39,9 +39,6 @@ const first = days[0];
               </span>
             </label>
           ))}
-          {d.weekend && weekendIsAfterHours && (
-            <p class="wk"><Fact k="afterHoursWhen">Saturday counts as after-hours</Fact>: <strong><Fact k="afterHoursFee" /></strong> on a Saturday visit.</p>
-          )}
         </div>
       ))}
     </div>
@@ -59,7 +56,6 @@ const first = days[0];
         <div data-out-some hidden>
           <p class="b-time" data-out-win></p>
           <p class="b-move"><Fact k="cancellation">Free to move until <span class="nowrap" data-out-move></span></Fact></p>
-          <p class="b-wk" data-out-weekend hidden>After-hours fee <Fact k="afterHoursFee" /></p>
         </div>
       </div>
     </div>
@@ -69,7 +65,7 @@ const first = days[0];
 </fieldset>
 
 <script>
-  import { nextDays, monthSpan, weekendIsAfterHours } from "./schedule";
+  import { nextDays, monthSpan } from "./schedule";
   // A strip of days, then the windows for the chosen day; the board repeats the pick.
   const root = document.querySelector<HTMLElement>(".hw[data-when]")!;
 
@@ -82,7 +78,6 @@ const first = days[0];
     const built = [...root.querySelectorAll<HTMLElement>("[data-day-panel]")];
     const dayT = builtDays[0].closest("label")!;
     const winT = built[0].querySelector("label.win")!;
-    const wkT = root.querySelector(".wins .wk");
     root.querySelector("#hw-days")!.textContent = monthSpan(fresh);
     strip.replaceChildren(...fresh.map((d, i) => {
       const l = dayT.cloneNode(true) as HTMLElement;
@@ -104,12 +99,11 @@ const first = days[0];
         const inp = l.querySelector("input")!;
         inp.checked = false;
         inp.value = `${d.label}, ${w.label}`;
-        Object.assign(inp.dataset, { date: d.iso, start: String(w.start), end: String(w.end), dayLabel: d.label, winLabel: w.label, moveBy: w.moveBy, weekend: String(d.weekend && weekendIsAfterHours) });
+        Object.assign(inp.dataset, { date: d.iso, start: String(w.start), end: String(w.end), dayLabel: d.label, winLabel: w.label, moveBy: w.moveBy });
         const [hn, mer] = [l.querySelectorAll(".hn"), l.querySelectorAll(".mer")];
         [hn[0].textContent, mer[0].textContent, hn[1].textContent, mer[1].textContent] = [w.from, w.fromMer, w.to, w.toMer];
         p.append(l);
       }
-      if (d.weekend && wkT) p.append(wkT.cloneNode(true));
       return p;
     });
     built.slice(1).forEach((p) => p.remove());
@@ -124,7 +118,6 @@ const first = days[0];
     const win = root.querySelector<HTMLInputElement>("input[name=window]:checked");
     root.querySelectorAll<HTMLElement>("[data-out-some]").forEach((el) => (el.hidden = !win));
     root.querySelectorAll<HTMLElement>("[data-out-none]").forEach((el) => (el.hidden = !!win));
-    root.querySelectorAll<HTMLElement>("[data-out-weekend]").forEach((el) => (el.hidden = win?.dataset.weekend !== "true"));
     set("[data-out-win]", win ? win.dataset.winLabel!.replace(/ ([ap])\.m\./g, " $1.m.") : "");
     set("[data-out-move]", win?.dataset.moveBy ?? "");
   };
@@ -175,7 +168,6 @@ const first = days[0];
   .mer { font-size: var(--step--1); font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
   .to-w { font-size: var(--step--1); color: var(--ink-soft); text-align: center; }
   .win input:checked + .wface { border-color: var(--navy); background: var(--sky-100); box-shadow: inset 0 0 0 1px var(--navy); }
-  .wk { margin: 0.4rem 0 0; font-size: var(--step--1); color: var(--ink); }
 
   /* Board: the chosen day and window, set large on navy in one fixed place. */
   .board { border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; background-size: 72px 36px; }
@@ -189,5 +181,4 @@ const first = days[0];
   .b-note { margin-top: 0.4rem !important; font-size: var(--step--1); color: var(--sky-100); }
   .b-time { font: 800 var(--step-2)/1.15 var(--font-slab); color: var(--white); letter-spacing: -0.01em; }
   .b-move { margin-top: 0.5rem !important; font-size: var(--step--1); color: var(--sky-100); }
-  .b-wk { margin-top: 0.5rem !important; font-size: var(--step--1); color: var(--white); font-weight: 600; }
 </style>

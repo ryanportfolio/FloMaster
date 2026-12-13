@@ -12,7 +12,7 @@ import portrait from "../../assets/photos/portrait.jpg";
 import { facts } from "../../data/facts";
 // Shown until the visitor has filled in the booking form.
 const s = answerTexts({
-  job: "No hot water", window: "Thursday, October 8, 10 a.m. to 12 p.m.", windowDate: "2026-10-08", windowStart: 10, windowEnd: 12,
+  job: "No hot water", window: "Thursday, October 8, 12 to 2 p.m.", windowDate: "2026-10-08", windowStart: 12, windowEnd: 14,
   street: "1200 Colonial Ave", zip: "23517", city: "Norfolk", phone: "(757) 555-0142",
 });
 ---
@@ -50,8 +50,7 @@ const s = answerTexts({
         </div>
 
         <dl class="details">
-          <div><dt>Call-out</dt><dd><Fact k="calloutFee" />, <Fact k="calloutCredited" /></dd></div>
-          <div data-after-hours hidden><dt>After-hours</dt><dd><Fact k="afterHoursFee" />, because your window is on a Saturday</dd></div>
+          <div><dt>On-site estimate</dt><dd><Fact k="calloutFee" />, <Fact k="calloutCredited" /></dd></div>
           <div><dt>Changes</dt><dd><Fact k="cancellation" /></dd></div>
         </dl>
         <p class="sample-note small muted" data-sample>Showing a sample booking. Fill in the booking form to see your own details here.</p>
@@ -93,7 +92,6 @@ const s = answerTexts({
       (inner ?? el).textContent = (t[el.dataset.ans!] ?? "").replace(/ ([ap])\.m\./g, " $1.m.");
     });
     document.querySelector<HTMLElement>("[data-sample]")!.hidden = true;
-    document.querySelector<HTMLElement>("[data-after-hours]")!.hidden = !b.afterHours;
   }
   // Calendar file with the real arrival window. The window is Virginia time;
   // convert it to UTC so every calendar app places it correctly.
@@ -109,8 +107,8 @@ const s = answerTexts({
     return new Date(guess);
   };
   const stamp = (dt: Date) => dt.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const win = b?.windowDate ? { date: b.windowDate, start: b.windowStart!, end: b.windowEnd! } : { date: "2026-10-08", start: 10, end: 12 };
-  const text = b?.window ?? "Thursday, October 8, 10 a.m. to 12 p.m.";
+  const win = b?.windowDate ? { date: b.windowDate, start: b.windowStart!, end: b.windowEnd! } : { date: "2026-10-08", start: 12, end: 14 };
+  const text = b?.window ?? "Thursday, October 8, 12 to 2 p.m.";
   const body = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FloMasters//Booking//EN", "BEGIN:VEVENT",
     `UID:${Date.now()}@flomasters`,

@@ -13,7 +13,7 @@ const phone = facts.phone.value;
   <>FloMasters: Thanks, {sample.customer}. I've got your request for a water heater visit, <Fact k="windows" text={win} /> <Fact k="bookingConfirm" /> Antonio <span class="tb-legal"><Fact k="textConsent" /></span></>
 )}
 {id === "confirmed" && (
-  <>FloMasters: You're booked. {sample.windowDay}, arriving between {sample.windowTime.replace(" to ", " and ")} Call-out <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Need to change it? <Fact k="cancellation" />: reply here or call <span class="num nowrap">{phone}</span>. Antonio</>
+  <>FloMasters: You're booked. {sample.windowDay}, arriving between {sample.windowTime.replace(" to ", " and ")} On-site estimate: <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Need to change it? <Fact k="cancellation" />: reply here or call <span class="num nowrap">{phone}</span>. Antonio</>
 )}
 {id === "reminder" && (
   <>FloMasters: See you tomorrow between {sample.windowTime.replace(" to ", " and ")} If you can, clear the space around the water heater. Antonio</>

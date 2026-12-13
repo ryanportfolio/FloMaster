@@ -1,8 +1,8 @@
-// Service area: the 7 cities and their ZIP codes (zipList fact). The ZIP lists
+// Service area: Hampton Roads and Williamsburg and their ZIP codes (zipList fact). The ZIP lists
 // were written from memory and have NOT been checked against USPS data; the
 // owner confirms, trims or extends them. "sometimes" holds edge ZIPs that get
 // "Call me to check".
-export const cities = ["Chesapeake", "Hampton", "Newport News", "Norfolk", "Portsmouth", "Suffolk", "Virginia Beach"] as const;
+export const cities = ["Chesapeake", "Hampton", "Newport News", "Norfolk", "Portsmouth", "Suffolk", "Virginia Beach", "Williamsburg"] as const;
 
 export const zips: Record<string, (typeof cities)[number]> = {
   // Chesapeake
@@ -17,6 +17,8 @@ export const zips: Record<string, (typeof cities)[number]> = {
   "23701": "Portsmouth", "23702": "Portsmouth", "23703": "Portsmouth", "23704": "Portsmouth", "23707": "Portsmouth", "23708": "Portsmouth", "23709": "Portsmouth",
   // Suffolk
   "23432": "Suffolk", "23433": "Suffolk", "23434": "Suffolk", "23435": "Suffolk", "23436": "Suffolk", "23437": "Suffolk", "23438": "Suffolk",
+  // Williamsburg
+  "23185": "Williamsburg", "23188": "Williamsburg",
   // Virginia Beach
   "23451": "Virginia Beach", "23452": "Virginia Beach", "23453": "Virginia Beach", "23454": "Virginia Beach", "23455": "Virginia Beach", "23456": "Virginia Beach", "23457": "Virginia Beach", "23459": "Virginia Beach", "23460": "Virginia Beach", "23461": "Virginia Beach", "23462": "Virginia Beach", "23464": "Virginia Beach",
 };
