@@ -10,9 +10,9 @@ type Def = { slug: string; words: string; rows: number[]; urgent?: string };
 const defs: Def[] = [
   { slug: "drains", words: "Water won't go down", rows: [0] },
   { slug: "water-heaters", words: "No hot water", rows: [0, 1] },
-  { slug: "leaks-and-pipes", words: "Something's leaking", rows: [0, 1, 2, 3], urgent: "Water running and you can't stop it? Turn off the main and call." },
+  { slug: "leaks-and-pipes", words: "Something's leaking", rows: [0, 1, 2, 3], urgent: "Water running and you can't stop it? Turn off the main and call an available emergency plumber." },
   { slug: "fixtures", words: "Toilet keeps running", rows: [0, 1, 2, 3, 4, 5] },
-  { slug: "sewer-lines", words: "Sewage smell or backup", rows: [0, 1, 2, 3], urgent: "Sewage coming up into the house? Call, don't book." },
+  { slug: "sewer-lines", words: "Sewage smell or backup", rows: [0, 1, 2, 3], urgent: "Sewage coming up into the house? Call an available emergency plumber." },
 ];
 
 export type Problem = Def & { service: Service; prices: { job: string; range: string }[] };

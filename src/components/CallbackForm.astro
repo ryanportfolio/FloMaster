@@ -8,7 +8,7 @@ const { id, urgent = false } = Astro.props;
 ---
 <form class="cbf panel" data-callback novalidate method="post" action="/book#callback" data-hours={JSON.stringify(workingHours)}>
   <h3 class="cbf-h">Ask for a callback</h3>
-  {urgent && <p>Leave a message anytime. I don't offer immediate service.</p>}
+  {urgent && <p>Leave a message anytime. I can't guarantee an immediate response.</p>}
   <div class="field">
     <label for={`${id}-phone`}>Mobile number</label>
     <input id={`${id}-phone`} name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-hint ${id}-phone-err`} required data-carry-phone />

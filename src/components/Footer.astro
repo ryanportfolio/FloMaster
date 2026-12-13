@@ -1,6 +1,6 @@
 ---
 // Site footer. On the left, the business card's details. Beside it three raised plates: the service
-// area as a framed chart of the 7 cities (the Census city shapes the service-area chart uses, drawn
+// area as a framed chart of the service area (the Census city shapes the service-area chart uses, drawn
 // still, no script) with "Check your ZIP" on its frame; the hours, with the after-hours reply time in
 // the one orange; and the help links as rows with arrows.
 import Logo from "./Logo.astro";
@@ -9,6 +9,7 @@ import Icon from "./Icon.astro";
 import { facts, hoursRows as hours } from "../data/facts";
 import { cities } from "../data/area";
 import { CITIES, REST } from "./zipchart/shapes";
+import { pins } from "./zipchart/coverage";
 
 
 // The chart's resting frame (zipchart/shapes REST: centre x, centre y, width; height is 0.827 of it).
@@ -46,7 +47,7 @@ const links = [
       <div class="f-map">
         <svg viewBox={view} aria-hidden="true" focusable="false">
           {CITIES.map((c) => <path class="f-land" d={c.d} />)}
-          {CITIES.map((c) => (
+          {pins.map((c) => (
             <g class="f-pin" transform={`translate(${c.label[0]} ${c.label[1]})`}>
               <circle r="9" />
               {(() => { const [dx, dy, anchor] = pinText[c.name] ?? [16, 0, "start"]; return <text x={dx} y={dy} dy=".35em" text-anchor={anchor}>{c.name}</text>; })()}

@@ -34,7 +34,6 @@ export type Group = { id: string; title: string; intro?: string[]; outro?: strin
 export type Part = { id: string; title: string; intro: string[]; groups: Group[] };
 
 // ---- helpers ----
-const clock = (h: number) => `${h % 12 || 12} ${h < 12 ? "a.m." : "p.m."}`;
 const windowLabels = (open: number, close: number) => {
   const out: string[] = [];
   for (let s = open; s + 2 <= close; s += 2) out.push(rangeLabel(s, s + 2));
@@ -54,7 +53,6 @@ const asks: Partial<Record<FactKey, string>> = {
   calloutFee: "Trip fee? How much?",
   calloutCredited: "Trip fee taken off job price when customer says go?",
   diagnosticFee: "Separate fee to find problem?",
-  afterHoursFee: "Extra for evenings, weekends, holidays? How much?",
   afterHoursWhen: "Which hours count as after-hours?",
   cancellation: "Cancel rules?",
   pricingModel: "Flat price per job, or time plus parts?",
@@ -158,16 +156,8 @@ const zipItems = (): FactItem[] =>
   });
 
 // ---- Part 2: open questions ----
-const sat = `${clock(workingHours[6][0])} to ${clock(workingHours[6][1])}`;
+// Retire q.1 (weekend hours confirmed) without shifting saved answers.
 const questions: Omit<QuestionItem, "id" | "kind" | "n">[] = [
-  {
-    title: "Weekend bookings and the fee",
-    body: [
-      `Saturday and Sunday: ${sat}. Booking windows (${fullDayWindows.join(", ")}).`,
-      `The site charges ${facts.afterHoursFee.value} only outside those hours on weekends.`,
-    ],
-    options: ["Take weekend bookings, with fee", "Take weekend bookings, no fee", "No weekend bookings"],
-  },
   {
     title: "Which number the texts come from",
     body: [
@@ -296,7 +286,7 @@ export const parts: Part[] = [
     id: "questions",
     title: "Part 2: open questions",
     intro: ["Came up while building. Pick one. Add a note if you want."],
-    groups: [{ id: "open", title: "Open questions", items: questions.map((q, i) => ({ ...q, id: `q.${i + 1}`, kind: "question", n: i + 1 })) }],
+    groups: [{ id: "open", title: "Open questions", items: questions.map((q, i) => ({ ...q, id: `q.${i + 2}`, kind: "question", n: i + 1 })) }],
   },
   {
     id: "shots",

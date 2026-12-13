@@ -75,7 +75,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
           <aside class="side" aria-label="Costs, and what to do in an emergency">
             <CostTags />
             <div class="panel urgent">
-              <p><strong>Need help right away?</strong> I don't offer immediate service. If it can't wait, call an emergency plumber.</p>
+              <p><strong>Need help right away?</strong> I can't guarantee an immediate response. If it can't wait, call an emergency plumber.</p>
               <p>For a scheduled visit, you can contact me anytime.</p>
               <a class="btn btn--signal btn--block" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> {facts.phone.value}</a>
             </div>
@@ -150,7 +150,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
     if (!/^\d{5}$/.test(z)) { zipStatus.textContent = ""; return null; }
     const city = zips[z];
     zipStatus.className = `zip-status small ${city ? "ok" : "no"}`;
-    zipStatus.textContent = !city ? "That ZIP is outside my area. Call me and I'll tell you if I can help." : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
+    zipStatus.textContent = !city ? "That ZIP isn't on my list. Call me and I'll tell you if I can help." : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
     return city ?? null;
   };
 
