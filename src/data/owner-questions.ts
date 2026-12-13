@@ -217,7 +217,6 @@ const shotGroups: { title: string; intro?: string[]; outro?: string[]; shots: Sh
       { title: "Drain clearing", codes: "P27", body: "You under a kitchen sink clearing a line, trap in a bucket, drop cloth down. Low, cabinet height, from beside you: open cabinet on the left, your arm and the snake coming in from the right. Home page also shows it wider (16:9): leave room above and below.", where: "Drain clearing page, Residential page, Home services list (first card)" },
       { title: "Water heater", codes: "P27", body: "You finishing a tank water heater install in a garage, expansion tank and shut-off showing. From behind your shoulder: heater on the left, open garage door and daylight on the right.", where: "Water heaters page, Residential page, Home services list" },
       { title: "Leak and pipe repair", codes: "P27", body: "You in a crawlspace fitting new copper, headlamp on, old corroded pipe beside you. Low and close, crawlspace floor level: new fitting and tool center right, old pipe front left.", where: "Leaks and pipe repair page, Residential page, Home services list" },
-      { title: "Fixtures", codes: "P27", body: "You fitting a new faucet in a bathroom, old one set aside on a towel. Side-on, counter height: new faucet in the center, old one on the towel lower left, window light.", where: "Toilets, faucets and fixtures page, Residential page, Home services list" },
       { title: "Sewer camera", codes: "P27", body: "You in a back yard at a cleanout with the sewer camera, monitor turned to the camera so the pipe picture reads. Reel on the left, you kneeling in the middle, open shade.", where: "Sewer lines page, Residential page, Home services list" },
       { title: "Shut-off valve", codes: "P27", body: "Gloved hand turning a main water shut-off, close, valve right of center, some water on the floor behind, out of focus. Use the valve type you named in P39. Cropped to 4:3.", where: "Emergency page, beside the steps" },
       { title: "Business job", codes: "P27", body: "You on the drain of a stainless 3-compartment sink in a restaurant kitchen, after hours, kneeling at the sink. You on the left half, sink and pipes on the right. Needs the business owner's OK.", where: "Commercial page" },
@@ -300,7 +299,12 @@ export const parts: Part[] = [
       title: g.title,
       intro: g.intro,
       outro: g.outro,
-      items: g.shots.map((s) => { const n = ++shotN; return { ...s, id: s.id ?? `shot.${n}`, kind: "shot", n }; }),
+      items: g.shots.map((s) => {
+        // Keep saved answers and shot references stable. The client supplied shot 6 (fixtures).
+        if (shotN === 5) shotN++;
+        const n = ++shotN;
+        return { ...s, id: s.id ?? `shot.${n}`, kind: "shot", n };
+      }),
     })),
   },
 ];

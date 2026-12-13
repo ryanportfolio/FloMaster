@@ -13,7 +13,7 @@ export type Service = {
   bookLabel: string;
   photo: ImageMetadata;
   photoAlt: string;
-  shot: string;
+  shot: string | null; // null once the client supplies the photo
   intro: string;
   covers: string[];
   prices: { job: string; range: string }[];
@@ -88,8 +88,8 @@ export const services: Service[] = [
     short: "Running toilets, dripping faucets and new fixtures",
     bookLabel: "Toilet or faucet",
     photo: fixtures,
-    photoAlt: "Hands installing a new brushed-nickel faucet on a bathroom vanity, the old faucet set aside",
-    shot: "Antonio fitting a new faucet in a bathroom, the old one set aside on a towel.",
+    photoAlt: "Brushed steel kitchen faucet running over a double-basin stainless steel sink",
+    shot: null,
     intro: "A running toilet can waste thousands of gallons a month. I repair what can be repaired, and if you're replacing a fixture, I'll fit the one you chose or recommend a reliable one at a fair price.",
     covers: ["Running and leaking toilets", "Dripping faucets", "Shower valves", "Garbage disposals", "New toilets, faucets and sinks", "Outdoor spigots"],
     prices: [
