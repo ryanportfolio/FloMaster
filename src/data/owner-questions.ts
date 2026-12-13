@@ -86,7 +86,7 @@ const photoAsks: Record<keyof typeof photoFacts, string> = {
   portrait: "Portrait: you, work clothes, outside, morning light. OK?",
   hero: "You beside your van, home street. OK?",
   van: "Van and truck lettered? Photos of them, or lettering like these concepts?",
-  jobs: "Real jobs on camera: drain, water heater, repipe, fixture, sewer camera, business. OK?",
+  jobs: "Real jobs on camera: drain, water heater, repipe, sewer camera, business. OK?",
   beforeAfter: "One real job, 4 shots, same spot: problem, cause up close, repair, final test. Customer OK to show?",
 };
 
@@ -217,10 +217,10 @@ const shotGroups: { title: string; intro?: string[]; outro?: string[]; shots: Sh
       { title: "Drain clearing", codes: "P27", body: "You under a kitchen sink clearing a line, trap in a bucket, drop cloth down. Low, cabinet height, from beside you: open cabinet on the left, your arm and the snake coming in from the right. Home page also shows it wider (16:9): leave room above and below.", where: "Drain clearing page, Residential page, Home services list (first card)" },
       { title: "Water heater", codes: "P27", body: "You finishing a tank water heater install in a garage, expansion tank and shut-off showing. From behind your shoulder: heater on the left, open garage door and daylight on the right.", where: "Water heaters page, Residential page, Home services list" },
       { title: "Leak and pipe repair", codes: "P27", body: "You in a crawlspace fitting new copper, headlamp on, old corroded pipe beside you. Low and close, crawlspace floor level: new fitting and tool center right, old pipe front left.", where: "Leaks and pipe repair page, Residential page, Home services list" },
-      { title: "Fixtures", codes: "P27", body: "You fitting a new faucet in a bathroom, old one set aside on a towel. Side-on, counter height: new faucet in the center, old one on the towel lower left, window light.", where: "Toilets, faucets and fixtures page, Residential page, Home services list" },
-      { title: "Sewer camera", codes: "P27", body: "You in a back yard at a cleanout with the sewer camera, monitor turned to the camera so the pipe picture reads. Reel on the left, you kneeling in the middle, open shade.", where: "Sewer lines page, Residential page, Home services list" },
-      { title: "Shut-off valve", codes: "P27", body: "Gloved hand turning a main water shut-off, close, valve right of center, some water on the floor behind, out of focus. Use the valve type you named in P39. Cropped to 4:3.", where: "Emergency page, beside the steps" },
-      { title: "Business job", codes: "P27", body: "You on the drain of a stainless 3-compartment sink in a restaurant kitchen, after hours, kneeling at the sink. You on the left half, sink and pipes on the right. Needs the business owner's OK.", where: "Commercial page" },
+      // The client supplied shot.6. Keep the remaining saved answers on their original IDs.
+      { id: "shot.7", title: "Sewer camera", codes: "P27", body: "You in a back yard at a cleanout with the sewer camera, monitor turned to the camera so the pipe picture reads. Reel on the left, you kneeling in the middle, open shade.", where: "Sewer lines page, Residential page, Home services list" },
+      { id: "shot.8", title: "Shut-off valve", codes: "P27", body: "Gloved hand turning a main water shut-off, close, valve right of center, some water on the floor behind, out of focus. Use the valve type you named in P39. Cropped to 4:3.", where: "Emergency page, beside the steps" },
+      { id: "shot.9", title: "Business job", codes: "P27", body: "You on the drain of a stainless 3-compartment sink in a restaurant kitchen, after hours, kneeling at the sink. You on the left half, sink and pipes on the right. Needs the business owner's OK.", where: "Commercial page" },
     ],
   },
   {
@@ -230,11 +230,11 @@ const shotGroups: { title: string; intro?: string[]; outro?: string[]; shots: Sh
       "Tripod (or wedge your phone) at cabinet-floor height, facing straight into the open cabinet, both doors open, whole cabinet in frame. Leak about 40% from the left and 60% down: on a computer the left part sits behind the headline; on phones it's cropped to 4:3 or 3:2 around the leak.",
     ],
     outro: [
-      "See-through pipe view (inside the lens on the first screen) is a drawing and stays labeled as one. It gets redrawn over your shot 10: no photo needed.",
+      "See-through pipe view (inside the lens on the first screen) is a drawing and stays labeled as one. It gets redrawn over your sink photo: no photo needed.",
       "Close-up of the cause (4th shot in P28) optional: helps whoever redraws it.",
     ],
     shots: [
-      { title: "The problem, as you found it", codes: "P28", body: "Leak, drip, stain. Before you touch anything.", where: "Home page top, under the X-ray lens" },
+      { id: "shot.10", title: "The problem, as you found it", codes: "P28", body: "Leak, drip, stain. Before you touch anything.", where: "Home page top, under the X-ray lens" },
     ],
   },
   {
@@ -249,14 +249,14 @@ const shotGroups: { title: string; intro?: string[]; outro?: string[]; shots: Sh
       "Map zooms to the customer's real block, so the house would be findable. See question 6 in Part 2.",
     ],
     // Ids kept from when the sink job had 3 shots (shot.11 and shot.12 retired), so answers
-    // already saved stay with their shots; the numbers shown run on from 10.
+    // already saved stay with their shots; the numbers shown run on from 9.
     shots: [
       { id: "shot.13", title: "The house", codes: "P28, P40", body: "Outside of the house, straight on, leak wall in the middle. Straight down from above (drone) matches the map best; from the street works if the story cuts from map to it.", where: "Home page, zoom story" },
       { id: "shot.14", title: "The wall before", codes: "P28, P40", body: "Stained wall, straight on, stain in the center.", where: "Home page, zoom story" },
-      { id: "shot.15", title: "The wall opened", codes: "P28, P40", body: "Same spot as 12: the opening, pipe between the studs, wet stain.", where: "Home page, zoom story" },
+      { id: "shot.15", title: "The wall opened", codes: "P28, P40", body: "Same spot as the stained wall photo: the opening, pipe between the studs, wet stain.", where: "Home page, zoom story" },
       { id: "shot.16", title: "The failed joint", codes: "P28, P40", body: "Close, joint in the center, crack or drip sharp.", where: "Home page, zoom story" },
-      { id: "shot.17", title: "The joint repaired", codes: "P28, P40", body: "Same spot and framing as 14.", where: "Home page, zoom story" },
-      { id: "shot.18", title: "The wall closed and dry", codes: "P28, P40", body: "Same spot as 12.", where: "Home page, zoom story" },
+      { id: "shot.17", title: "The joint repaired", codes: "P28, P40", body: "Same spot and framing as the failed joint photo.", where: "Home page, zoom story" },
+      { id: "shot.18", title: "The wall closed and dry", codes: "P28, P40", body: "Same spot as the stained wall photo.", where: "Home page, zoom story" },
     ],
   },
 ];
@@ -279,7 +279,7 @@ export const parts: Part[] = [
       fg("promises", "Promises and warranty", ["laborWarranty", "warrantyExclusions", "partsWarranty", "workPromises", "quoting", "startsOnYes", "commercialOffer"]),
       fg("payment", "Payment", ["payment", "cardFee"]),
       fg("reviews", "Reviews", ["reviewSource", "rating", "reviewCount", "reviewPolicy", "reviewReplies"], ["6 reviews on site now are samples, marked as samples. They come off before launch. Your real ones replace them."]),
-      { id: "photos", title: "Photos", intro: ["Every photo on site now is AI-made. Real ones needed before launch. Shot list in Part 3."], items: [...(["portrait", "hero", "van", "jobs", "beforeAfter"] as const).map(photoItem), factItem("sampleJob")] },
+      { id: "photos", title: "Photos", intro: ["We have your kitchen faucet photo. Part 3 lists the photos we still need before launch."], items: [...(["portrait", "hero", "van", "jobs", "beforeAfter"] as const).map(photoItem), factItem("sampleJob")] },
     ],
   },
   {
@@ -300,7 +300,10 @@ export const parts: Part[] = [
       title: g.title,
       intro: g.intro,
       outro: g.outro,
-      items: g.shots.map((s) => { const n = ++shotN; return { ...s, id: s.id ?? `shot.${n}`, kind: "shot", n }; }),
+      items: g.shots.map((s) => {
+        const n = ++shotN;
+        return { ...s, id: s.id ?? `shot.${n}`, kind: "shot", n };
+      }),
     })),
   },
 ];

@@ -1,5 +1,5 @@
 ---
-// A photo slot. In the prototype every photo is an AI-generated stand-in and
+// A photo slot. An AI-generated stand-in
 // carries a "replace with a real photo" tag (brief section 12, decision 2).
 // `art` swaps in a second picture composed for another shape (for example a tall version for a
 // slot that is tall on desktop) when its media query matches, so neither is cropped or stretched.
@@ -14,7 +14,7 @@ interface Props {
   sizes?: string;
   priority?: boolean;
   class?: string;
-  shot?: string;
+  shot?: string | null; // Explicit null marks a real job photo.
   art?: { media: string; src: ImageMetadata; widths: number[]; sizes: string };
 }
 const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, art } = Astro.props;
@@ -36,7 +36,7 @@ const artImg = art ? await getImage({ src: art.src, widths: art.widths.filter((w
       decoding={priority ? "sync" : "async"}
     />
   </picture>
-  {!isPublicBuild && <span class="photo-tag">Replace with a real photo · {pf.code}{shot ? `: ${shot}` : ""}</span>}
+  {!isPublicBuild && shot !== null && <span class="photo-tag">Replace with a real photo · {pf.code}{shot ? `: ${shot}` : ""}</span>}
 </figure>
 <style>
   .photo { position: relative; margin: 0; overflow: hidden; }

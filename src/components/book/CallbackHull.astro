@@ -9,9 +9,9 @@ import { facts } from "../../data/facts";
 interface Props { id?: string; formId?: string; waveTop?: boolean }
 const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
 ---
-<section class:list={["cbh", { "cbh--wave": waveTop }]} id={id} aria-labelledby={`${id}-h`}>
+<section class:list={["cbh", { "cbh--wave": waveTop }]} aria-labelledby={`${id}-h`}>
   <span class="cbh-757" aria-hidden="true">757</span>
-  <div class="wrap cbh-grid">
+  <div class="wrap cbh-grid" id={id}>
     <div>
       <h2 id={`${id}-h`}>Contact</h2>
       <p class="lead">Leave your number anytime and I'll call you back about bigger jobs, prices, or a time that suits you better</p>
@@ -22,7 +22,7 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
 </section>
 
 <style>
-  .cbh { position: relative; overflow: hidden; padding-block: var(--band-space) calc(var(--band-space) + 24px); background: var(--sky-100); }
+  .cbh { position: relative; overflow: clip; padding-block: var(--band-space) calc(var(--band-space) + 24px); background: var(--sky-100); }
   .cbh--wave { padding-top: calc(var(--band-space) + 24px); }
   /* One wave period per 96 px, as on the page headers. */
   .cbh::after, .cbh--wave::before {
