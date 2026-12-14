@@ -33,14 +33,24 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
   const quarter = Math.PI / 2;
   const spacing = Math.min(24, radius / 6);
   const drop = radius * 0.078;
+  // Measure distance from impact in lens radii. Both the crest in the
+  // linework and the visible rim ride this same expanding wave.
   const draw = (ms: number) => {
     const impact = ms - 460;
-    const focus = smooth(impact / 680);
-    const open = smooth((ms - 1050) / 430);
+    const travel = Math.max(0, Math.min(1, impact / 520));
+    const crest = 1.035 * travel * (2 - travel) - 0.035 * smooth((impact - 520) / 180);
+    const energy = smooth(impact / 60) * (1 - smooth((impact - 190) / 330));
+    const focus = smooth(impact / 610);
+    const open = smooth((impact - 540) / 470);
+    const magnification = (d: number) => {
+      const front = (d - crest) * 2;
+      const ripple = Math.max(0, 1 - front * front);
+      const bulge = Math.max(0, 1 - d * d);
+      return 1 + 0.68 * focus * bulge * bulge
+        + 0.15 * energy * ripple * ripple / (0.28 + d);
+    };
     ctx.fillStyle = ink;
     ctx.fillRect(-x, -y, w, h);
-    // One crest catches the drop. A travelling compression gives way to a
-    // fixed magnification, with the centre lines spreading and rim bunching.
     ctx.strokeStyle = lines;
     ctx.lineWidth = 1.35;
     ctx.beginPath();
@@ -48,14 +58,16 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       const base = row * spacing;
       for (let i = -x; i < w - x + 5; i += 5) {
         const wave = spacing * 0.31 * Math.sin(i * Math.PI / 48 - impact * 0.003);
-        const d = Math.sqrt(i * i + base * base) / radius;
-        const front = (d - impact / 310) * 5;
-        const pulse = Math.abs(front) < 4 ? Math.sin(front) * (1 - Math.abs(front) / 4) ** 2 : 0;
-        const bulge = Math.max(0, 1 - d * d);
-        const offset = base * 0.68 * bulge ** 2 * focus
-          + spacing * 1.65 * pulse * smooth(impact / 65) * (1 - smooth(impact / 870));
-        const py = base + wave * (1 - focus * bulge) + offset;
-        if (i === -x) ctx.moveTo(i, py); else ctx.lineTo(i, py);
+        const py = base + wave;
+        let px = i, lineY = py;
+        // Bend both axes like a water lens, leaving distant waves untouched.
+        const d2 = (i * i + py * py) / (radius * radius);
+        if (d2 < 2.56) {
+          const scaleAtPoint = magnification(Math.sqrt(d2));
+          px *= scaleAtPoint;
+          lineY *= scaleAtPoint;
+        }
+        if (i === -x) ctx.moveTo(px, lineY); else ctx.lineTo(px, lineY);
       }
     }
     ctx.stroke();
@@ -63,12 +75,17 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       ctx.fillStyle = shade;
       ctx.fillRect(-x, -y, w * 0.6, h);
     }
-    if (impact < 100) {
+    // Accelerate into contact, squash against the centre line, then let
+    // the displaced water spring back as one much smaller bead.
+    ctx.fillStyle = '#c1ebff';
+    if (impact < 85) {
       const fall = Math.min(1, ms / 460);
+      const squash = smooth(impact / 85);
+      const stretch = 0.84 + 0.32 * fall * fall;
+      const height = drop * stretch * (1 - squash);
       ctx.save();
-      ctx.translate(0, -(y - 3 * drop) * (1 - fall ** 2) - drop + smooth(impact / 100) * drop);
-      ctx.scale(drop * (1 + smooth(impact / 100)), drop * (1 - smooth(impact / 100)));
-      ctx.fillStyle = '#c1ebff';
+      ctx.translate(0, -(y - 3 * drop) * (1 - fall * fall) - height);
+      ctx.scale(drop * (1 + 1.3 * squash) / Math.sqrt(stretch), height);
       ctx.beginPath();
       ctx.moveTo(0, -2.3);
       ctx.bezierCurveTo(0.24, -1.42, 1, -0.76, 1, 0);
@@ -76,6 +93,12 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       ctx.bezierCurveTo(-1, -0.76, -0.24, -1.42, 0, -2.3);
       ctx.fill();
       ctx.restore();
+    } else if (impact < 335) {
+      const t = (impact - 85) / 250;
+      const lift = 4 * t * (1 - t);
+      ctx.beginPath();
+      ctx.arc(0, -drop * 2.6 * lift, drop * 0.38 * Math.sqrt(lift), 0, Math.PI * 2);
+      ctx.fill();
     }
     if (open) {
       ctx.globalCompositeOperation = 'destination-out';
@@ -84,16 +107,27 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
     }
-    // The four alternating quarters of the business-card mark meet at the
-    // crosshairs. Hold the diameter while the surrounding photograph clears.
-    const sweep = smooth((impact - 165) / 510);
-    if (sweep) {
-      ctx.lineWidth = 3.5 - 2 * open;
+    // A continuous waterline separates into the four brand segments at
+    // full extension. As the photo opens, the inner edge meets the rim.
+    if (impact > 0) {
+      const rim = radius * crest * magnification(crest);
+      const split = smooth((impact - 220) / 315);
+      ctx.globalAlpha = smooth(impact / 80);
+      ctx.lineWidth = 1.5 + 2 * split * (1 - open);
       for (let k = 0; k < 4; k++) {
         ctx.strokeStyle = k % 2 ? '#a8def7' : '#5496c6';
-        const a = k * quarter + 0.04;
+        const a = k * quarter;
+        const gap = 0.04 * split * (1 - open);
         ctx.beginPath();
-        ctx.arc(0, 0, radius * (0.82 + 0.18 * sweep), a, a + (quarter - 0.08) * sweep);
+        ctx.arc(0, 0, rim, a + gap, a + quarter - gap);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (open && open < 1) {
+        ctx.strokeStyle = `rgba(193,235,255,${0.75 * 4 * open * (1 - open)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * open, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
