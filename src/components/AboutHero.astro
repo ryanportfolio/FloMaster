@@ -1,6 +1,6 @@
 ---
 // About page header: the business card's navy wave band with a wave-shaped bottom edge. On the
-// left, the heading, the lead and the Virginia Master Plumber license number set at hull scale,
+// left, the heading and the Virginia Master Plumber license number set at hull scale,
 // the way a hull number identifies a ship; the whole block links to the state lookup that proves
 // it. On the right, the truck photo with the back of the business card. Desktop: the card overlaps
 // the photo's lower left corner. Phone: the photo sits beside the card.
@@ -10,14 +10,13 @@ import CardBack from "./CardBack.astro";
 import truck from "../assets/photos/truck.jpg";
 import { facts } from "../data/facts";
 import { dpor } from "../data/faq";
-interface Props { title: string; lead: string }
-const { title, lead } = Astro.props;
+interface Props { title: string }
+const { title } = Astro.props;
 ---
 <section class="ah navy on-navy" data-page-header>
   <div class="wrap ah-grid">
     <div class="ah-text">
       <h1 class="ah-title">{title}</h1>
-      <p class="lead ah-lead">{lead}</p>
       <a class="hl" href={dpor} rel="noopener">
         <span class="hl-k">Virginia Master Plumber</span>
         <span class="hl-n">Licensed</span>
@@ -43,11 +42,9 @@ const { title, lead } = Astro.props;
   }
   .ah-grid { display: grid; gap: 1.25rem; align-items: center; }
   @media (min-width: 960px) { .ah-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-5); } }
-  .ah-title { max-width: 18ch; font-size: var(--step-4); margin-bottom: 1rem; }
-  .ah .ah-lead { color: var(--sky-100); max-width: 52ch; margin-bottom: 0; }
+  .ah-title { max-width: 18ch; font-size: var(--step-4); margin-bottom: 0; }
   @media (max-width: 699px) {
-    .ah-title { font-size: clamp(2rem, 1.5rem + 2.5vw, 2.25rem); line-height: 1.12; margin-bottom: 0.5rem; }
-    .ah .ah-lead { font-size: var(--step-0); line-height: 1.45; }
+    .ah-title { font-size: clamp(2rem, 1.5rem + 2.5vw, 2.25rem); line-height: 1.12; }
   }
 
   /* License number at hull scale; ten digits fit on one line down to 320 px. */

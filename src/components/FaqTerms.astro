@@ -120,6 +120,7 @@ import { cities } from "../data/area";
   .clause[open] summary { color: var(--navy-900); }
   .cl-a { padding: 0 0 1.1rem 3.45rem; }
   .cl-a :global(p) { margin: 0; }
+  .cl-a :global(p + div:has(dl)) { margin-top: 0.75rem; }
   @media (max-width: 479px) { .cl-a { padding-left: 0; } }
   .clause:target summary { background: var(--sky-100); box-shadow: -0.5rem 0 0 var(--sky-100), 0.5rem 0 0 var(--sky-100); }
 
