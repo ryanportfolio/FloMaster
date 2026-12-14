@@ -221,10 +221,10 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   .fork-btn { text-align: left; min-height: 4.25rem; font-size: 1.25rem; padding: 0.625rem; }
   .fork-k { display: block; font-weight: 600; font-size: 1rem; opacity: 0.92; }
   /* Line up the two icons when stacked; center each group independently in the pair. */
-  .fork-btn > span { width: 11.25rem; }
+  .fork-btn > span { width: 12.75rem; }
   @container (min-width: 30rem) {
     .fork { grid-template-columns: 1fr 1.15fr; max-width: 34rem; }
-    .fork-btn { min-height: 4.75rem; }
+    .fork-btn { min-height: 4.75rem; padding-inline: 0.25rem; }
     .fork-btn > span { width: auto; }
   }
   .commercial-link { margin: 0.75rem 0 0; }
@@ -244,10 +244,10 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   .hero :global(.hero-card) { position: relative; z-index: 3; width: var(--card-w); margin: 1.25rem auto calc(-1 * var(--card-hang)); transform: rotate(-2deg); }
 
   @media (min-width: 900px) {
-    .hero, :global(.home-proof) { --card-w: 20rem; --card-hang: 6rem; }
+    .hero, :global(.home-proof) { --card-w: 20rem; --card-hang: 6rem; --hero-min: min(46rem, 88vh); }
     /* Desktop: the card takes the proof section's left column (the fee line sits under it). */
     :global(.home-proof) { --proof-inset-top: 0px; }
-    .hero { display: block; min-height: min(46rem, 88vh); }
+    .hero { display: block; min-height: var(--hero-min); }
     /* The X-ray photo fills the right of the hero, behind the copy (its shade darkens it there). */
     .hero-photo { position: absolute; inset: 0 0 0 30%; }
     /* Bottom padding keeps the copy clear of the part of the card inside the hero. Presses outside
@@ -278,7 +278,9 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     */
     .hero, :global(.home-proof) {
       --card-w: 22rem;
-      --card-drop: min(max(0px, 100vh - var(--sticky-h) - 40.5625rem), max(0px, (var(--sticky-h) + 55.875rem - 100vh) * 1000));
+      /* The tilted top edge sits about 4rem above the hero bottom before the drop. */
+      --card-top: max(40.5625rem, var(--hero-min) - 4.125rem);
+      --card-drop: min(max(0px, 100vh - var(--sticky-h) - var(--card-top)), max(0px, (var(--sticky-h) + 55.875rem - 100vh) * 1000));
       --card-hang: calc(6.75rem + var(--card-drop));
     }
   }
