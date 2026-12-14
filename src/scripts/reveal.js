@@ -1,7 +1,8 @@
 // Load reveal, ported from harnessfirmware.com's hero (site/hero-pillars.mjs, living-system.mjs,
 // dither-effects.css in ryanportfolio/HarnessFirmware.com). Base.astro inlines this file right
 // after <main>, so it runs before the first paint. Every page load plays it, also with reduced
-// motion (owner's decision); without scripting nothing is hidden.
+// motion (owner's decision); without scripting nothing is hidden. The homepage
+// photo has its own first-visit intro and shows immediately on return visits.
 //
 // Tiers, in the order the page reads (ms after the start):
 //   1 heading  the h1, split into glyphs: each rises 0.3em on an expo curve while its ink and focus
@@ -85,6 +86,7 @@
   // where the kerned text had it. If the split would wrap differently, the h1 animates whole.
   // When the glyphs have arrived, the original text goes back.
   function glyphs(h, at) {
+    if (h.dataset.reveal === "whole") { reveal.split = "whole"; return null; }
     if (h.querySelector("a, button, input, select, textarea, img, svg, [id], [tabindex]")) { reveal.split = "has controls"; return null; }
     const original = [...h.childNodes];
     const before = [];
@@ -306,7 +308,13 @@
         if (--n) return requestAnimationFrame(go);
         reveal.t0 = performance.now();
         performance.mark("fm-reveal-start");
-        mine.forEach((a) => a.playState === "paused" && a.play());
+        // Keep the homepage copy on the same clock as the drawing even if
+        // the compositor takes another frame to acknowledge play().
+        mine.forEach((a) => {
+          if (a.playState !== "paused") return;
+          a.play();
+          if (reveal.split === "whole") a.startTime = reveal.t0;
+        });
       };
       requestAnimationFrame(go);
     }).catch(finish);

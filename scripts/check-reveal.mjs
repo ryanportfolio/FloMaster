@@ -181,7 +181,7 @@ try {
       const r = await reveal(opts, p, { reducedMotion: "reduce" });
       const plan = orderOf(r.plan.log, "at");
       const shown = orderOf(r.m.seen, "t");
-      check(`${opts.name} reduced motion ${p}: the same reveal plays, in order, and ends at rest`, r.plan.log.length > 2 && r.plan.split === "glyphs" && plan.bad.length === 0 && shown.bad.length === 0 && r.changed === 0, `${r.plan.log.length} parts, headline ${r.plan.split}, end ${r.plan.end} ms, ${r.changed} changed after`);
+      check(`${opts.name} reduced motion ${p}: the same reveal plays, in order, and ends at rest`, r.plan.log.length > 2 && r.plan.split === (p === "/" ? "whole" : "glyphs") && plan.bad.length === 0 && shown.bad.length === 0 && r.changed === 0, `${r.plan.log.length} parts, headline ${r.plan.split}, end ${r.plan.end} ms, ${r.changed} changed after`);
       await r.ctx.close();
     }
   }
@@ -198,6 +198,11 @@ try {
       const a = document.querySelector("[data-hero-actions] a[href^='tel:']");
       if (!a) return null;
       a.dataset.checkId = "hero-call";
+      if (a.closest('[data-reveal="off"]')) {
+        const book = document.querySelector('[data-hero-actions] a[href="/book"]');
+        const immediate = [a, book].every((el) => el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity === "1" && !el.getAnimations().length);
+        return { at: 0, end: 0, immediate };
+      }
       const l = window.fmReveal.log.find((x) => x.el === a);
       return l ? { at: l.at, end: l.end } : null;
     });
@@ -208,7 +213,7 @@ try {
     await page.waitForTimeout(150);
     const clicks = await page.evaluate(() => window.__clicks || []);
     const hit = clicks.find((c) => c.id === "hero-call");
-    check(`phone ${p}: a tap on the hero Call while it arrives reaches it`, box.running && !!hit && hit.href.startsWith("tel:"), `tapped at ${box.t} ms (its reveal ${target.at} to ${target.end} ms), ${clicks.length} click(s)${hit ? ", reached " + hit.href : ""}`);
+    check(`phone ${p}: a tap on Call during the hero reveal reaches it`, (p === "/" ? target.immediate && !box.running : box.running) && !!hit && hit.href.startsWith("tel:"), `tapped at ${box.t} ms (its reveal ${target.at} to ${target.end} ms), ${clicks.length} click(s)${hit ? ", reached " + hit.href : ""}`);
     await ctx.close();
   }
   {
@@ -228,13 +233,13 @@ try {
     const ctx = await browser.newContext(desktop);
     await ctx.addInitScript(probe);
     const page = await ctx.newPage();
-    await page.goto(base + "/", { waitUntil: "load" });
+    await page.goto(base + "/", { waitUntil: "commit" });
+    const ink = await page.locator(".xr-ink").waitFor({ state: "attached", timeout: 3000 }).then(() => true, () => false);
     await page.waitForFunction(() => window.fmReveal?.t0 > 0);
     const found = await page.waitForFunction(() => sessionStorage.getItem("fm-xray-found") === "1" && performance.now() - window.fmReveal.t0, null, { timeout: 8000, polling: 16 }).then((h) => h.jsonValue()).catch(() => null);
-    const photo = await page.evaluate(() => window.fmReveal.log.find((l) => l.el.querySelector?.("[data-xray]"))?.end ?? null);
-    await page.waitForTimeout(2600);
-    const atLeak = await page.evaluate(() => document.querySelector("[data-xray-note]")?.textContent?.trim().slice(0, 40));
-    check("desktop /: the X-ray find still plays on its own and ends on the leak", found != null && /Found it/.test(atLeak || ""), `find started ${found == null ? "never" : Math.round(found) + " ms"} after the reveal began, photo fully in by ${photo} ms${found != null && photo != null && found < photo ? " (the find starts while the photo is still arriving)" : ""}; note: ${atLeak}`);
+    const cleared = await page.locator(".xr-ink").count() === 0;
+    const atLeak = await page.locator(".xr.is-found .xr-note.is-on").waitFor({ state: "visible", timeout: 4000 }).then(() => true, () => false);
+    check("desktop /: the ink clears before the X-ray find and the diagnosis appears", ink && cleared && found != null && atLeak, `ink ${ink}, cleared ${cleared}, find started ${found} ms, diagnosis ${atLeak}`);
     await ctx.close();
   }
 

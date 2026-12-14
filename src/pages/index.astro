@@ -41,14 +41,14 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   <section class="hero navy on-navy">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <h1>Plumbing and drains across Hampton Roads, fixed by a master plumber</h1>
+        <h1 data-reveal="whole">Plumbing and drains across Hampton Roads, fixed by a master plumber</h1>
         <div class="byline">
           <p class="owner"><span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
             <span>Local, licensed and owner-operated</span>
           </p>
           <RatingLine class="hero-rating" compact />
         </div>
-        <div class="fork" data-hero-actions>
+        <div class="fork" data-hero-actions data-reveal="off">
           <a class="btn btn--signal fork-btn" href={`tel:${facts.phoneHref.value}`}>
             <Icon name="phone" />
             <span><span class="fork-k">Water leaking now?</span> Call <Fact k="emergency247" plain text="anytime" /></span>
@@ -62,7 +62,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
       </div>
     </div>
     <!-- The X-ray: after the copy in the page order, so the fork comes first for keyboard and screen readers. -->
-    <div class="hero-photo">
+    <div class="hero-photo" data-reveal="off">
       <XrayHero />
     </div>
     <CardBack class="hero-card" />
