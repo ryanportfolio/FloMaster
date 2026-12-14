@@ -11,7 +11,7 @@ const stages = [
 ];
 ---
 
-<section id="zoom" class="copper" aria-labelledby="copper-title" data-reveal="off">
+<section id="zoom" class="copper" aria-label="Sample copper pipe repair" data-reveal="off">
   <div class="plate">
     <div class="fallback-before" aria-hidden="true">
       <img src="/zoom/copper-leak.webp" alt="" loading="lazy" width="1600" height="900" />
@@ -21,13 +21,6 @@ const stages = [
       <img src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" />
       <canvas></canvas>
     </div>
-    <header class="caption">
-      <div class="folio">
-        <Fact k="sampleJob"><span class="sample-label">Sample job</span></Fact>
-        <span>Norfolk <i>/</i> Gable wall</span>
-      </div>
-      <h2 id="copper-title">One leak in a<br /> Norfolk wall</h2>
-    </header>
     <button type="button" class="pause" aria-label="Pause scene motion" aria-pressed="false">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path class="bars" d="M7 5v10m6-10v10" /><path class="play" d="m7 4 8 6-8 6z" />
@@ -106,8 +99,8 @@ const stages = [
     container-type: size;
   }
   .drawing, .fallback-before { position: relative; height: clamp(14rem, 36svh, 32rem); }
-  .drawing { grid-row: 3; }
-  .fallback-before { grid-row: 2; }
+  .drawing { grid-row: 2; }
+  .fallback-before { grid-row: 1; }
   .drawing img, .drawing canvas, .fallback-before img {
     position: absolute;
     inset: 0;
@@ -125,42 +118,19 @@ const stages = [
   }
   @media (min-width: 900px) {
     .copper:not([data-live]) .plate { grid-template-columns: 1fr 1fr; }
-    .caption, .record { grid-column: 1 / -1; }
-    .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 2; height: auto; aspect-ratio: 16 / 9; }
+    .record { grid-column: 1 / -1; }
+    .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 1; height: auto; aspect-ratio: 16 / 9; }
   }
   .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before { display: none; }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
-  .caption { grid-row: 1; padding: 1.5rem var(--pad); }
-  .copper[data-live] .caption {
-    position: absolute;
-    inset: 6% calc(var(--pad) + 56px) auto var(--pad);
-    padding: 0;
-    z-index: 2;
-    pointer-events: none;
-  }
-  .folio, .index, .callout, .step span {
+  .index, .callout, .step span {
     font: 600 clamp(.875rem, .8vw, 1rem)/1.2 var(--font-body);
     letter-spacing: .045em;
   }
-  .folio, .index { display: flex; gap: .8em; align-items: center; flex-wrap: wrap; }
-  .folio i, .index i { font-style: normal; color: #b6c8ce; }
-  .folio :global(.sample-label) {
-    border-radius: 0;
-    border: 1px solid #a89a80;
-    color: #efe2ca;
-    background: transparent;
-    font-size: inherit;
-    line-height: 1.3;
-    padding: .22em .45em;
-  }
-  .caption h2 {
-    font: 650 clamp(2rem, min(4.9vw, 8.2svh), 6rem)/.99 var(--font-slab);
-    letter-spacing: -.05em;
-    color: #f3f1ea;
-    margin: .28em 0 0;
-  }
+  .index { display: flex; gap: .8em; align-items: center; flex-wrap: wrap; }
+  .index i { font-style: normal; color: #b6c8ce; }
   .pause {
     position: absolute;
     inset: 6% var(--pad) auto auto;
@@ -182,7 +152,7 @@ const stages = [
   .copper[data-live] .pause { display: grid; }
 
   .record {
-    grid-row: 4;
+    grid-row: 3;
     padding: 1.5rem var(--pad);
     display: flex;
     align-items: end;
@@ -224,7 +194,6 @@ const stages = [
     line-height: 1.4;
     text-align: right;
   }
-  .folio :global(.fact) { pointer-events: auto; }
   .summary :global(.fact-v) { display: inline-block; }
   .summary :global(.fact-q) { inset: auto 0 100% auto; margin: 0 0 4px; }
   .summary :global(.fact-q::before) { top: 100%; bottom: auto; }
@@ -285,11 +254,9 @@ const stages = [
   @media (max-width: 899px) {
     /* Share the site’s mobile bar allowance; keep hardware insets additive. */
     .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
-    .copper[data-live] .caption, .pause { top: clamp(.75rem, 3cqh, 2rem); }
+    .pause { top: clamp(.75rem, 3cqh, 2rem); }
     .callout { width: max-content; transform: translateX(-100%) scaleX(-1); }
     .call-label { transform: scaleX(-1); }
-    .folio { column-gap: .5em; row-gap: .2em; letter-spacing: .015em; }
-    .caption h2 { font-size: clamp(2rem, min(8.6vw, 8cqh), 4.1rem); }
     .copper[data-live] .record { padding-block: 1rem; }
   }
   @media (max-width: 600px) and (orientation: portrait) {
@@ -299,9 +266,7 @@ const stages = [
     .callout { --rise: clamp(38px, 7cqh, 56px); --run: 12px; gap: .12em; }
   }
   @media (max-height: 580px) and (orientation: landscape) {
-    .copper[data-live] .caption, .pause { top: .5rem; }
-    .caption h2 { font-size: clamp(1.6rem, 6cqh, 2rem); }
-    .caption h2 br { display: none; }
+    .pause { top: .5rem; }
     .copper[data-live] .record { padding-block: .6rem 1rem; }
     .readout { width: 53%; }
     .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }

@@ -22,9 +22,10 @@ import { services, priceSummary } from "../data/services";
 import { reviews, shortDate } from "../data/reviews";
 import { cities } from "../data/area";
 const newest = reviews[0];
+const quoteText = newest.homeExcerpt ?? newest.text;
 // The newest review's pricing words, marked in the quote (they match the "How I price" promise)
-const qMark = newest.pull && newest.text.includes(newest.pull) ? newest.pull : "";
-const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
+const qMark = newest.pull && quoteText.includes(newest.pull) ? newest.pull : "";
+const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
 ---
 <Base title="home" description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
 
