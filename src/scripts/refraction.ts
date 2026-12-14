@@ -1,10 +1,11 @@
 // One continuous drawing in stage pixels. The opening in the ink exposes the
 // actual, interactive X-ray underneath; no image copies or second crop.
-export function refraction(stage: HTMLElement, x: number, y: number, radius: number) {
+export function refraction(stage: HTMLElement, x: number, y: number, radius: number, desktop: boolean) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
   const scale = Math.min(devicePixelRatio, 2, Math.sqrt(1600000 / (w * h)));
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
@@ -15,6 +16,12 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
   const ink = ctx.createLinearGradient(-x, 0, w - x, 0);
   ink.addColorStop(0, '#0c1b30');
   ink.addColorStop(1, '#122d4d');
+  // The desktop canvas starts partway across the hero behind the type.
+  const shade = ctx.createLinearGradient(-x, 0, w - x, 0);
+  shade.addColorStop(0, '#0c1b30');
+  shade.addColorStop(0.15, 'rgba(12,27,48,.95)');
+  shade.addColorStop(0.34, 'rgba(12,27,48,.6)');
+  shade.addColorStop(0.6, 'rgba(12,27,48,0)');
   const lines = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 3.3);
   lines.addColorStop(0, '#9fdcf6');
   lines.addColorStop(0.38, '#518fb8');
@@ -52,6 +59,10 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       }
     }
     ctx.stroke();
+    if (desktop) {
+      ctx.fillStyle = shade;
+      ctx.fillRect(-x, -y, w * 0.6, h);
+    }
     if (impact < 100) {
       const fall = Math.min(1, ms / 460);
       ctx.save();
@@ -105,7 +116,8 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       resolve();
     };
     for (const type of ['pointerdown', 'keydown', 'scroll', 'pagehide', 'beforeprint', 'visibilitychange']) {
-      window.addEventListener(type, finish, { capture: true, passive: true, signal: events.signal });
+      // Let the stage register a pending touch before resolving the opening.
+      window.addEventListener(type, finish, { capture: type !== 'pointerdown', passive: true, signal: events.signal });
     }
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, { signal: events.signal });
     const start = performance.now();
