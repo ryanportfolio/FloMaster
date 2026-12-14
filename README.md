@@ -27,6 +27,6 @@ Vercel runs `api/requests.js` for visit and callback requests. Set three server-
 - `RESEND_FROM`: one plain email address on that domain.
 - `RESEND_TO`: one monitored inbox. Leave unset until the mailbox works. Use a separate test inbox for previews.
 
-Without all three, valid submissions return 503. Astro preview alone does not serve the function. A success means Resend accepted the email, not that it reached the inbox or a time was reserved. Check delivery and bounces in Resend. Retries of unchanged details on the same form reuse the Resend idempotency key; a reload starts a new form.
+The function also needs Vercel’s `x-real-ip` and the existing Upstash integration (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It limits each network address to 10 attempts per 10 minutes. Without mail configuration or a working counter, valid submissions return 503. Astro preview alone does not serve the function. A success means Resend accepted the email, not that it reached the inbox or a time was reserved. Check delivery and bounces in Resend. Retries of unchanged details on the same form reuse the Resend idempotency key; a reload starts a new form.
 
 Run `node --test scripts/requests.test.mjs` and, after building, `node scripts/check-flows.mjs`. Both simulate delivery without sending mail.

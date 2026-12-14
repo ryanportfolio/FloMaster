@@ -250,6 +250,8 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
 </script>
 
 <style>
+  [data-send-error]:empty { display: none; }
+  [data-send-error]:not(.error) { color: var(--ok); font-weight: 700; }
   /* Header: the intro beside the work order; on a phone the order follows the intro, kept short
      so question 1 starts on the first screen. */
   .book-head { padding-block: 1rem 1.25rem; }

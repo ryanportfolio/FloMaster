@@ -1,7 +1,8 @@
 // Vercel Node function. Resend acceptance is not a delivery receipt or an appointment.
-import { createHash } from "node:crypto";
+import { Redis } from "@upstash/redis";
+import { createHash, createHmac } from "node:crypto";
 import { zips, sometimes } from "../src/data/coverage.js";
-import { jobs, phoneDigits, requestDays, windowHours, workingHours } from "../src/data/requestRules.js";
+import { jobs, phoneDigits, requestDates, windowHours, workingHours } from "../src/data/requestRules.js";
 
 const json = (status) => Response.json({ ok: status === 200 }, {
   status, headers: { "Cache-Control": "no-store", ...(status === 405 && { Allow: "POST" }) },
@@ -11,13 +12,15 @@ const line = (s, min, max) => typeof s === "string" && s.length <= max && s.trim
 const message = (s, min) => typeof s === "string" && s.length <= 2000 && s.trim().length >= min && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(s);
 
 function validWindow(date, start) {
-  if (typeof date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isInteger(start)) return false;
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  if (!Number.isInteger(start) || !requestDates().includes(date)) return false;
   const day = new Date(`${date}T00:00:00Z`);
-  const ahead = (day.getTime() - Date.parse(today)) / 86400000;
-  if (!(ahead >= 1 && ahead <= requestDays) || !day.toISOString().startsWith(date)) return false;
   const [open, close] = workingHours[day.getUTCDay()];
   return start >= open && start + windowHours <= close && (start - open) % windowHours === 0;
+}
+
+// Match textarea length semantics and accept addresses pasted from spreadsheets.
+function clean(value) {
+  return typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/\t/g, " ") : value;
 }
 
 function email(data) {
@@ -45,6 +48,20 @@ function email(data) {
   };
 }
 
+// Vercel sets x-real-ip. Limit attempts across function instances without
+// storing the address or any form content. Expire even abandoned counters.
+async function withinLimit(request, token) {
+  const ip = request.headers.get("x-real-ip");
+  const env = process.env;
+  if (!ip || !(env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL) ||
+      !(env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN)) throw Error("Limiter unavailable");
+  const digest = createHmac("sha256", token).update(ip).digest("hex");
+  const key = `flomaster:requests:${digest}`;
+  const redis = Redis.fromEnv();
+  const [count] = await redis.multi().incr(key).expire(key, 600, "NX").exec();
+  return count <= 10;
+}
+
 export default {
   async fetch(request) {
     if (request.method !== "POST") return json(405);
@@ -57,13 +74,18 @@ export default {
     try {
       const bytes = await request.arrayBuffer();
       if (bytes.byteLength > limit) return json(413);
-      mail = email(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      mail = email(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes), (_, v) => clean(v)));
     } catch { return json(400); }
     if (!mail) return json(400);
 
-    const { RESEND_API_KEY: token, RESEND_FROM: from, RESEND_TO: to } = process.env;
+    const token = process.env.RESEND_API_KEY?.trim();
+    const from = process.env.RESEND_FROM?.trim();
+    const to = process.env.RESEND_TO?.trim();
     const mailbox = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
-    if (!token?.trim() || !mailbox.test(from) || !mailbox.test(to)) return json(503);
+    if (!token || /[^!-~]/.test(token) || !from || !to || !mailbox.test(from) || !mailbox.test(to)) return json(503);
+    try {
+      if (!await withinLimit(request, token)) return json(429);
+    } catch { return json(503); }
     const body = JSON.stringify({ from, to: [to], ...mail });
     // One attempt ID survives retries. Editing a field creates a distinct message.
     const id = createHash("sha256").update(key).update(body).digest("hex");
@@ -72,6 +94,7 @@ export default {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(8000), body,
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": id },
       });
+      if (result.status === 409) return json(409);
       if (!result.ok) return json(502);
       const receipt = await result.json();
       return json(typeof receipt?.id === "string" && receipt.id.trim() ? 200 : 502);

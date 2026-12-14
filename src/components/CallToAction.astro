@@ -14,7 +14,7 @@ const { title = "Need a plumber?" } = Astro.props;
       <span class="pin" aria-hidden="true"></span>
       <WorkOrderSlip title={title} id="cta" form="title" class="cta-slip">
         <ul class="wo-rows lines" role="list">
-          <li><a class="wo-row-link line line--main" href="/book"><span class="box" aria-hidden="true"></span><span class="wo-row-l">Book a time<span class="wo-row-d">Pick a time online</span></span><Icon name="arrow" class="go" /></a></li>
+          <li><a class="wo-row-link line line--main" href="/book"><span class="box" aria-hidden="true"></span><span class="wo-row-l">Request a visit<span class="wo-row-d">Choose a preferred time</span></span><Icon name="arrow" class="go" /></a></li>
           <li><a class="wo-row-link line" href={`tel:${facts.phoneHref.value}`}><span class="box" aria-hidden="true"></span><span class="wo-row-l">Call <span class="num nowrap">{facts.phone.value}</span></span><Icon name="arrow" class="go" /></a></li>
           <li><a class="wo-row-link line" href="/book#callback"><span class="box" aria-hidden="true"></span><span class="wo-row-l">Ask for a callback<span class="wo-row-d">Leave your number and I'll call you back <Fact k="callback" plain /></span></span><Icon name="arrow" class="go" /></a></li>
         </ul>

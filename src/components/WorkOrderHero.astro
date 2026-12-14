@@ -19,7 +19,7 @@ const { title, lead, crumb, actions = false, class: cls } = Astro.props;
       {actions && (
         <div class="wo-actions" data-hero-actions>
           <a class="btn btn--ghost" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call {facts.phone.value}</a>
-          <a class="btn btn--primary" href="/book"><Icon name="calendar" /> Book a time</a>
+          <a class="btn btn--primary" href="/book"><Icon name="calendar" /> Request a visit</a>
         </div>
       )}
     </div>

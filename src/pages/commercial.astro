@@ -91,16 +91,21 @@ import { facts } from "../data/facts";
     return !first;
   };
   form.addEventListener("input", () => { if (tried) validate(false); });
+  const button = form.querySelector<HTMLButtonElement>("[data-vsubmit]")!;
+  const value = (id: string) => form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!.value;
   const send = requestSender(form, form.querySelector<HTMLElement>("[data-vdone]")!);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (button.disabled) return;
     tried = true;
     if (!validate(true)) return;
-    await send({ type: "commercial", ...Object.fromEntries(new FormData(form)) }, "Request sent. We'll agree on a time by phone.");
+    await send({ type: "commercial", biz: value("biz"), phone: value("cphone"), addr: value("caddr"), need: value("need") }, "Request sent. We'll agree on a time by phone.");
   });
 </script>
 
 <style>
+  [data-vdone]:empty { display: none; }
+  [data-vdone]:not(.error) { color: var(--ok); font-weight: 700; }
   .co { display: grid; gap: var(--space-4); }
   @media (min-width: 1000px) { .co { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; } }
   .co :global(.co-photo) { border-radius: var(--radius-lg); aspect-ratio: 3 / 2; margin-bottom: var(--space-3); }
