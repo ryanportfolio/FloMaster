@@ -14,10 +14,9 @@ const tel = `tel:${facts.phoneHref.value}`;
       <h2>Check your ZIP code</h2>
       <label for="hc-zip">Your ZIP code <span class="tagwrap"><Fact k="zipList" text="" /></span></label>
       <div class="hc-row">
-        <input class="hc-in num" id="hc-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="hc-result hc-eg" />
+        <input class="hc-in num" id="hc-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="hc-result" />
         <button class="btn btn--navy hc-go" type="submit">Check</button>
       </div>
-      <p class="hc-eg" id="hc-eg">Five digits, for example 23510.</p>
       <div class="hc-out" data-answer data-out="blank">
         <p class="hc-city" aria-hidden="true" data-out-city></p>
         <p class="hc-result" id="hc-result" role="status" data-result></p>
@@ -93,7 +92,6 @@ const tel = `tel:${facts.phoneHref.value}`;
     color: var(--navy-900); border-width: 3px !important; border-color: var(--navy) !important;
   }
   .hc .hc-go { min-width: 8rem; font-size: 1.25rem; }
-  .hc-eg { margin: 0.5rem 0 0; font-size: var(--step--1); color: var(--ink-soft); }
 
   /* The answer: the city at hull scale, the written answer under it. Its height is reserved for
      the longest answer, so nothing below or beside it moves. */

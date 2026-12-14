@@ -1,5 +1,5 @@
 ---
-// Prices. Wide screens: "How I charge" in a navy panel beside the prices (sticky while they scroll),
+// Prices. Wide screens: Fees and payment in a navy panel beside the prices (sticky while they scroll),
 // the other fee terms under it, then a card of typical prices per service and the guarantee.
 // Phones: the on-site estimate large in a navy card with the other fees beside it, then the services as
 // rows that start open (a tap closes one), each showing its lowest price. Every figure is read from
@@ -20,9 +20,8 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
     <div class="wrap">
       <h1 class="pr-title">Prices</h1>
       <div class="pr-grid">
-        <aside class="pr-side" aria-labelledby="pr-how">
+        <aside class="pr-side" aria-label="Fees and payment">
           <div class="pr-how on-navy">
-            <h2 id="pr-how">How I charge</h2>
             <ul class="pr-rules" role="list">
               <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li>
               <li><Icon name="text" /><span><Fact k="startsOnYes" text="You decide before I start" /></span></li>
@@ -71,7 +70,7 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
             <div>
               <h2 id="pr-g">My guarantee</h2>
               <p><Fact k="laborWarranty" />. If my work fails, I fix it free. <Fact k="partsWarranty" />.</p>
-              <p class="small muted">Not covered: <Fact k="warrantyExclusions" />. To claim, call or text <span class="nowrap">{facts.phone.value}</span>.</p>
+              <p class="small muted">Not covered: <Fact k="warrantyExclusions" />.</p>
             </div>
           </section>
         </div>
@@ -101,9 +100,8 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
     .pr-m { display: none; }
   }
 
-  /* How I charge (wide screens): the card's navy with its waves */
+  /* Fees and payment (wide screens): the card's navy with its waves */
   .pr-how { padding: 1.75rem 1.6rem 1.6rem; border-radius: var(--radius-lg); color: var(--white); background: var(--navy-900) var(--waves); background-size: 72px 36px; box-shadow: var(--shadow-3); }
-  .pr-how h2 { color: var(--white); font-size: var(--step-3); margin-bottom: 0.75rem; }
   .pr-rules { list-style: none; margin: 0; padding: 0; }
   .pr-rules li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid rgb(169 210 234 / 0.25); font: 700 var(--step-1)/1.3 var(--font-slab); }
   .pr-rules :global(svg) { width: 2.4rem; height: 2.4rem; color: var(--sky); }

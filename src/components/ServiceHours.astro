@@ -1,0 +1,23 @@
+---
+import FactBlock from "./FactBlock.astro";
+import { hoursRows } from "../data/facts";
+
+const byTime = Map.groupBy(hoursRows, row => row.t);
+---
+<FactBlock k="hours">
+  <dl aria-label="Service hours">
+    {Array.from(byTime, ([time, rows]) => (
+      <div><dt>{rows.map(row => row.d).join(", ")}</dt><dd>{time}</dd></div>
+    ))}
+  </dl>
+</FactBlock>
+
+<style>
+  dl { display: grid; gap: 0.35rem 1.25rem; grid-template-columns: auto auto; width: fit-content; margin: 0; font-size: var(--step--1); line-height: 1.4; }
+  div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+  dt { font-weight: 600; color: var(--navy); }
+  dd { margin: 0; color: var(--ink-soft); }
+  @media (max-width: 379px) {
+    dl { grid-template-columns: auto; row-gap: 0.65rem; }
+  }
+</style>
