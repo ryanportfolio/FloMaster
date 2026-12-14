@@ -39,9 +39,16 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
     const impact = ms - 460;
     const travel = Math.max(0, Math.min(1, impact / 520));
     const crest = 1.035 * travel * (2 - travel) - 0.035 * smooth((impact - 520) / 180);
-    const energy = smooth(impact / 60) * (1 - smooth((impact - 275) / 425));
+    const energy = smooth(impact / 60) * (1 - smooth((impact - 190) / 330));
     const focus = smooth(impact / 610);
     const open = smooth((impact - 540) / 470);
+    const magnification = (d: number) => {
+      const front = (d - crest) * 2;
+      const ripple = Math.max(0, 1 - front * front);
+      const bulge = Math.max(0, 1 - d * d);
+      return 1 + 0.68 * focus * bulge * bulge
+        + 0.15 * energy * ripple * ripple / (0.28 + d);
+    };
     ctx.fillStyle = ink;
     ctx.fillRect(-x, -y, w, h);
     ctx.strokeStyle = lines;
@@ -56,14 +63,9 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
         // Bend both axes like a water lens, leaving distant waves untouched.
         const d2 = (i * i + py * py) / (radius * radius);
         if (d2 < 2.56) {
-          const d = Math.sqrt(d2);
-          const front = (d - crest) * 2;
-          const ripple = Math.max(0, 1 - front * front);
-          const bulge = Math.max(0, 1 - d2);
-          const magnification = 1 + 0.68 * focus * bulge * bulge
-            + 0.15 * energy * ripple * ripple / (0.28 + d);
-          px *= magnification;
-          lineY = (py - wave * focus * bulge) * magnification;
+          const scaleAtPoint = magnification(Math.sqrt(d2));
+          px *= scaleAtPoint;
+          lineY *= scaleAtPoint;
         }
         if (i === -x) ctx.moveTo(px, lineY); else ctx.lineTo(px, lineY);
       }
@@ -108,6 +110,7 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
     // A continuous waterline separates into the four brand segments at
     // full extension. As the photo opens, the inner edge meets the rim.
     if (impact > 0) {
+      const rim = radius * crest * magnification(crest);
       const split = smooth((impact - 220) / 315);
       ctx.globalAlpha = smooth(impact / 80);
       ctx.lineWidth = 1.5 + 2 * split * (1 - open);
@@ -116,7 +119,7 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
         const a = k * quarter;
         const gap = 0.04 * split * (1 - open);
         ctx.beginPath();
-        ctx.arc(0, 0, radius * crest, a + gap, a + quarter - gap);
+        ctx.arc(0, 0, rim, a + gap, a + quarter - gap);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
