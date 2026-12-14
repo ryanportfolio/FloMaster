@@ -5,7 +5,7 @@
 // its own, then every few seconds moves off, the next scene fades in and the lens
 // finds that one (five scenes, one per service, in a loop). The visitor moving the
 // lens stops the loop on the scene shown.
-// Reduced motion: the same, per the site's rule that its motion plays as designed.
+// Reduced motion: start on the fault and leave the lens under visitor control.
 // The X-ray layer loads after the photo; each next scene loads while the one before it is shown.
 import { Image, getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -68,6 +68,16 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
 ---
 <div class:list={["xr", cls, { "is-high-fault": first.at[1] < 0.5 }]} data-xray data-scenes={JSON.stringify(scenes.map((s) => s.data))} data-iw={first.ray.width} data-ih={first.ray.height} data-ray-sizes={sizes}>
   <div class="xr-stage" data-xray-stage role="img" aria-label={scenes[0].label}>
+    <script is:inline>
+      // Cover the photo before paint, only on the first visit. CSS releases
+      // the cover even if the module never arrives.
+      try {
+        if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("fm-refraction")) {
+          document.currentScript.parentElement.classList.add("xr-opening");
+          sessionStorage.setItem("fm-refraction", "1");
+        }
+      } catch {}
+    </script>
     <Image src={first.photo} alt="" class="xr-photo" widths={widths} sizes={sizes} format="webp" quality={first.q ?? 70} loading="eager" fetchpriority="high" decoding="sync" draggable="false" />
     <span class="xr-shade"></span>
     <span class="xr-lens" data-xray-lens></span>
@@ -97,6 +107,8 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
 </div>
 
 <script>
+  import { refraction } from "../scripts/refraction";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   type P = [number, number];
   type Box = { l: number; t: number; r: number; b: number };
   type Scene = { photo: string; ray: string; at: P; label: string; say: string };
@@ -362,7 +374,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
 
     // ---- The scenes ------------------------------------------------------------------------
 
-    const cycling = () => scenes.length > 1 && !touched && !document.hidden;
+    const cycling = () => ready && !opening && !reduced.matches && scenes.length > 1 && !touched && !document.hidden;
     const stopCycle = () => { clearTimeout(timer); timer = 0; };
     // The next scene's photo and X-ray, decoded ahead so the change never waits on the network.
     const loaded = new Map<number, Promise<HTMLImageElement>>();
@@ -438,6 +450,16 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
 
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopCycle(); else resume(); });
 
+    reduced.addEventListener("change", () => {
+      if (!reduced.matches) return resume();
+      stopCycle();
+      if (touched) return settle();
+      stopAnim();
+      switching = false;
+      [u, v] = [LU, LV];
+      place("quiet");
+    });
+
     // ---- Pointer and keyboard -------------------------------------------------------------
 
     // The stage's screen box, read at pointerdown (and on scroll during a press), never per move.
@@ -454,7 +476,8 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     key.addEventListener("click", () => {
       claim();
       if (found) { announce(); return; }
-      glide([[LU, LV]], 900, "visitor");
+      if (reduced.matches) { [u, v] = [LU, LV]; place("visitor"); }
+      else glide([[LU, LV]], 900, "visitor");
     });
 
     // Mouse and pen move the lens on press; a touch waits until it is a horizontal drag (so
@@ -557,21 +580,38 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       place("quiet");
     }).observe(stage);
 
+    // Start without waiting on the X-ray download. The same stage coordinates
+    // position the ink aperture and the first real lens, even on narrow phones.
+    let opening: Promise<void> | undefined;
+    let origin: P | undefined;
+    if (stage.classList.contains("xr-opening")) {
+      try {
+        if (!document.hidden && !reduced.matches && !scrollY && performance.now() < 1400) {
+          measure();
+          const target: P = deskQuery.matches ? [W * 0.64, H * 0.43] : [W * 0.59, H * 0.39];
+          origin = room()(...target) ? target : startPose();
+          opening = refraction(stage, ...origin, R);
+          opening?.then(() => { opening = undefined; });
+        }
+      } finally {
+        stage.classList.remove("xr-opening");
+      }
+    }
     const begin = () => {
       ready = true;
       lens.append(ray);
       photo.after(shots[1]);
       measure();
-      if (!touched) [u, v] = toUV(startPose());
+      if (!touched) [u, v] = reduced.matches ? [LU, LV] : toUV(opening && origin ? origin : startPose());
       place(touched ? "visitor" : "quiet");
       // The lens appears in one frame; state changes animate only from the next frames on.
       root.classList.add("is-ready");
       key.hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("is-anim")));
-      if (touched) return;
+      if (touched || reduced.matches) return;
       // Start the find only once the page load reveal has brought the photo fully in (2.5 s at most).
       const settled = (window as unknown as { fmReveal?: { settled: Promise<void> } }).fmReveal?.settled;
-      Promise.race([settled, new Promise((r) => setTimeout(r, 2500))]).then(find);
+      Promise.all([opening, Promise.race([settled, wait(2500)])]).then(resume);
     };
 
     // Load the X-ray only after the photo, so it never slows the first screen.
@@ -596,6 +636,10 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .xr.is-dragging .xr-stage { cursor: grabbing; }
+  .xr-opening::after, .xr-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .xr-ink { will-change: opacity; }
+  .xr-opening::after { content: ""; background: var(--navy-950); animation: xr-release 0s 1.4s forwards; }
+  @keyframes xr-release { to { visibility: hidden; } }
   .xr-stage .xr-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--xr-x) var(--xr-y); pointer-events: none; -webkit-user-drag: none; transition: opacity 0.6s ease; }
   .xr-stage .xr-photo.is-out { opacity: 0; }
   .xr-shade { display: none; }
