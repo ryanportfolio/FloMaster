@@ -67,7 +67,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     <CardBack class="hero-card" />
   </section>
 
-  <!-- Proof section: the licenses and why hire Antonio. The business card from the hero hangs over its top edge. -->
+  <!-- Proof section: the licenses and why hire Antonio. The business card sits above the fee details. -->
   <ProofBar class="home-proof" />
 
   <!-- Newest review, then how I price -->
@@ -232,9 +232,8 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   :global(.i-arrow) { width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
 
   /*
-    The business card straddles the seam between the hero and the proof bar,
-    clear of Antonio in the photo. --card-hang is how far it hangs below the hero;
-    the proof bar reserves that room.
+    The proof bar reserves --card-hang below the hero for the business card.
+    Only the mobile card straddles the seam.
   */
   .hero, :global(.home-proof) { --card-w: min(100vw - 2.5rem, 19.5rem); --card-hang: 4.75rem; }
   :global(.home-proof) { --proof-inset-top: var(--card-hang); }
@@ -244,17 +243,27 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   .hero :global(.hero-card) { position: relative; z-index: 3; width: var(--card-w); margin: 1.25rem auto calc(-1 * var(--card-hang)); transform: rotate(-2deg); }
 
   @media (min-width: 900px) {
-    .hero, :global(.home-proof) { --card-w: 20rem; --card-hang: 6rem; --hero-min: min(46rem, 88vh); }
+    /* Align the card with the proof bar's top padding, entirely below the first screen. */
+    .hero, :global(.home-proof) {
+      --card-w: 20rem;
+      --card-hang: calc(var(--card-w) / 1.75 + 2.25rem);
+    }
     /* Desktop: the card takes the proof section's left column (the fee line sits under it). */
     :global(.home-proof) { --proof-inset-top: 0px; }
-    .hero { display: block; min-height: var(--hero-min); }
+    /* Reserve the single-line license strip too, so the lens finishes on screen.
+       Round its 2.3625rem + 1px height down slightly to keep the seam below the fold. */
+    .hero {
+      display: block;
+      --above-hero: calc(var(--sticky-h) + 2.3625rem);
+      min-height: calc(100vh - var(--above-hero));
+      min-height: calc(100svh - var(--above-hero));
+    }
     /* The X-ray photo fills the right of the hero, behind the copy (its shade darkens it there). */
     .hero-photo { position: absolute; inset: 0 0 0 30%; }
-    /* Bottom padding keeps the copy clear of the part of the card inside the hero. Presses outside
-       the copy pass through to the photo, so the lens moves wherever the photo shows. */
+    /* Presses outside the copy pass through to the photo so the lens can move. */
     .hero-grid { z-index: 2; pointer-events: none; }
     .hero-copy { pointer-events: auto; }
-    .hero-grid { display: grid; align-items: center; padding-block: 3.5rem calc(var(--card-w) / 1.75 - var(--card-hang) + var(--card-drop, 0px) + 2rem); min-height: inherit; }
+    .hero-grid { display: grid; align-items: center; padding-block: 2rem; min-height: inherit; }
     .hero-copy { align-self: center; max-width: 40rem; }
     .hero h1 { max-width: 20ch; }
     .hero :global(.hero-card) { position: absolute; margin: 0; width: var(--card-w); left: max(1.25rem, (100% - var(--wrap)) / 2 + 0.5rem); bottom: calc(-1 * var(--card-hang)); transform: rotate(-2.5deg); }
@@ -270,19 +279,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     .hero h1 { font-size: 3rem; }
   }
   @media (min-width: 1200px) {
-    /*
-      Keep the tilted card just below the fold until it can fit in full. With the paired
-      actions its top is at least 40.8rem below the header; the hero's 46rem minimum on
-      taller screens puts the bottom just under 55.875rem. Allow for the rotated corners.
-      Extra hang doesn't stretch the hero: the proof bar reserves the space instead.
-    */
-    .hero, :global(.home-proof) {
-      --card-w: 22rem;
-      /* The tilted top edge sits about 4rem above the hero bottom before the drop. */
-      --card-top: max(40.5625rem, var(--hero-min) - 4.125rem);
-      --card-drop: min(max(0px, 100vh - var(--sticky-h) - var(--card-top)), max(0px, (var(--sticky-h) + 55.875rem - 100vh) * 1000));
-      --card-hang: calc(6.75rem + var(--card-drop));
-    }
+    .hero, :global(.home-proof) { --card-w: 22rem; }
   }
 
   /* Newest review and how I price */

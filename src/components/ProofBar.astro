@@ -2,13 +2,13 @@
 // Proof section under the home hero. The two state licenses lead, on one raised navy plate (the
 // Master Plumber number, the Class A contractor license, a button to check them on the state's
 // lookup). Beside it, "Why hire Antonio": four figures, each with what it means. "Every fee
-// listed" sits under the business card that hangs over the section's top edge from the hero.
+// listed" sits under the business card from the hero.
 // Open facts render through <Fact>, so the review tags still mark them.
 //
 // A page makes room for the hanging card by setting these on .proofbar:
 //   --proof-inset-top   extra space above everything (phone layout)
 //   --card-w            the card's width (desktop: the left column is that wide)
-//   --card-hang         how far the card hangs into the section (desktop: the fee block starts below it)
+//   --card-hang         space reserved through the bottom of the card (desktop: the fee block starts below it)
 import Fact from "./Fact.astro";
 import Icon from "./Icon.astro";
 import { facts } from "../data/facts";
