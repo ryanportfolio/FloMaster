@@ -2,7 +2,7 @@
 // tags on or off, and the public build fails while any remain.
 // `pull`: words from the review, exactly as written, that the home page picks out (large on a
 // review card, or marked in the newest review's quote).
-export type Review = { name: string; city: string; date: string; service: string; text: string; pull?: string; reply?: string };
+export type Review = { name: string; city: string; date: string; service: string; text: string; homeExcerpt?: string; pull?: string; reply?: string };
 
 export const reviews: Review[] = [
   {
@@ -11,7 +11,8 @@ export const reviews: Review[] = [
     date: "2026-10-02",
     service: "Water heater",
     text: "Our water heater quit on a Sunday. Antonio called back in about ten minutes, came out that afternoon, and gave me the price for a repair and for a new tank before touching anything.",
-    pull: "gave me the price for a repair and for a new tank before touching anything",
+    homeExcerpt: "Our water heater quit on a Sunday. Antonio called back in about ten minutes, came out that afternoon, and gave me the price for a repair and for a new tank.",
+    pull: "gave me the price for a repair and for a new tank",
     reply: "Thank you, Denise. Glad the repair did the job. Call me if it gives you any trouble.",
   },
   {
