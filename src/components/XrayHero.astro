@@ -197,6 +197,21 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
         band = innerHeight - (header ? header.offsetHeight : 0) - barH;
       }
       R = Math.round(clamp(Math.min(Math.min(W, H) * (desk ? 0.19 : 0.3), band * 0.36), desk ? 96 : 64, desk ? 160 : 110));
+      // Cover may crop a fault out of a tall or wide stage. Pan only the incoming
+      // plate, keeping the outgoing plate still and the ray registered with its photo.
+      if (desk) {
+        // All diagnoses share a grid cell. Reserve its tallest note even between
+        // scenes so the ring keeps a constant diameter through a crossfade.
+        const panel = note.parentElement!;
+        const inset = Math.min(panel.offsetTop, H - panel.offsetTop - panel.offsetHeight);
+        const nearest = Math.min(...scenes.map(({ at: [, y] }) => Math.max(y, 1 - y)));
+        // Notes sit opposite the fault (top for low faults, bottom for high ones).
+        const room = Math.floor(H * nearest - panel.offsetHeight - inset - 16);
+        R = Math.min(R, Math.max(72, room));
+        ox = clamp(Math.min(ox, W - R - 16 - LU * dw), W - dw, 0);
+        oy = clamp(Math.min(oy, H - R - 16 - LV * dh), H - dh, 0);
+      }
+      shots[shown].style.objectPosition = `${ox}px ${oy}px`;
       root.style.setProperty("--r", `${R}px`);
       ray.style.width = `${dw}px`;
       ray.style.height = `${dh}px`;
@@ -361,6 +376,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     };
     // Show scene i: cross-fade the photo, put its X-ray in the lens, its note in the card.
     const useScene = (i: number, nextRay: HTMLImageElement) => {
+      const center = toPx([u, v]);
       si = i;
       [LU, LV] = scenes[i].at;
       const inc = shots[1 - shown], out = shots[shown];
@@ -373,8 +389,11 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       ray = nextRay;
       notes.forEach((n, k) => n.classList.toggle("is-on", k === i));
       note = notes[i];
+      root.classList.toggle("is-high-fault", LV < 0.5);
       stage.setAttribute("aria-label", scenes[i].label);
       measure();
+      // A different crop must not move the lens during the crossfade.
+      [u, v] = toUV(center);
       place("quiet");
     };
     // A find from where the lens is to the fault of the scene shown.
@@ -644,13 +663,20 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     /* Darkens the photo behind the copy; the lens sits above it. */
     .xr-shade { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--navy-950), rgb(12 27 48 / 0.95) 15%, rgb(12 27 48 / 0.6) 34%, transparent 60%); }
     .xr-read { position: absolute; top: 1.75rem; right: 1.75rem; width: min(21rem, 46%); padding: 0; align-items: start; }
+    .xr.is-high-fault .xr-read { top: auto; bottom: 1.75rem; align-items: end; }
     .xr-note {
       padding: 0.9rem 1.1rem 1rem; border-radius: var(--radius-lg); background: rgb(12 27 48 / 0.92);
       box-shadow: inset 0 0 0 1px rgb(169 210 234 / 0.4), var(--shadow-3);
     }
   }
+  @media (min-width: 900px) and (max-height: 859px) {
+    .xr-read { top: 1rem; right: 1rem; width: min(23rem, 56%); }
+    .xr.is-high-fault .xr-read { bottom: 1rem; }
+    .xr-note { padding: 0.65rem 0.9rem; }
+    .xr-note-t { line-height: 1.25; }
+  }
   /* 900 to 1199 px: the copy column is narrower, so the photo shifts left to keep the leak
      between the copy and the photo's right edge. */
-  @media (min-width: 900px) and (max-width: 1099px) { .xr-stage { --xr-x: 13%; } }
-  @media (min-width: 1100px) and (max-width: 1199px) { .xr-stage { --xr-x: 10%; } }
+  @media (min-width: 900px) and (max-width: 1099px) and (min-height: 860px) { .xr-stage { --xr-x: 13%; } }
+  @media (min-width: 1100px) and (max-width: 1199px) and (min-height: 860px) { .xr-stage { --xr-x: 10%; } }
 </style>
