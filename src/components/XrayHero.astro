@@ -6,7 +6,7 @@
 // finds that one (five scenes, one per service, in a loop). The visitor moving the
 // lens stops the loop on the scene shown.
 // Reduced motion: start on the fault and leave the lens under visitor control.
-// The X-ray layer loads after the photo; each next scene loads while the one before it is shown.
+// The X-ray layer appears once the photo settles; each next scene loads while the one before it is shown.
 import { Image, getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Fact from "./Fact.astro";
@@ -74,7 +74,6 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       try {
         if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("fm-refraction")) {
           document.currentScript.parentElement.classList.add("xr-opening");
-          sessionStorage.setItem("fm-refraction", "1");
         }
       } catch {}
     </script>
@@ -158,7 +157,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     let [LU, LV] = scenes[0].at;
     let note = notes[0];
 
-    // The X-ray picture, inside the lens. Created here so it never competes with the photo.
+    // The X-ray picture, inside the lens. Fetch alongside the high-priority photo.
     const makeRay = (srcset: string) => {
       const img = new Image();
       img.className = "xr-ray";
@@ -583,15 +582,19 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     // Start without waiting on the X-ray download. The same stage coordinates
     // position the ink aperture and the first real lens, even on narrow phones.
     let opening: Promise<void> | undefined;
-    let origin: P | undefined;
+    let aperture: { origin: P; width: number; height: number } | undefined;
     if (stage.classList.contains("xr-opening")) {
       try {
         if (!document.hidden && !reduced.matches && !scrollY && performance.now() < 1400) {
           measure();
           const target: P = deskQuery.matches ? [W * 0.64, H * 0.43] : [W * 0.59, H * 0.39];
-          origin = room()(...target) ? target : startPose();
+          const origin = room()(...target) ? target : startPose();
           opening = refraction(stage, ...origin, R);
-          opening?.then(() => { opening = undefined; });
+          if (opening) {
+            aperture = { origin, width: W, height: H };
+            try { sessionStorage.setItem("fm-refraction", "1"); } catch {}
+            opening.then(() => { opening = undefined; });
+          }
         }
       } finally {
         stage.classList.remove("xr-opening");
@@ -602,7 +605,10 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       lens.append(ray);
       photo.after(shots[1]);
       measure();
-      if (!touched) [u, v] = reduced.matches ? [LU, LV] : toUV(opening && origin ? origin : startPose());
+      // The image can finish decoding after the ink has cleared.
+      const origin = aperture && aperture.width === W && aperture.height === H && room()(...aperture.origin)
+        ? aperture.origin : startPose();
+      if (!touched) [u, v] = reduced.matches ? [LU, LV] : toUV(origin);
       place(touched ? "visitor" : "quiet");
       // The lens appears in one frame; state changes animate only from the next frames on.
       root.classList.add("is-ready");
@@ -614,13 +620,13 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       Promise.all([opening, Promise.race([settled, wait(2500)])]).then(resume);
     };
 
-    // Load the X-ray only after the photo, so it never slows the first screen.
-    const loadRay = () => {
-      // If the X-ray never arrives, show the finding as text, as with no script.
-      ray.decode().then(begin, () => { root.classList.add("is-noray"); });
-    };
-    if (photo.complete) loadRay();
-    else { photo.addEventListener("load", loadRay, { once: true }); photo.addEventListener("error", loadRay, { once: true }); }
+    // Decode in parallel, but keep the responsive fallback until the photo settles.
+    const painted = new Promise<void>((resolve) => {
+      if (photo.complete) return resolve();
+      photo.addEventListener("load", () => resolve(), { once: true });
+      photo.addEventListener("error", () => resolve(), { once: true });
+    });
+    Promise.all([painted, ray.decode()]).then(begin, () => root.classList.add("is-noray"));
   });
 </script>
 

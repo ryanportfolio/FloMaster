@@ -109,9 +109,14 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
     }
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', finish, { signal: events.signal });
     const start = performance.now();
+    let last = start, ms = 0;
     const tick = () => {
-      const ms = performance.now() - start;
-      if (ms >= 1800) return finish();
+      // Preserve the impact after a cold-start stall without ever leaving a
+      // slow device behind the ink for more than one extra second.
+      const now = performance.now();
+      ms += Math.min(64, now - last);
+      last = now;
+      if (ms >= 1800 || now - start >= 2800) return finish();
       draw(ms);
       frame = requestAnimationFrame(tick);
     };
