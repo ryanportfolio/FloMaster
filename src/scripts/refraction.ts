@@ -124,7 +124,7 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
       }
       ctx.globalAlpha = 1;
       if (open && open < 1) {
-        ctx.strokeStyle = 'rgba(193,235,255,.75)';
+        ctx.strokeStyle = `rgba(193,235,255,${0.75 * 4 * open * (1 - open)})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(0, 0, radius * open, 0, Math.PI * 2);
