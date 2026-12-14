@@ -67,7 +67,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     <CardBack class="hero-card" />
   </section>
 
-  <!-- Proof section: the licenses and why hire Antonio. The business card from the hero hangs over its top edge. -->
+  <!-- Proof section: the licenses and why hire Antonio. The business card sits above the fee details. -->
   <ProofBar class="home-proof" />
 
   <!-- Newest review, then how I price -->
@@ -250,13 +250,20 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     }
     /* Desktop: the card takes the proof section's left column (the fee line sits under it). */
     :global(.home-proof) { --proof-inset-top: 0px; }
-    .hero { display: block; min-height: calc(100dvh - var(--sticky-h)); }
+    /* Reserve the single-line license strip too, so the lens finishes on screen.
+       Round its 2.3625rem + 1px height down slightly to keep the seam below the fold. */
+    .hero {
+      display: block;
+      --above-hero: calc(var(--sticky-h) + 2.3625rem);
+      min-height: calc(100vh - var(--above-hero));
+      min-height: calc(100svh - var(--above-hero));
+    }
     /* The X-ray photo fills the right of the hero, behind the copy (its shade darkens it there). */
     .hero-photo { position: absolute; inset: 0 0 0 30%; }
     /* Presses outside the copy pass through to the photo so the lens can move. */
     .hero-grid { z-index: 2; pointer-events: none; }
     .hero-copy { pointer-events: auto; }
-    .hero-grid { display: grid; align-items: center; padding-block: 3.5rem; min-height: inherit; }
+    .hero-grid { display: grid; align-items: center; padding-block: 2rem; min-height: inherit; }
     .hero-copy { align-self: center; max-width: 40rem; }
     .hero h1 { max-width: 20ch; }
     .hero :global(.hero-card) { position: absolute; margin: 0; width: var(--card-w); left: max(1.25rem, (100% - var(--wrap)) / 2 + 0.5rem); bottom: calc(-1 * var(--card-hang)); transform: rotate(-2.5deg); }

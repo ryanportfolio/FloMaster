@@ -215,6 +215,15 @@
     if (parts) for (const el of [h1, ...parts.before, ...parts.after, ...parts.media]) hold(el);
     pending = blocks(main, []);
     for (const el of pending) hold(el);
+    // The desktop business card belongs visually to the proof section below the fold.
+    // It is already held as hero media; let the scroll observer release it instead.
+    if (parts && matchMedia("(min-width: 900px)").matches) {
+      const card = parts.media.find((el) => el.classList.contains("hero-card"));
+      if (card) {
+        parts.media = parts.media.filter((el) => el !== card);
+        pending.unshift(card);
+      }
+    }
   }
 
   // ---- the timeline -------------------------------------------------------------------------
