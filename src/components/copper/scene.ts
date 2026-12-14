@@ -85,7 +85,7 @@ export function mount(root: HTMLElement) {
       return u * u * (3 - 2 * u);
     };
     // Make room for the lifted piece, including on the reverse pass.
-    title.style.opacity = String(1 - smooth(0.13, 0.21, p) + smooth(0.40, 0.5, p));
+    title.style.opacity = String(1 - smooth(0.22, 0.29, p) + smooth(0.46, 0.54, p));
     const mob = 1 - smooth(0.64, 1, w / h),
       ang = 0.2 + 0.14 * mob,
       close = smooth(0.44, 0.68, p) * (1 - smooth(0.81, 1, p)),
@@ -96,24 +96,24 @@ export function mount(root: HTMLElement) {
         : stage === 3
           ? Math.max(
               -1.57,
-              Math.min(1.57, -1.7 + 3.53 * smooth(0.55, 0.815, p)),
+              Math.min(1.57, -1.7 + 3.53 * smooth(0.6, 0.8, p)),
             )
           : 0.48;
     const r = stage === 0 ? 0.159 : 0.143;
     let u = (stage === 0 ? 0.202 : 0.322) * 0.8660254 - 0.5 * r * Math.cos(a),
       v = r * Math.sin(a);
     if (stage === 1) {
-      const lift = smooth(0.13, 0.27, p),
-        away = smooth(0.265, 0.435, p);
-      u = (-0.125 + 0.285 * mob) * lift - 0.095 * away;
-      v = (0.370 + 0.085 * mob) * lift + (0.55 + 0.30 * mob) * away;
+      const lift = smooth(0.265, 0.37, p),
+        away = smooth(0.355, 0.465, p);
+      u = -0.095 * away;
+      v = 0.37 * lift + (0.55 + 0.30 * mob) * away;
     }
-    if (stage === 2) v -= (1 - smooth(0.34, 0.515, p)) * 0.93;
+    if (stage === 2) v -= (1 - smooth(0.315, 0.49, p)) * (0.78 + 0.27 * mob);
     u -= 0.12 * close;
     v -= 0.018 * close;
     // Fade out before switching the point of interest, in either direction.
-    const from = [0, 0.175, 0.46, 0.555, 0.81][stage];
-    const to = [0.175, 0.32, 0.555, 0.81, 1][stage];
+    const from = [0, 0.2, 0.49, 0.6, 0.8][stage];
+    const to = [0.2, 0.35, 0.6, 0.8, 1][stage];
     const enter = stage === 0 ? 1 : smooth(from, from + 0.035, p);
     const exit = stage === 4 ? 0 : smooth(to - 0.035, to, p);
     guide.style.opacity = String(enter * (1 - exit));
@@ -148,12 +148,15 @@ export function mount(root: HTMLElement) {
     if (velocity * gap < 0) velocity = 0;
     const dt = Math.min(ms, 32) / 1000;
     const rate = 19;
-    const lead = Math.min(Math.abs(gap), 0.135);
+    // Limit sustained travel to one caption per second, even on an
+    // accelerated wheel. Small corrections still ease into position.
+    const maxSpeed = 1 / steps.length;
+    const lead = Math.min(Math.abs(gap), (2 * maxSpeed) / rate);
     const speed = Math.abs(velocity);
     const decay = Math.exp(-rate * dt);
     const slope = rate * lead - speed;
     const advance = lead - (lead + slope * dt) * decay;
-    p += Math.sign(gap) * Math.min(advance, Math.abs(gap));
+    p += Math.sign(gap) * Math.min(advance, maxSpeed * dt, Math.abs(gap));
     velocity = Math.sign(gap) * (speed + rate * slope * dt) * decay;
   }
   function draw(time: number) {
@@ -196,8 +199,10 @@ export function mount(root: HTMLElement) {
         canvas.height = height;
         gl!.viewport(0, 0, width, height);
       }
-      const s = p < 0.175 ? 0 : p < 0.40 ? 1 : p < 0.555 ? 2 : p < 0.81 ? 3 : 4;
+      const s = Math.min(steps.length - 1, Math.floor(p * steps.length));
       setStage(s);
+      // On a fast native exit, reveal the promises without speeding through the repair.
+      root.toggleAttribute("data-exiting", scrollY > start + travel);
       if (!paused) {
         const mix = 1 - Math.exp(-elapsed / 110);
         x += (px - x) * mix;
