@@ -5,7 +5,8 @@ import { hoursRows } from "../data/facts";
 const byTime = Map.groupBy(hoursRows, row => row.t);
 ---
 <FactBlock k="hours">
-  <dl aria-label="Service hours">
+  <span class="visually-hidden">Service hours:</span>
+  <dl>
     {Array.from(byTime, ([time, rows]) => (
       <div><dt>{rows.map(row => row.d).join(", ")}</dt><dd>{time}</dd></div>
     ))}
