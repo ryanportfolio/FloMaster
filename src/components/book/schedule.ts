@@ -1,14 +1,14 @@
-// Arrival windows for booking question 2, worked out only from facts.ts:
+// Arrival windows for booking question 2, worked out from shared request rules and facts.ts:
 // - working hours: workingHours (machine version of P10, facts.hours)
 // - window length: two hours, the example in the P29 question (facts.windows, still open)
 // - move-by time: the hour count in P15 (facts.cancellation)
-// No availability is invented: every window inside the hours shows as open.
+// No availability is invented: every window inside the hours can be requested.
 import { facts, workingHours } from "../../data/facts";
 
 export type Win = { label: string; start: number; end: number; from: string; to: string; fromMer: string; toMer: string; moveBy: string };
 export type Day = { iso: string; label: string; dow: string; dowLong: string; date: number; month: string; open: number; close: number; hoursLabel: string; windows: Win[] };
 
-const LENGTH = 2;
+import { windowHours as LENGTH, requestDays } from "../../data/requestRules.js";
 const TZ = { timeZone: "America/New_York" } as const;
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ampm = (h: number) => (h < 12 ? "a.m." : "p.m.");
@@ -32,7 +32,7 @@ function moveBy(date: Date, start: number): string {
 }
 
 // The next `count` days that have working hours, starting tomorrow, Virginia time.
-export function nextDays(count = 6): Day[] {
+export function nextDays(count = requestDays): Day[] {
   const days: Day[] = [];
   // Advance calendar dates at noon UTC so a clock change cannot skip or repeat a Virginia day.
   const today = new Intl.DateTimeFormat("en-CA", TZ).format(new Date());

@@ -18,3 +18,15 @@ Open http://localhost:4321. Add `?tags=on` to any page, or use "Items to confirm
 `npm run build:public` builds the site for launch. It refuses to run until every fact is confirmed and every sample review and stand-in photo is replaced.
 
 Commands and checks: [.claude/reference/commands.md](.claude/reference/commands.md).
+
+## Request delivery
+
+Vercel runs `api/requests.js` for visit and callback requests. Set three server-only environment variables in the target deployment and redeploy:
+
+- `RESEND_API_KEY`: a sending key for the verified sender.
+- `RESEND_FROM`: one plain email address on that domain.
+- `RESEND_TO`: one monitored inbox. Leave unset until the mailbox works. Use a separate test inbox for previews.
+
+Without all three, valid submissions return 503. Astro preview alone does not serve the function. A success means Resend accepted the email, not that it reached the inbox or a time was reserved. Check delivery and bounces in Resend. Retries of unchanged details on the same form reuse the Resend idempotency key; a reload starts a new form.
+
+Run `node --test scripts/requests.test.mjs` and, after building, `node scripts/check-flows.mjs`. Both simulate delivery without sending mail.

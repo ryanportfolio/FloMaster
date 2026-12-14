@@ -88,12 +88,7 @@ export const allFacts: Fact[] = (() => {
   });
 })();
 
-// Machine-readable version of the hours fact (P10), in Virginia time. Keep in step with facts.hours.
-const fullDay = [8, 17] as const;
-const afternoon = [12, 17] as const;
-export const workingHours: Record<number, readonly [number, number]> = {
-  0: fullDay, 1: afternoon, 2: afternoon, 3: fullDay, 4: afternoon, 5: afternoon, 6: fullDay,
-};
+export { workingHours } from "./requestRules.js";
 export const hoursRows = [
   { d: "Mon, Tue", t: "Noon to 5 p.m." },
   { d: "Wed", t: "8 a.m. to 5 p.m." },

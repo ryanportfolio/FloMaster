@@ -3,7 +3,7 @@
 // question 1's price tag, question 2's arrival board, stamped tags for the address and the
 // phone. The header's work order fills in as the questions are answered. The cost summary
 // hangs each charge on the point in the visit where it applies, and comes before the
-// "Book this time" button on a phone. Booking details reach /book/confirmed through session
+// "Request this time" button on a phone. Booking details reach /book/confirmed through session
 // storage only.
 import Base from "../../layouts/Base.astro";
 import Fact from "../../components/Fact.astro";
@@ -21,13 +21,13 @@ import { zips, sometimes } from "../../data/area";
 
 const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
 ---
-<Base title="Book a time" description="Book a FloMasters plumbing visit online in four quick steps. Antonio confirms by text.">
+<Base title="Request a visit" description="Request a FloMasters plumbing visit. Wait for Antonio to confirm the time by text.">
   <div class="bp" data-bp data-count="0">
     <section class="book-head navy on-navy">
       <div class="wrap bh">
         <div class="bh-intro">
-          <h1>Book a time</h1>
-          <p class="lead">Once you book, <Fact k="bookingConfirm" text={facts.bookingConfirm.value.replace(/\.$/, "")} /></p>
+          <h1>Request a visit</h1>
+          <p class="lead"><Fact k="bookingConfirm" text="Your time isn’t booked until I confirm it by text." /></p>
         </div>
         <WorkOrderCard />
       </div>
@@ -47,7 +47,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
               <div class="addr">
                 <div class="field">
                   <label for="street">Street address</label>
-                  <input id="street" name="street" type="text" autocomplete="address-line1" aria-describedby="err-street" />
+                  <input id="street" name="street" maxlength="200" type="text" autocomplete="address-line1" aria-describedby="err-street" />
                   <span class="error" id="err-street"></span>
                 </div>
                 <div class="field zip">
@@ -64,8 +64,8 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
               <legend><StepMark n={4} /> <span class="lg-t">Your mobile number<span class="visually-hidden" data-state></span></span></legend>
               <div class="field">
                 <label for="phone" class="visually-hidden">Mobile number</label>
-                <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint err-phone" data-carry-phone />
-                <span class="hint" id="phone-hint">For the confirmation and "on my way" texts about this visit only. <Fact k="textConsent" /></span>
+                <input id="phone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint err-phone" data-carry-phone />
+                <span class="hint" id="phone-hint">For texts about this request only. <Fact k="textConsent" /></span>
                 <span class="error" id="err-phone"></span>
               </div>
               <p class="ans-slot"><VTag ans="phone" caps /></p>
@@ -82,7 +82,8 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
           </aside>
 
           <div class="go">
-            <button class="btn btn--navy submit" type="submit" data-submit disabled data-needs-js>Book this time</button>
+            <button class="btn btn--navy submit" type="submit" data-submit disabled data-needs-js>Request this time</button>
+            <p data-send-error role="status"></p>
           </div>
         </form>
       </div>
@@ -93,6 +94,8 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
 </Base>
 
 <script>
+  import { requestSender } from "../../scripts/submitRequest";
+  import { phoneDigits } from "../../data/requestRules.js";
   import { answerTexts, fillAnswers, type Booking } from "../../components/book/fmt";
   type Row = { job: string; range: string };
   const bp = document.querySelector<HTMLElement>("[data-bp]")!;
@@ -113,20 +116,6 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
   if (pre) { const r = form.querySelector<HTMLInputElement>(`input[name=job][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
   // Carry the phone number between the booking and callback forms (WCAG 3.3.7).
   try { const saved = sessionStorage.getItem("fm-phone"); if (saved) $<HTMLInputElement>("#phone").value = saved; } catch {}
-  // "Change the time" on the confirmation (?change): bring back the booking's job and address,
-  // so only the time needs choosing again.
-  if (new URLSearchParams(location.search).has("change")) {
-    let prev: Booking | null = null;
-    try { prev = JSON.parse(sessionStorage.getItem("fm-booking") || "null"); } catch {}
-    const r = prev?.jobId ? form.querySelector<HTMLInputElement>(`input[name=job][value="${CSS.escape(prev.jobId)}"]`) : null;
-    if (prev && r) {
-      r.checked = true;
-      if (prev.jobId === "other" && prev.job && prev.job !== r.dataset.label) $<HTMLInputElement>("#other-note").value = prev.job;
-    }
-    if (prev?.street) $<HTMLInputElement>("#street").value = prev.street;
-    if (prev?.zip) $<HTMLInputElement>("#zip").value = prev.zip;
-    if (prev?.phone) $<HTMLInputElement>("#phone").value = prev.phone;
-  }
   $<HTMLInputElement>("#phone").addEventListener("input", (e) => { try { sessionStorage.setItem("fm-phone", (e.target as HTMLInputElement).value); } catch {} });
 
   // Question 1's price tag shows through CSS; this announces it and scrolls as much of it into view
@@ -163,7 +152,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
     const phone = $<HTMLInputElement>("#phone").value.trim();
     const note = $<HTMLInputElement>("#other-note").value.trim();
     const city = /^\d{5}$/.test(zip) ? zips[zip] ?? null : null;
-    const digits = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    const digits = phoneDigits(phone);
     const done = { job: !!job, when: !!win, where: street.length > 3 && !!city, phone: digits.length === 10 };
     const b: Booking = {
       job: job ? (job.value === "other" && note ? note : job.dataset.label) : undefined,
@@ -213,7 +202,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
     // A page left open past the day of its window: that window has gone.
     const gone = !!win && win.dataset.date! <= new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
     const street = $<HTMLInputElement>("#street"), zip = $<HTMLInputElement>("#zip"), phone = $<HTMLInputElement>("#phone");
-    const digits = phone.value.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    const digits = phoneDigits(phone.value);
     const checks: [boolean, HTMLElement][] = [
       [setErr("err-job", job ? "" : "Pick the problem closest to yours, or Something else."), form.querySelector<HTMLElement>("input[name=job]")!],
       [setErr("err-when", gone ? "That day has passed. Reload the page for new days, or ask for a callback below." : win ? "" : "Pick an arrival window, or ask for a callback below."), firstWindow()],
@@ -222,7 +211,7 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
       [setErr("err-phone", digits.length === 10 ? "" : "Enter a 10-digit mobile number so I can text you the confirmation.", phone), phone],
     ];
     const bad = checks.filter(([ok]) => !ok);
-    summary.textContent = bad.length && focus ? `${bad.length === 1 ? "One thing needs" : `${bad.length} things need`} fixing before I can book this.` : "";
+    summary.textContent = bad.length && focus ? `${bad.length === 1 ? "One thing needs" : `${bad.length} things need`} fixing before you send this request.` : "";
     if (bad.length && focus) bad[0][1].focus();
     return bad.length === 0;
   };
@@ -239,30 +228,24 @@ const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
   zipCheck();
   progress();
 
-  form.addEventListener("submit", (e) => {
+  const send = requestSender(form, $("[data-send-error]"));
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if ($<HTMLButtonElement>("[data-submit]").disabled) return;
     tried = true;
     if (!validate(true)) return;
-    const btn = $<HTMLButtonElement>("[data-submit]");
     const { b } = current();
-    // Session storage only: no personal details in the URL. If the browser refuses it, the
-    // confirmation would show an older booking or the sample, so stay here and say so.
-    try { sessionStorage.setItem("fm-booking", JSON.stringify({ ...b, city: zipCheck() })); }
-    catch {
-      summary.textContent = "This browser wouldn't let the page keep your booking, so the confirmation can't show it. Please call to book.";
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Booking...";
-    setTimeout(() => { location.href = "/book/confirmed"; }, 500);
-  });
-  // Back from the confirmation restores this page as it was left, with the button still on
-  // "Booking..."; give it back so the restored form can be sent again.
-  addEventListener("pageshow", (e) => {
-    if (!e.persisted) return;
-    const btn = $<HTMLButtonElement>("[data-submit]");
-    btn.disabled = false;
-    btn.textContent = "Book this time";
+    const sent = await send({
+      type: "booking", job: b.jobId, date: b.windowDate, start: b.windowStart,
+      street: b.street, zip: b.zip, phone: b.phone,
+      note: b.jobId === "other" ? $<HTMLInputElement>("#other-note").value.trim() : "",
+    }, "Request sent. Your time isn’t booked until I confirm it by text.");
+    if (!sent) return;
+    // Transfer the receipt once, never in a URL. With storage blocked, keep the
+    // inline success message instead of risking a second submission.
+    try { sessionStorage.setItem("fm-request-sent", JSON.stringify(b)); }
+    catch { return; }
+    location.replace("/book/confirmed");
   });
 </script>
 
