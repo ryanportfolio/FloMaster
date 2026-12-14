@@ -42,7 +42,10 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
   <section class="hero navy on-navy">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <h1 data-reveal="whole">Plumbing and drains across Hampton Roads, fixed by a master plumber</h1>
+        <h1 data-reveal="whole"><span class="trade">Plumbing</span>{" "}
+          <span class="trade drains"><span>and</span> drains</span>{" "}
+          <span class="promise">across <strong>Hampton Roads,</strong></span>{" "}
+          <span class="promise">fixed by a <strong>master plumber</strong></span></h1>
         <div class="byline">
           <p class="owner"><span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
             <span>Local, licensed and owner-operated</span>
@@ -87,9 +90,9 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
       <div class="price-promise panel panel--lift">
         <h2>How I price</h2>
         <FactBlock k="quoting"><ol class="steps" role="list">
-          <li><strong>You see the price before I start.</strong> A written, flat price for the job. No hourly meter.</li>
-          <li><strong>Every fee is on the website.</strong> On-site estimate: <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Card fee: <Fact k="cardFee" />.</li>
-          <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M4 6 C 40 2, 78 20, 104 64"/><path d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first.</strong> If a repair will do, I'll say so before quoting a replacement.</li>
+          <li><strong>You see the price before I start</strong> A written, flat price for the job, no hourly meter</li>
+          <li><strong>Every fee is on the website</strong> On-site estimate: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
+          <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M4 6 C 40 2, 78 20, 104 64"/><path d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first</strong> If a repair will do, I'll say so before quoting a replacement</li>
         </ol></FactBlock>
         <a class="btn btn--navy" href="/pricing">See prices and fees</a>
       </div>
@@ -214,7 +217,16 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
   .hero-photo { position: relative; }
   /* Phone: the small bottom padding lets the top of the X-ray photo and its lens peek at the fold. */
   .hero-grid { position: relative; padding-block: 1.25rem; }
-  .hero h1 { font: 750 clamp(2rem, 9.5cqi, 3.75rem)/1.08 var(--font-body); letter-spacing: -0.04em; text-wrap: balance; margin-bottom: 1.25rem; }
+  .hero h1 { max-width: 40rem; margin-bottom: 1.5rem; font: 450 clamp(1.25rem, 6.35cqi, 2.54rem)/1.14 var(--font-body); letter-spacing: -0.025em; }
+  .trade, .promise { display: block; }
+  .trade { font: 850 min(18.5cqi, 7.4rem)/0.91 var(--font-slab); letter-spacing: -0.032em; margin-left: -0.035em; }
+  .drains { color: var(--sky-300); padding-left: 14%; margin-bottom: 0.15em; }
+  .drains span { font: italic 0.43em/1 Georgia, serif; letter-spacing: -0.04em; vertical-align: 0.17em; }
+  .promise strong { font-weight: 750; }
+  @media (max-height: 700px) {
+    .hero h1 { margin-bottom: 0.625rem; }
+    .trade { font-size: min(15cqi, 6rem); }
+  }
   .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1.75rem; }
   .owner { display: flex; align-items: center; gap: 0.7rem; margin: 0; font-size: 1rem; line-height: 1.35; color: var(--sky-300); }
   .owner span { text-wrap: balance; }
