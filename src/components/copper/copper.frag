@@ -38,17 +38,17 @@ void main(){
  // A cut spool carries its own short pipe tails. Lift it clear before lifting it out of view.
  // Open an axial gap before either part crosses the pipe axis. At .52
  // even the projected rims clear: (.52-.315)*C > (.159+.135)*S.
- float spread=smoothstep(.135,.225,p)*(1.-smoothstep(.49,.575,p));
+ float spread=smoothstep(.2,.265,p)*(1.-smoothstep(.49,.575,p));
  float stopX=mix(.283,.52,spread);
- float lift=smoothstep(.205,.345,p),exitOld=smoothstep(.325,.465,p);
+ float lift=smoothstep(.265,.37,p),exitOld=smoothstep(.355,.465,p);
  vec2 carry=vec2(-.095*exitOld,.37*lift+mix(.55,.85,mobile)*exitOld);
  vec2 old=q-carry;
- float newLift=-(1.-smoothstep(.315,.49,p))*.73;
+ float newLift=-(1.-smoothstep(.315,.49,p))*mix(.78,1.05,mobile);
  tube(q,0.,-8.,-stopX,.135,.122,0.);tube(q,0.,stopX,8.,.135,.122,0.);
  if(p<.465){tube(old,0.,-.281,.281,.135,.122,3.);tube(old,0.,-.23,.23,.159,.136,1.);}
  // Sockets telescope .032 over each retained tube. No new butt-cut tails.
  const float socket=.315;
- tube(q,newLift,-socket,socket,.159,.135,2.);
+ if(p>.315)tube(q,newLift,-socket,socket,.159,.135,2.);
  float aFront=mix(-1.70,1.83,smoothstep(.6,.8,p));
  if(depth>-99.){
    float a=atan(loc.y,loc.z), x=loc.x;vec2 mm=vec2(x,a*radius);
@@ -96,7 +96,7 @@ void main(){
      float dx=x-socket,arc=(a-aFront)*.138;
      float groove=end==1.?gauss((length(loc.yz)-.1365)*470.):gauss((dx-.003)*172.);
      col*=1.-.59*groove;
-     float heat=smoothstep(.59,.63,p)*(1.-smoothstep(.76,.815,p));
+     float heat=smoothstep(.59,.63,p)*(1.-smoothstep(.75,.8,p));
      float flux=heat*gauss(dx*32.)*gauss((arc-.004)*31.);
      col*=1.-.43*flux;
      float trace=arc-.012-dx*.51;
