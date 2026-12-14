@@ -66,7 +66,7 @@ const scenes = await Promise.all(list.map(async (s, i) => {
 const first = list[0];
 for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height !== first.ray.height || s.ray.width !== first.ray.width || s.ray.height !== first.ray.height) throw new Error(`XrayHero: scene images must be ${first.ray.width}x${first.ray.height}`);
 ---
-<div class:list={["xr", cls]} data-xray data-scenes={JSON.stringify(scenes.map((s) => s.data))} data-iw={first.ray.width} data-ih={first.ray.height} data-ray-sizes={sizes}>
+<div class:list={["xr", cls, { "is-high-fault": first.at[1] < 0.5 }]} data-xray data-scenes={JSON.stringify(scenes.map((s) => s.data))} data-iw={first.ray.width} data-ih={first.ray.height} data-ray-sizes={sizes}>
   <div class="xr-stage" data-xray-stage role="img" aria-label={scenes[0].label}>
     <Image src={first.photo} alt="" class="xr-photo" widths={widths} sizes={sizes} format="webp" quality={first.q ?? 70} loading="eager" fetchpriority="high" decoding="sync" draggable="false" />
     <span class="xr-shade"></span>
@@ -106,6 +106,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
   const GLIDE = 1800; // ms, a find
   const HOLD = 4500; // ms on each found fault before the next scene
   const AWAY = 900; // ms, the lens moving off the fault before the scene changes
+  const CLEARANCE = 9 + 16; // Crosshair tick plus space to the nearest text.
   const FADE = 600; // ms, the cross-fade to the next scene (matches .xr-photo's transition)
   const deskQuery = matchMedia("(min-width: 900px)");
   let stored = false; // written once per page: a drag's first move does no storage work after that
@@ -206,12 +207,13 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
         const inset = Math.min(panel.offsetTop, H - panel.offsetTop - panel.offsetHeight);
         const nearest = Math.min(...scenes.map(({ at: [, y] }) => Math.max(y, 1 - y)));
         // Notes sit opposite the fault (top for low faults, bottom for high ones).
-        const room = Math.floor(H * nearest - panel.offsetHeight - inset - 16);
+        const room = Math.floor(H * nearest - panel.offsetHeight - inset - CLEARANCE);
         R = Math.min(R, Math.max(72, room));
         ox = clamp(Math.min(ox, W - R - 16 - LU * dw), W - dw, 0);
         oy = clamp(Math.min(oy, H - R - 16 - LV * dh), H - dh, 0);
       }
-      shots[shown].style.objectPosition = `${ox}px ${oy}px`;
+      // Keep the responsive CSS crop until the lens is ready to track resizes.
+      if (ready) shots[shown].style.objectPosition = `${ox}px ${oy}px`;
       root.style.setProperty("--r", `${R}px`);
       ray.style.width = `${dw}px`;
       ray.style.height = `${dh}px`;
@@ -304,7 +306,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       const top = desk ? Math.max(0, (header ? header.getBoundingClientRect().bottom : 0) - s.top) : 0;
       const y0 = Math.max(m, top + m);
       const y1 = desk ? Math.min(H - m, innerHeight - s.top - 16 - R) : H - m;
-      const clear = R + 9 + 16;
+      const clear = R + CLEARANCE;
       const [lx, ly] = toPx([LU, LV]);
       const gap = (x: number, y: number, o: Box) => Math.hypot(x - clamp(x, o.l, o.r), y - clamp(y, o.t, o.b));
       return (x: number, y: number) => x >= m && x <= W - m && y >= y0 && y <= y1

@@ -41,7 +41,11 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   <section class="hero navy on-navy">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="trade">Plumbing &amp; drains <span><i class="visually-hidden">in </i>Hampton Roads</span></p>
+        <p class="trade">
+          <span class="visually-hidden">Plumbing and drains in Hampton Roads</span>
+          <span aria-hidden="true">Plumbing &amp; drains</span>
+          <span class="location" aria-hidden="true">Hampton Roads</span>
+        </p>
         <h1>You see a leak. <span class="answer">I find the cause.</span></h1>
         <div class="byline">
           <p class="owner"><span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
@@ -215,8 +219,8 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   /* Phone: the small bottom padding lets the top of the X-ray photo and its lens peek at the fold. */
   .hero-grid { position: relative; padding-block: 1.25rem; }
   .trade { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1em 0.65em; margin: 0 0 1.2rem; font-size: clamp(0.875rem, 3.9cqi, 1rem); font-weight: 600; color: var(--sky-300); }
-  .trade span { display: flex; align-items: center; gap: inherit; }
-  .trade span::before { content: ""; flex: none; width: clamp(1rem, 6cqi, 3rem); height: 1px; background: var(--sky); }
+  .trade .location { display: flex; align-items: center; gap: inherit; }
+  .trade .location::before { content: ""; flex: none; width: clamp(1rem, 6cqi, 3rem); height: 1px; background: var(--sky); }
   .hero h1 { font: 750 clamp(2rem, 12.4cqi, 5rem)/1.04 var(--font-body); letter-spacing: -0.055em; margin-bottom: 1.6rem; }
   .answer { display: block; color: var(--sky-300); }
   .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1.75rem; }
