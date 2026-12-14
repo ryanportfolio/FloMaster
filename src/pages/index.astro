@@ -57,7 +57,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
             <span><span class="fork-k">Planned repair or install?</span> Book a time</span>
           </a>
         </div>
-        <p class="commercial-link"><a href="/commercial">Business or rental property? Commercial service <Icon name="arrow" class="i-arrow" /></a></p>
+        <p class="commercial-link"><a href="/commercial"><span>Business or rental property?</span> <span>Commercial service <Icon name="arrow" class="i-arrow" /></span></a></p>
       </div>
     </div>
     <!-- The X-ray: after the copy in the page order, so the fork comes first for keyboard and screen readers. -->
@@ -216,11 +216,19 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   .owner { display: flex; align-items: center; gap: 0.85rem; margin: 0 0 0.75rem; font-size: var(--step-0); line-height: 1.4; }
   .owner-mark { width: 3.5rem; height: 3.5rem; flex: none; display: grid; place-items: center; padding: 0.3rem; border-radius: 50%; background: var(--navy-950); }
   .hero :global(.hero-rating) { color: var(--sky-100); margin-bottom: 1.25rem; }
-  .fork { display: grid; gap: 0.7rem; max-width: 34rem; }
-  .fork-btn { justify-content: flex-start; text-align: left; min-height: 3.75rem; font-size: 1.25rem; padding: 0.55rem 1.1rem; }
+  .hero-copy { container-type: inline-size; }
+  .fork { display: grid; gap: 0.75rem; max-width: 23rem; }
+  .fork-btn { text-align: left; min-height: 4.25rem; font-size: 1.25rem; padding: 0.625rem; }
   .fork-k { display: block; font-weight: 600; font-size: 1rem; opacity: 0.92; }
-  .commercial-link { margin: 1rem 0 0; }
-  .commercial-link a { color: var(--sky-300); font-weight: 600; padding: 0.4rem 0; display: inline-block; }
+  /* Line up the two icons when stacked; center each group independently in the pair. */
+  .fork-btn > span { width: 11.25rem; }
+  @container (min-width: 30rem) {
+    .fork { grid-template-columns: 1fr 1.15fr; max-width: 34rem; }
+    .fork-btn { min-height: 4.75rem; }
+    .fork-btn > span { width: auto; }
+  }
+  .commercial-link { margin: 0.75rem 0 0; }
+  .commercial-link a { display: inline-flex; flex-wrap: wrap; column-gap: 0.3em; color: var(--sky-300); font-weight: 600; padding: 0.4rem 0; }
   :global(.i-arrow) { width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
 
   /*
@@ -253,7 +261,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   }
   /* 900 to 1199 px: a narrower copy column leaves room on the photo for the lens beside it. */
   @media (min-width: 900px) and (max-width: 1199px) {
-    .hero-copy, .fork { max-width: 30rem; }
+    .hero-copy { max-width: 30rem; }
   }
   @media (min-width: 900px) and (max-width: 1099px) {
     .hero h1 { font-size: 2.75rem; }
@@ -263,16 +271,14 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   }
   @media (min-width: 1200px) {
     /*
-      At scrollY 0 the card's top sits about 45.125rem (722px at a 16px font) below the sticky
-      header (license band, copy, paddings; constant from 1200px up, and it grows with the browser's
-      font size, so the offsets are in rem). On screens too short to show the whole card (bottom
-      about 58.7rem below the header) but tall enough to show part of it, it drops just past the
-      fold, so the fold never cuts through its text. --card-drop is that extra hang: the hero keeps
-      its height and the proof bar reserves the extra room through --card-hang.
+      Keep the tilted card just below the fold until it can fit in full. With the paired
+      actions its top is at least 40.8rem below the header; the hero's 46rem minimum on
+      taller screens puts the bottom just under 55.875rem. Allow for the rotated corners.
+      Extra hang doesn't stretch the hero: the proof bar reserves the space instead.
     */
     .hero, :global(.home-proof) {
       --card-w: 22rem;
-      --card-drop: min(max(0px, 100vh - var(--sticky-h) - 44.875rem), max(0px, (var(--sticky-h) + 58.6875rem - 100vh) * 1000));
+      --card-drop: min(max(0px, 100vh - var(--sticky-h) - 40.5625rem), max(0px, (var(--sticky-h) + 55.875rem - 100vh) * 1000));
       --card-hang: calc(6.75rem + var(--card-drop));
     }
   }
