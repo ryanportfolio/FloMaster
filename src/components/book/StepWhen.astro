@@ -7,12 +7,12 @@
 import Fact from "../Fact.astro";
 import StepMark from "./StepMark.astro";
 import { nextDays, monthSpan } from "./schedule";
-const days = nextDays(6);
+const days = nextDays();
 const first = days[0];
 ---
 <fieldset class="step hw" id="f-when" data-step="when" aria-describedby="err-when" data-when>
-  <legend><StepMark n={2} /> <span class="lg-t">Availability<span class="visually-hidden" data-state></span> <span class="tagwrap"><Fact k="windows" text="" /></span></span></legend>
-  <p class="hint">I'll text when I'm on my way.</p>
+  <legend><StepMark n={2} /> <span class="lg-t">Preferred time<span class="visually-hidden" data-state></span> <span class="tagwrap"><Fact k="windows" text="" /></span></span></legend>
+  <p class="hint">Choose a time to request. I'll check my schedule and text you.</p>
 
   <div class="hw-grid">
     <div class="hw-pick">
@@ -71,7 +71,7 @@ const first = days[0];
 
   // The page is built ahead of time, so opened on a later day its dates would have passed.
   // Then the strip and the windows are rebuilt from today, with the built ones as templates.
-  const fresh = nextDays(6);
+  const fresh = nextDays();
   const strip = root.querySelector<HTMLElement>(".strip")!;
   const builtDays = [...strip.querySelectorAll<HTMLInputElement>("input[name=when-day]")];
   if (builtDays[0].value !== fresh[0].iso) {

@@ -27,7 +27,7 @@ const tel = `tel:${facts.phoneHref.value}`;
           <li><svg viewBox="-12 -12 24 24"><circle class="k-dot" r="4" /></svg>ZIP not listed</li>
         </ul>
       </div>
-      <template data-ans-yes><strong>Yes, I cover {"{city}"}.</strong> <a href="/book">Book a time</a> or call <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
+      <template data-ans-yes><strong>Yes, I cover {"{city}"}.</strong> <a href="/book">Request a visit</a> or call <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-maybe><strong>Call me to check.</strong> Parts of {"{city}"} are a longer drive, so it depends on the job: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-no><strong>That ZIP isn't on my list.</strong> In Hampton Roads or Williamsburg? Call to check: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-bad>Enter a 5-digit ZIP code, for example 23510.</template>

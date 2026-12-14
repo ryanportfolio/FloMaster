@@ -1,5 +1,5 @@
 ---
-// Callback request: one required field. Prototype only: nothing is sent.
+// Callback request: one required field.
 // Working hours are judged in Virginia time, not the visitor's clock.
 import Fact from "./Fact.astro";
 import { workingHours } from "../data/facts";
@@ -11,13 +11,13 @@ const { id, urgent = false } = Astro.props;
   {urgent && <p>Leave a message anytime. I can't guarantee an immediate response.</p>}
   <div class="field">
     <label for={`${id}-phone`}>Mobile number</label>
-    <input id={`${id}-phone`} name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-hint ${id}-phone-err`} required data-carry-phone />
+    <input id={`${id}-phone`} name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-hint ${id}-phone-err`} required data-carry-phone />
     <span class="hint" id={`${id}-phone-hint`}>I'll call this number. I may text first if I'm under a sink.</span>
     <span class="error" id={`${id}-phone-err`} aria-live="polite"></span>
   </div>
   <div class="field">
     <label for={`${id}-what`}>What's going on? <span class="muted">(optional)</span></label>
-    <textarea id={`${id}-what`} name="what" rows="3"></textarea>
+    <textarea id={`${id}-what`} name="what" maxlength="2000" rows="3"></textarea>
   </div>
   <button class="btn btn--navy btn--block" type="submit" data-label="Call me back" disabled data-needs-js>Call me back</button>
   <p class="cbf-when small" data-when></p>
@@ -27,6 +27,8 @@ const { id, urgent = false } = Astro.props;
 </form>
 
 <script>
+  import { requestSender } from "../scripts/submitRequest";
+  import { phoneDigits } from "../data/requestRules.js";
   type Spec = typeof import("../data/facts").workingHours;
   // Day and hour in Virginia, whatever the visitor's clock says.
   const isOpen = (spec: Spec) => {
@@ -40,11 +42,9 @@ const { id, urgent = false } = Astro.props;
   document.addEventListener("input", (e) => {
     const src = e.target as HTMLInputElement;
     if (!src.matches?.("[data-carry-phone]")) return;
-    document.querySelectorAll<HTMLInputElement>("[data-carry-phone]").forEach((el) => { if (el !== src) el.value = src.value; });
+    document.querySelectorAll<HTMLInputElement>("[data-carry-phone]").forEach((el) => { if (el !== src && !el.disabled) el.value = src.value; });
     try { sessionStorage.setItem("fm-phone", src.value); } catch {}
   });
-  const validPhone = (v: string) => v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10;
-
   document.querySelectorAll<HTMLFormElement>("[data-callback]").forEach((form) => {
     const when = form.querySelector<HTMLElement>("[data-when]")!;
     const spec: Spec = JSON.parse(form.dataset.hours!);
@@ -60,23 +60,20 @@ const { id, urgent = false } = Astro.props;
     try { const saved = sessionStorage.getItem("fm-phone"); if (saved && !phone.value) phone.value = saved; } catch {}
     let tried = false;
     const check = () => {
-      const ok = validPhone(phone.value);
+      const ok = !!phoneDigits(phone.value);
       if (ok) phone.removeAttribute("aria-invalid"); else phone.setAttribute("aria-invalid", "true");
       err.textContent = ok ? "" : "Enter a 10-digit mobile number so I can call you back.";
       return ok;
     };
     phone.addEventListener("input", () => { if (tried) check(); try { sessionStorage.setItem("fm-phone", phone.value); } catch {} });
-    form.addEventListener("submit", (e) => {
+    const send = requestSender(form, done);
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (btn.disabled) return;
       showTiming();
       tried = true;
       if (!check()) { phone.focus(); return; }
-      btn.disabled = true;
-      btn.textContent = "Sending...";
-      setTimeout(() => {
-        btn.textContent = "Sent";
-        done.textContent = "Prototype: nothing was sent.";
-      }, 600);
+      await send({ type: "callback", phone: phone.value, what: form.querySelector("textarea")!.value }, "Callback request sent.");
     });
   });
 </script>
@@ -86,6 +83,6 @@ const { id, urgent = false } = Astro.props;
   .cbf-h { font-size: var(--step-1); }
   .cbf-when { margin: 0.75rem 0 0; color: var(--ink-soft); }
   .cbf-when:empty { display: none; }
-  .cbf-done { margin: 0.5rem 0 0; font-weight: 700; color: var(--ok); }
+  .cbf-done:not(.error) { margin: 0.5rem 0 0; font-weight: 700; color: var(--ok); }
   .cbf-done:empty { display: none; }
 </style>

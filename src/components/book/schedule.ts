@@ -1,14 +1,14 @@
-// Arrival windows for booking question 2, worked out only from facts.ts:
+// Arrival windows for booking question 2, worked out from shared request rules and facts.ts:
 // - working hours: workingHours (machine version of P10, facts.hours)
 // - window length: two hours, the example in the P29 question (facts.windows, still open)
 // - move-by time: the hour count in P15 (facts.cancellation)
-// No availability is invented: every window inside the hours shows as open.
+// No availability is invented: every window inside the hours can be requested.
 import { facts, workingHours } from "../../data/facts";
 
 export type Win = { label: string; start: number; end: number; from: string; to: string; fromMer: string; toMer: string; moveBy: string };
 export type Day = { iso: string; label: string; dow: string; dowLong: string; date: number; month: string; open: number; close: number; hoursLabel: string; windows: Win[] };
 
-const LENGTH = 2;
+import { windowHours as LENGTH, requestDates } from "../../data/requestRules.js";
 const TZ = { timeZone: "America/New_York" } as const;
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ampm = (h: number) => (h < 12 ? "a.m." : "p.m.");
@@ -31,14 +31,11 @@ function moveBy(date: Date, start: number): string {
   return `${moveHours} hours before it starts`;
 }
 
-// The next `count` days that have working hours, starting tomorrow, Virginia time.
-export function nextDays(count = 6): Day[] {
+// The same Virginia working dates accepted by the request endpoint.
+export function nextDays(): Day[] {
   const days: Day[] = [];
-  // Advance calendar dates at noon UTC so a clock change cannot skip or repeat a Virginia day.
-  const today = new Intl.DateTimeFormat("en-CA", TZ).format(new Date());
-  const d = new Date(`${today}T12:00:00Z`);
-  while (days.length < count) {
-    d.setUTCDate(d.getUTCDate() + 1);
+  for (const iso of requestDates()) {
+    const d = new Date(`${iso}T12:00:00Z`);
     const dow = dowOf(d);
     const hours = hoursFor(dow);
     if (!hours) continue;
@@ -49,7 +46,7 @@ export function nextDays(count = 6): Day[] {
       windows.push({ label: rangeLabel(s, e), start: s, end: e, from: h12(s), to: h12(e), fromMer: ampm(s), toMer: ampm(e), moveBy: moveBy(new Date(d), s) });
     }
     days.push({
-      iso: new Intl.DateTimeFormat("en-CA", TZ).format(d),
+      iso,
       label: d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", ...TZ }),
       dow: DAYS[dow].slice(0, 3),
       dowLong: DAYS[dow],
