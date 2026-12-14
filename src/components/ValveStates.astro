@@ -14,7 +14,6 @@ const Title = level === 3 ? "h3" : "h2";
   <Title class="vs-title">{step && <span class="vs-step">{step}</span>}<span>Turn off the main water shut-off</span></Title>
   <p class="vs-where">It's usually where the water line comes into the house: garage, utility room, under the kitchen sink or crawlspace.</p>
   <FactBlock k="valveTypes">
-    <p class="vs-hint">Press a valve to see which way it turns.</p>
     <div class="vs-grid">
       <button type="button" class="vs-valve vs-valve--wheel" aria-pressed="false" data-valve>
         <svg class="vs-art" viewBox="0 0 240 150" width="240" height="150" aria-hidden="true" focusable="false">
@@ -106,7 +105,6 @@ const Title = level === 3 ? "h3" : "h2";
   .vs--light .vs-title { color: var(--navy-900); }
   .vs-step { flex: none; display: grid; place-content: center; width: 2.5rem; height: 2.5rem; margin-top: -0.1rem; border-radius: 50%; background: var(--sky); color: var(--navy-950); font-size: 1.25rem; line-height: 1; }
   .vs-where { margin: 0 0 1.25rem; font-size: var(--step--1); line-height: 1.5; color: var(--vs-soft); }
-  .vs-hint { margin: 0 0 0.6rem; font-size: var(--step--1); font-weight: 600; color: var(--vs-soft); }
 
   .vs-grid { display: grid; gap: 0.75rem; margin-bottom: 0.25rem; }
   /* Tiles: stacked in a very narrow column, drawing beside the text on a phone, two across when there is room. */
