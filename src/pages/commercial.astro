@@ -42,26 +42,26 @@ import { facts } from "../data/facts";
         <p class="small muted"><Fact k="commercialOffer" text="I'll call within one working day to set a time." /></p>
         <div class="field">
           <label for="biz">Business name</label>
-          <input id="biz" name="biz" type="text" autocomplete="organization" aria-describedby="err-biz" />
+          <input id="biz" name="biz" maxlength="150" type="text" autocomplete="organization" aria-describedby="err-biz" />
           <span class="error" id="err-biz"></span>
         </div>
         <div class="field">
           <label for="cphone">Contact number</label>
-          <input id="cphone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="err-cphone" />
+          <input id="cphone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="err-cphone" />
           <span class="error" id="err-cphone"></span>
         </div>
         <div class="field">
           <label for="caddr">Site address</label>
-          <input id="caddr" name="addr" type="text" autocomplete="street-address" aria-describedby="err-caddr" />
+          <input id="caddr" name="addr" maxlength="250" type="text" autocomplete="street-address" aria-describedby="err-caddr" />
           <span class="error" id="err-caddr"></span>
         </div>
         <div class="field">
           <label for="need">What's needed?</label>
-          <textarea id="need" name="need" rows="4" aria-describedby="err-need"></textarea>
+          <textarea id="need" name="need" maxlength="2000" rows="4" aria-describedby="err-need"></textarea>
           <span class="error" id="err-need"></span>
         </div>
         <button class="btn btn--navy btn--block" type="submit" data-vsubmit disabled data-needs-js>Request a visit</button>
-        <p class="small ok" role="status" data-vdone></p>
+        <p class="small" role="status" data-vdone></p>
         <p class="small urgent-call">Urgent? Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a></p>
       </form>
     </div>
@@ -69,10 +69,12 @@ import { facts } from "../data/facts";
 </Base>
 
 <script>
+  import { requestSender } from "../scripts/submitRequest";
+  import { phoneDigits } from "../data/requestRules.js";
   const form = document.querySelector<HTMLFormElement>("[data-visit]")!;
   const rules: [string, string, (v: string) => boolean, string][] = [
     ["biz", "err-biz", (v) => v.length > 1, "Enter the business name."],
-    ["cphone", "err-cphone", (v) => v.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "").length === 10, "Enter a 10-digit number I can call."],
+    ["cphone", "err-cphone", (v) => !!phoneDigits(v), "Enter a 10-digit number I can call."],
     ["caddr", "err-caddr", (v) => v.length > 4, "Enter the site address."],
     ["need", "err-need", (v) => v.length > 2, "Tell me briefly what's needed."],
   ];
@@ -89,17 +91,21 @@ import { facts } from "../data/facts";
     return !first;
   };
   form.addEventListener("input", () => { if (tried) validate(false); });
-  form.addEventListener("submit", (e) => {
+  const button = form.querySelector<HTMLButtonElement>("[data-vsubmit]")!;
+  const value = (id: string) => form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!.value;
+  const send = requestSender(form, form.querySelector<HTMLElement>("[data-vdone]")!);
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (button.disabled) return;
     tried = true;
     if (!validate(true)) return;
-    const b = form.querySelector<HTMLButtonElement>("[data-vsubmit]")!;
-    b.disabled = true; b.textContent = "Sending...";
-    setTimeout(() => { b.textContent = "Requested"; form.querySelector("[data-vdone]")!.textContent = "Thanks. I'll call within one working day. (Prototype: nothing was sent.)"; }, 500);
+    await send({ type: "commercial", biz: value("biz"), phone: value("cphone"), addr: value("caddr"), need: value("need") }, "Request sent. We'll agree on a time by phone.");
   });
 </script>
 
 <style>
+  [data-vdone]:empty { display: none; }
+  [data-vdone]:not(.error) { color: var(--ok); font-weight: 700; }
   .co { display: grid; gap: var(--space-4); }
   @media (min-width: 1000px) { .co { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; } }
   .co :global(.co-photo) { border-radius: var(--radius-lg); aspect-ratio: 3 / 2; margin-bottom: var(--space-3); }

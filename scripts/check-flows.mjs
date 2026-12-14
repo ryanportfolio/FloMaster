@@ -1,17 +1,77 @@
 // Drives the booking, callback, tag-switch and repair flows in headed Chrome and
 // reports pass/fail for each check. Run after `astro build`.
+import { isDeepStrictEqual } from "node:util";
 import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
 
-const server = await startPreview(4321);
-const base = server.base;
-const browser = await launchPlacedChrome({ place: "offscreen", purpose: "flow checks" });
+const timeout = 8000;
+const deadlineMs = 90_000;
+let server, browser, timer, expired;
+let step = "start preview";
 const results = [];
-const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`); };
+const check = (name, ok, detail = "") => { step = name; results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`); };
+const withTimeouts = (page) => { page.setDefaultTimeout(timeout); page.setDefaultNavigationTimeout(timeout); return page; };
+const openTiming = "I'll call you back within 1 hour during working hours.";
+const closedTiming = "It's outside my working hours. I'll call you back within 24 hours.";
 
-try {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
-  const page = await ctx.newPage();
+async function run() {
+  const preview = await startPreview(4321);
+  if (expired) { preview.stop(); return; }
+  server = preview;
+  const { base } = server;
+  step = "launch Chrome";
+  const chrome = await launchPlacedChrome({ place: "offscreen", purpose: "flow checks", timeout });
+  if (expired) { await chrome.close(); return; }
+  browser = chrome;
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const page = withTimeouts(await ctx.newPage());
+
+  // Hold each mocked response until the test has exercised an in-flight duplicate.
+  // Block unexpected writes too, including reversion to a native form POST.
+  const endpoint = `${base}/api/requests`;
+  const isRequestPost = (req) => req.method() === "POST" && req.url() === endpoint;
+  const attempts = [];
+  const unexpectedWrites = [];
+  let gate;
+  await ctx.route("**/*", async (route) => {
+    const req = route.request();
+    if (!isRequestPost(req)) {
+      if (["GET", "HEAD"].includes(req.method()) && new URL(req.url()).pathname !== "/api/requests") return route.continue();
+      unexpectedWrites.push(req.method());
+      return route.abort();
+    }
+    attempts.push(req);
+    // Only the intended request receives a response; an extra POST still counts.
+    const response = gate;
+    if (!response || response.used) return route.abort();
+    response.used = true;
+    await response.hold;
+    await route.fulfill({ status: response.status, json: { ok: response.status === 200 } });
+  });
+  const submit = async (name, form, button, status) => {
+    let release;
+    const hold = new Promise((resolve) => { release = resolve; });
+    gate = { hold, status, used: false };
+    step = `${name}: waiting for POST /api/requests (${status})`;
+    try {
+      await Promise.all([page.waitForRequest(isRequestPost, { timeout }), page.click(button)]);
+      check(`${name} disables submit while waiting (${status})`, await page.isDisabled(button));
+      // A disabled button already blocks clicks. Exercise the handler guard as well.
+      await page.locator(form).dispatchEvent("submit", { bubbles: true, cancelable: true });
+    } finally {
+      release();
+    }
+  };
+  const checkPosts = (name, beganAt, expected) => {
+    const posts = attempts.slice(beganAt);
+    check(`${name} sends exactly two POSTs (initial and retry, no duplicates)`, posts.length === 2, `${posts.length} POSTs`);
+    check(`${name} sends only expected JSON fields on both attempts`, posts.length === 2 && posts.every((req) => {
+      try { return /^application\/json\b/i.test(req.headers()["content-type"] ?? "") && isDeepStrictEqual(req.postDataJSON(), expected); }
+      catch { return false; }
+    }));
+    const key = posts[0]?.headers()["idempotency-key"];
+    check(`${name} retry reuses the original idempotency key`, Boolean(key) && key === posts[1]?.headers()["idempotency-key"]);
+  };
 
   // 1. Booking: empty submit shows errors and focuses the first problem.
   await page.goto(`${base}/book`);
@@ -32,7 +92,7 @@ try {
   await page.fill("#zip", "23517");
   check("ZIP check confirms the city", (await page.textContent("[data-zip-status]"))?.includes("Norfolk") ?? false);
   await page.fill("#zip", "90210");
-  check("out-of-area ZIP is flagged", (await page.textContent("[data-zip-status]"))?.includes("outside my area") ?? false);
+  check("ZIP not listed is flagged", (await page.textContent("[data-zip-status]"))?.includes("ZIP isn't on my list") ?? false);
   await page.fill("#zip", "23517");
   await page.fill("#phone", "757 555 0142");
 
@@ -42,24 +102,69 @@ try {
   check("callback edits flow back to the booking form", (await page.inputValue("#phone")) === "757 555 0199");
   await page.fill("#phone", "757 555 0142");
   const when = (await page.textContent("#callback [data-when]")) ?? "";
-  check("callback timing message is the callback fact in hours and empty outside them", when.trim() === "" || /call you back within/.test(when), when.trim());
+  check("booking callback shows one of the two timing promises", [openTiming, closedTiming].includes(when.trim()), when.trim());
   await page.reload();
   check("phone number restored after reload", (await page.inputValue("#phone")) === "757 555 0142");
   check("callback form prefilled with the same number", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
 
-  // 4. Submit goes to confirmation with details, none in the URL.
-  await page.check("input[name=job][value=water-heaters]", { force: true });
+  // 4. Booking stays put on a failed send; retry sends the same answers and
+  //    opens a clean confirmation URL with the correct details.
+  const street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";
+  await page.check("input[name=job][value=other]", { force: true });
+  await page.fill("#other-note", note);
   await page.check("input[name=window] >> nth=1", { force: true });
-  await page.fill("#street", "1200 Colonial Ave");
-  await page.fill("#zip", "23517");
-  await Promise.all([page.waitForURL("**/book/confirmed**"), page.click("[data-submit]")]);
-  const url = page.url();
-  check("confirmation URL carries no personal data", !/757|Colonial|23517/.test(decodeURIComponent(url)), url);
+  const { date, start } = await page.locator("input[name=window]:checked").evaluate((input) => input.dataset);
+  await page.fill("#street", street);
+  await page.fill("#zip", zip);
+  const bookStart = attempts.length;
+  check("invalid booking did not send a request", bookStart === 0);
+  await submit("booking", "[data-book]", "[data-submit]", 502);
+  step = "booking: waiting for failure feedback and retry";
+  await page.locator("[data-send-error]").filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
+  check("failed booking stays on a URL with no personal data", page.url() === `${base}/book`);
+  check("failed booking keeps its answers", (await page.inputValue("#street")) === street && (await page.inputValue("#zip")) === zip && (await page.inputValue("#phone")) === phone && (await page.inputValue("#other-note")) === note && (await page.locator("input[name=window]:checked").getAttribute("data-date")) === date);
+  check("failed booking enables retry", await page.isEnabled("[data-submit]"));
+  await submit("booking retry", "[data-book]", "[data-submit]", 200);
+  step = "booking retry: waiting for confirmation";
+  await page.waitForURL("**/book/confirmed**", { timeout });
+  check("confirmation URL carries no personal data", page.url() === `${base}/book/confirmed`);
+  checkPosts("booking", bookStart, { type: "booking", job: "other", note, date, start: Number(start), street, zip, phone });
+  await page.locator("[data-address]").waitFor({ state: "visible", timeout });
   const addr = await page.textContent("[data-address]");
   check("confirmation shows the entered address", addr?.includes("1200 Colonial Ave") && addr.includes("Norfolk") || false, addr?.trim());
-  check("sample-booking note hidden for a real booking", await page.isHidden("[data-sample]"));
-  const ics = await page.evaluate(async () => (await fetch(document.querySelector("[data-ics]").href)).text());
-  check("calendar file has a start and end time", /DTSTART:\d{8}T\d{6}Z/.test(ics) && /DTEND:\d{8}T\d{6}Z/.test(ics), (ics.match(/DTSTART:\S+/) ?? [""])[0]);
+  check("confirmation reports Request sent", (await page.textContent("[data-status]"))?.trim() === "Request sent");
+  check("real receipt never shows a sample-booking note", await page.locator("[data-sample], .demo-note").count() === 0);
+  const ics = await page.locator("[data-ics]").evaluate(async (link, ms) => {
+    if (!link.href.startsWith("blob:")) return "";
+    return (await fetch(link.href, { signal: AbortSignal.timeout(ms) })).text();
+  }, timeout, { timeout });
+  check("calendar file is tentative and has a start and end time", /(?:^|\n)STATUS:TENTATIVE\r?\n/.test(ics) && /DTSTART:\d{8}T\d{6}Z/.test(ics) && /DTEND:\d{8}T\d{6}Z/.test(ics));
+  step = "booking receipt reload: waiting for the empty state";
+  await page.reload();
+  await page.locator("[data-empty]").waitFor({ state: "visible", timeout });
+  check("receipt is one-time and reload shows no personal details", await page.isHidden("[data-receipt]") && !(await page.textContent("[data-address]"))?.trim());
+  check("receipt reload does not resend the booking", attempts.length === bookStart + 2);
+
+  // Callback lives on this page, shows a failure via its live region, and
+  // retries without losing the number or message (or putting them in the URL).
+  const cbForm = "[data-callback]", cbButton = `${cbForm} button[type=submit]`, cbDone = `${cbForm} [data-done]`;
+  const cbPhone = "757 555 0199", what = "Please call about the utility sink";
+  await page.goto(`${base}/emergency`);
+  await page.fill("#cb-emergency-phone", cbPhone);
+  await page.fill("#cb-emergency-what", what);
+  const cbStart = attempts.length;
+  await submit("callback", cbForm, cbButton, 502);
+  step = "callback: waiting for failure feedback and retry";
+  await page.locator(cbDone).filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
+  check("failed callback stays on a URL with no personal data", page.url() === `${base}/emergency`);
+  check("failed callback keeps its answers", (await page.inputValue("#cb-emergency-phone")) === cbPhone && (await page.inputValue("#cb-emergency-what")) === what);
+  check("failed callback enables retry", await page.isEnabled(cbButton));
+  await submit("callback retry", cbForm, cbButton, 200);
+  step = "callback retry: waiting for sent status";
+  await page.locator(cbDone).filter({ hasText: /^Callback request sent\.$/ }).waitFor({ state: "visible", timeout });
+  check("callback confirms a successful retry without navigating or leaking personal data", page.url() === `${base}/emergency`);
+  checkPosts("callback", cbStart, { type: "callback", phone: cbPhone, what });
+  check("no request escaped the expected POST URL", unexpectedWrites.length === 0);
 
   // 5. Tags: off by default, ?tags=on turns them on before paint.
   await page.goto(`${base}/pricing`);
@@ -74,7 +179,8 @@ try {
     check(`sample prices outlined on ${p}`, outlined >= 5, `${outlined} prices`);
   }
   await page.goto(`${base}/book?tags=on&job=drains`);
-  check("booking price summary outlined", (await page.$$eval("[data-price-rows] .fact[data-open]", (els) => els.length)) === 3);
+  const drainPrices = await page.locator("[data-price-rows] .fact[data-open]").allTextContents();
+  check("booking outlines the single flat-rate drain row", drainPrices.length === 1 && drainPrices[0].trim() === "$250 flat");
   await page.goto(`${base}/pricing?tags=on`);
   const nested = await page.$$eval("a .fact-tag, button .fact-tag", (els) => els.length);
   check("no tag labels nested in links or buttons", nested === 0, `${nested}`);
@@ -145,7 +251,7 @@ try {
         return { start, travel: el.offsetHeight - plate.offsetHeight };
       });
     };
-    const d = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+    const d = withTimeouts(await browser.newPage({ viewport: { width: 1280, height: 860 } }));
     const { start, travel } = await enter(d);
     check('repair gives each step at least one screen', travel >= 860 * 5 && travel <= 860 * 6);
     await d.mouse.move(640, 430);
@@ -173,7 +279,7 @@ try {
 
     // Touch: phone width, real touch input through the DevTools protocol.
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    const t = await tctx.newPage();
+    const t = withTimeouts(await tctx.newPage());
     const cdp = await tctx.newCDPSession(t);
     const phone = await enter(t);
     const swipe = async (dist) => {
@@ -189,21 +295,44 @@ try {
 
   await ctx.close();
 
-  // 8. Outside working hours (Virginia time) the callback form shows no timing line (owner's call);
-  //    in hours it names the callback fact.
-  for (const [iso, want] of [["2026-10-09T19:30:00-04:00", ""], ["2026-10-10T14:00:00-04:00", ""], ["2026-10-12T05:00:00-04:00", ""], ["2026-10-12T10:00:00-04:00", "call you back within"]]) {
-    const c2 = await browser.newContext({ viewport: { width: 375, height: 740 } });
-    const p2 = await c2.newPage();
+  // 8. Virginia's working hours have inclusive opening times and exclusive closing times.
+  //    Give the browser an unrelated timezone to catch accidental visitor-local checks.
+  for (const [iso, want] of [
+    ["2026-10-09T19:30:00-04:00", closedTiming],
+    ["2026-10-10T14:00:00-04:00", openTiming],
+    ["2026-10-12T05:00:00-04:00", closedTiming],
+    ["2026-10-12T10:00:00-04:00", closedTiming],
+    ["2026-10-12T11:59:00-04:00", closedTiming],
+    ["2026-10-12T12:00:00-04:00", openTiming],
+    ["2026-10-12T16:59:00-04:00", openTiming],
+    ["2026-10-12T17:00:00-04:00", closedTiming],
+  ]) {
+    step = `callback timing at ${iso}`;
+    const c2 = await browser.newContext({ viewport: { width: 375, height: 740 }, timezoneId: "America/Los_Angeles" });
+    const p2 = withTimeouts(await c2.newPage());
     await p2.clock.setFixedTime(new Date(iso));
     await p2.goto(`${base}/emergency`);
     const msg = (await p2.textContent("[data-when]")) ?? "";
-    check(`callback timing line at ${iso}`, want ? msg.includes(want) : msg.trim() === "", msg.trim());
+    check(`callback timing line at ${iso}`, msg.trim() === want, msg.trim());
     await c2.close();
   }
+}
+
+try {
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new Error(`Overall deadline (${deadlineMs / 1000}s) exceeded at: ${step}`));
+    }, deadlineMs);
+  });
+  await Promise.race([run(), deadline]);
+} catch (err) {
+  check(`flow checks stopped at: ${step}`, false, err.message);
 } finally {
-  await browser.close();
-  server.stop();
+  clearTimeout(timer);
+  try { await browser?.close(); }
+  finally { server?.stop(); }
 }
 const failed = results.filter((r) => !r.ok);
 console.log(failed.length ? `${failed.length} of ${results.length} checks failed` : `all ${results.length} checks passed`);
-process.exit(failed.length ? 1 : 0);
+process.exitCode = failed.length ? 1 : 0;

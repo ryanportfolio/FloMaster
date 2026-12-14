@@ -7,16 +7,10 @@ import Icon from "../../components/Icon.astro";
 import Photo from "../../components/Photo.astro";
 import Ring from "../../components/book/Ring.astro";
 import VTag from "../../components/book/VTag.astro";
-import { answerTexts } from "../../components/book/fmt";
 import portrait from "../../assets/photos/portrait.jpg";
 import { facts } from "../../data/facts";
-// Shown until the visitor has filled in the booking form.
-const s = answerTexts({
-  job: "No hot water", window: "Thursday, October 8, 12 to 2 p.m.", windowDate: "2026-10-08", windowStart: 12, windowEnd: 14,
-  street: "1200 Colonial Ave", zip: "23517", city: "Norfolk", phone: "(757) 555-0142",
-});
 ---
-<Base title="Booking requested" description="Your FloMasters booking request.">
+<Base title="Visit request" description="Your FloMasters booking request.">
   <section class="section conf-wrap">
     <div class="wrap conf">
       <div class="who">
@@ -29,52 +23,40 @@ const s = answerTexts({
       </div>
 
       <div class="main">
-        <p class="status"><Icon name="clock" /> <span data-status>Requested</span></p>
-        <p class="demo-note small">Demo only: no request was sent. This shows what a customer sees after booking.</p>
-        <h1>Thanks, your visit is requested</h1>
-        <p class="lead"><Fact k="bookingConfirm" text={facts.bookingConfirm.value.replace(/\.$/, "")} /></p>
-
-        <div class="kr">
-          <div class="kr-ring"><Ring filled pipe /></div>
-          <ul class="kr-tags">
-            <li><span class="kr-k">1 · Job</span><VTag ans="job">{s.job}</VTag></li>
-            <li class="kr-when">
-              <span class="kr-k">2 · Arrival window</span>
-              <VTag size="lg"><span class="kr-day" data-ans="when-day">{s["when-day"]}</span> <span class="kr-time" data-ans="when-window">{s["when-window"].replace(/ ([ap])\.m\./g, " $1.m.")}</span></VTag>
-            </li>
-            <li><span class="kr-k">3 · Address</span><VTag ans="where-short"><span data-address>{s["where-short"]}</span></VTag></li>
-            <li><span class="kr-k">4 · Texts go to</span><VTag ans="phone">{s.phone}</VTag></li>
-            <li class="kr-next"><span class="kr-k">Next, my part</span><VTag tone="blank">Confirmed · not yet</VTag></li>
-          </ul>
-          <p class="small kr-otw">I'll text you when I'm on my way, with how long I'll be.</p>
+        <div data-empty>
+          <h1>Visit request</h1>
+          <p>No request details to show here. If you already sent a request, call to check the time.</p>
+          <a href="/book">Request a visit</a>
         </div>
+        <div data-receipt hidden>
+          <p class="status"><Icon name="clock" /> <span data-status>Request sent</span></p>
+          <h1>Thanks for requesting a visit</h1>
+          <p class="lead">Your appointment isn’t booked until I confirm the time by text. To make changes, please call.</p>
 
-        <dl class="details">
-          <div><dt>On-site estimate</dt><dd><Fact k="calloutFee" />, <Fact k="calloutCredited" /></dd></div>
-          <div><dt>Changes</dt><dd><Fact k="cancellation" /></dd></div>
-        </dl>
-        <p class="sample-note small muted" data-sample>Showing a sample booking. Fill in the booking form to see your own details here.</p>
+          <div class="kr">
+            <div class="kr-ring"><Ring filled pipe /></div>
+            <ul class="kr-tags">
+              <li><span class="kr-k">1 · Job</span><VTag ans="job"></VTag></li>
+              <li class="kr-when">
+                <span class="kr-k">2 · Requested time</span>
+                <VTag size="lg"><span class="kr-day" data-ans="when-day"></span> <span class="kr-time" data-ans="when-window"></span></VTag>
+              </li>
+              <li><span class="kr-k">3 · Address</span><VTag ans="where-short"><span data-address></span></VTag></li>
+              <li><span class="kr-k">4 · Texts go to</span><VTag ans="phone"></VTag></li>
+              <li class="kr-next"><span class="kr-k">Next, my part</span><VTag tone="blank">Check the time</VTag></li>
+            </ul>
+            <p class="small kr-otw">I'll text you when I'm on my way, with how long I'll be.</p>
+          </div>
 
-        <div class="actions">
-          <a class="btn btn--navy" href="#" data-ics download="flomasters-visit.ics"><Icon name="calendar" /> Add to calendar</a>
-          <a class="btn btn--ghost" href="/book?change">Change the time</a>
-          <a class="btn btn--ghost" href="/appointment">See how updates look</a>
+          <dl class="details">
+            <div><dt>On-site estimate</dt><dd><Fact k="calloutFee" />, <Fact k="calloutCredited" /></dd></div>
+            <div><dt>Changes</dt><dd><Fact k="cancellation" /></dd></div>
+          </dl>
+          <div class="actions">
+            <a class="btn btn--navy" data-ics download="flomasters-request.ics"><Icon name="calendar" /> Add tentative time to calendar</a>
+            <a class="btn btn--ghost" href="/appointment">See how updates look</a>
+          </div>
         </div>
-
-        <form class="extra panel" data-extra method="post" action="/book/confirmed">
-          <h2 class="ex-h">Two optional extras</h2>
-          <div class="field">
-            <label for="name">What should I call you?</label>
-            <input id="name" name="name" type="text" autocomplete="given-name" />
-          </div>
-          <div class="field">
-            <label for="photo">Send a photo of the problem</label>
-            <input id="photo" name="photo" type="file" accept="image/*" />
-            <span class="hint">Helps me bring the right parts.</span>
-          </div>
-          <button class="btn btn--navy" type="submit">Send</button>
-          <p class="small ok" role="status" data-extra-done></p>
-        </form>
       </div>
     </div>
   </section>
@@ -83,48 +65,47 @@ const s = answerTexts({
 <script>
   import { answerTexts, type Booking } from "../../components/book/fmt";
   let b: Booking | null = null;
-  try { b = JSON.parse(sessionStorage.getItem("fm-booking") || "null"); } catch {}
-  if (b) {
+  try {
+    b = JSON.parse(sessionStorage.getItem("fm-request-sent") || "null");
+    sessionStorage.removeItem("fm-request-sent");
+  } catch {}
+  if (b?.windowDate && b.windowStart && b.windowEnd) {
+    document.querySelector<HTMLElement>("[data-empty]")!.hidden = true;
+    document.querySelector<HTMLElement>("[data-receipt]")!.hidden = false;
     const t = answerTexts(b);
     document.querySelectorAll<HTMLElement>("[data-ans]").forEach((el) => {
       // The address tag keeps its inner [data-address] span, which the booking checks read.
       const inner = el.querySelector<HTMLElement>("[data-address]");
       (inner ?? el).textContent = (t[el.dataset.ans!] ?? "").replace(/ ([ap])\.m\./g, " $1.m.");
     });
-    document.querySelector<HTMLElement>("[data-sample]")!.hidden = true;
+    const win = { date: b.windowDate, start: b.windowStart, end: b.windowEnd };
+    // Calendar file with the requested arrival window. The window is Virginia time;
+    // convert it to UTC so every calendar app places it correctly.
+    const nyToUtc = (date: string, hour: number) => {
+      const [y, m, d] = date.split("-").map(Number);
+      let guess = Date.UTC(y, m - 1, d, hour);
+      for (let i = 0; i < 2; i++) {
+        const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
+        const g = (t: string) => Number(p.find((x) => x.type === t)!.value);
+        const shownAsUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"));
+        guess += Date.UTC(y, m - 1, d, hour) - shownAsUtc;
+      }
+      return new Date(guess);
+    };
+    const stamp = (dt: Date) => dt.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const body = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FloMasters//Booking//EN", "BEGIN:VEVENT",
+      `UID:${Date.now()}@flomasters`,
+      `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART:${stamp(nyToUtc(win.date, win.start))}`,
+      `DTEND:${stamp(nyToUtc(win.date, win.end))}`,
+      "STATUS:TENTATIVE",
+      "SUMMARY:FloMasters visit request (not confirmed)",
+      "DESCRIPTION:Wait for Antonio to confirm the time by text.",
+      "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n");
+    document.querySelector<HTMLAnchorElement>("[data-ics]")!.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
   }
-  // Calendar file with the real arrival window. The window is Virginia time;
-  // convert it to UTC so every calendar app places it correctly.
-  const nyToUtc = (date: string, hour: number) => {
-    const [y, m, d] = date.split("-").map(Number);
-    let guess = Date.UTC(y, m - 1, d, hour);
-    for (let i = 0; i < 2; i++) {
-      const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
-      const g = (t: string) => Number(p.find((x) => x.type === t)!.value);
-      const shownAsUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"));
-      guess += Date.UTC(y, m - 1, d, hour) - shownAsUtc;
-    }
-    return new Date(guess);
-  };
-  const stamp = (dt: Date) => dt.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-  const win = b?.windowDate ? { date: b.windowDate, start: b.windowStart!, end: b.windowEnd! } : { date: "2026-10-08", start: 12, end: 14 };
-  const text = b?.window ?? "Thursday, October 8, 12 to 2 p.m.";
-  const body = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FloMasters//Booking//EN", "BEGIN:VEVENT",
-    `UID:${Date.now()}@flomasters`,
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(nyToUtc(win.date, win.start))}`,
-    `DTEND:${stamp(nyToUtc(win.date, win.end))}`,
-    "SUMMARY:FloMasters plumbing visit (Antonio)",
-    `DESCRIPTION:Arrival window: ${text}. Antonio will text when he's on his way. (757) 277-6194`,
-    "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
-  document.querySelector<HTMLAnchorElement>("[data-ics]")!.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
-  document.querySelector<HTMLFormElement>("[data-extra]")!.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const done = document.querySelector("[data-extra-done]");
-    if (done) done.textContent = "Thanks. Prototype: nothing was sent.";
-  });
 </script>
 
 <style>
@@ -139,7 +120,6 @@ const s = answerTexts({
   .who-card a { color: var(--white); font-weight: 700; display: inline-block; margin-top: 0.3rem; }
   .status { display: inline-flex; align-items: center; gap: 0.4rem; background: #fff4cc; color: #6b4e00; font-weight: 700; border-radius: 999px; padding: 0.3rem 0.8rem; margin-bottom: 1rem; font-size: 1rem; }
   .status :global(svg) { width: 1.1rem; height: 1.1rem; }
-  .demo-note { margin: -0.25rem 0 1rem; color: var(--ink-soft); }
   h1 { font-size: var(--step-3); }
   .details { display: grid; gap: 0; margin: 0 0 0.75rem; }
   .details div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
@@ -148,9 +128,6 @@ const s = answerTexts({
   dd { margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 2rem; }
   .actions .btn--ghost { color: var(--navy); }
-  .ex-h { font-size: var(--step-1); }
-  .ok { color: var(--ok); font-weight: 700; margin-top: 0.75rem; }
-  input[type="file"] { font: inherit; max-width: 100%; }
 
   /* Every answer on its own stamped tag, all hung from the logo ring, plus a blank fifth tag. */
   .kr { margin: 1.5rem 0 1rem; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }

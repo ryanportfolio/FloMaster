@@ -1,5 +1,5 @@
 // Booking answers as the booking page and /book/confirmed show them. The booking travels
-// between the two in session storage ("fm-booking"), never in the URL.
+// between the two in session storage ("fm-request-sent"), never in the URL.
 export type Booking = {
   job?: string;
   jobId?: string;
