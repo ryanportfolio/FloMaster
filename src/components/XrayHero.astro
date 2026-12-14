@@ -35,12 +35,12 @@ const sizes = "(min-width: 900px) 70vw, 100vw";
 // the one on screen at load.
 type SceneSrc = { photo: ImageMetadata; ray: ImageMetadata; at: [number, number]; svc: string; job: number; q?: number; found: string; label: string };
 const list: SceneSrc[] = [
-  { photo: sewerPhoto, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: 50,
-    found: "Tree roots grew into the sewer line through a joint, right under the soggy patch.",
-    label: "A back yard with a soggy patch of lawn between a tree and the house. A round X-ray lens, drawn as an illustration, shows the sewer pipe under the grass, where roots growing into a joint glow orange." },
   { photo: sinkPhoto, ray: sinkRay, at: [0.395, 0.615], svc: "leaks-and-pipes", job: 0,
     found: "The steel trap rusted out at the bend. That's where the drip comes from.",
     label: "A leaking kitchen sink cabinet: a rusted steel drain trap drips onto a stained cabinet floor. A round X-ray lens, drawn as an illustration, shows the pipes inside, and the rusted bend at the bottom of the trap glows orange where the water gets out." },
+  { photo: sewerPhoto, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: 50,
+    found: "Tree roots grew into the sewer line through a joint, right under the soggy patch.",
+    label: "A back yard with a soggy patch of lawn between a tree and the house. A round X-ray lens, drawn as an illustration, shows the sewer pipe under the grass, where roots growing into a joint glow orange." },
   { photo: heaterPhoto, ray: heaterRay, at: [0.54, 0.58], svc: "water-heaters", job: 0,
     found: "The drain valve at the bottom of the tank is corroded and leaking. Sediment has built up behind it.",
     label: "A water heater in a garage with a puddle spreading from its corroded drain valve. A round X-ray lens, drawn as an illustration, shows inside the tank, where the worn valve glows orange." },
@@ -642,7 +642,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
     .xr { position: absolute; inset: 0; }
     .xr-stage { --xr-x: 0%; --xr-y: 50%; position: absolute; inset: 0; aspect-ratio: auto; }
     /* Darkens the photo behind the copy; the lens sits above it. */
-    .xr-shade { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--navy) 0%, rgb(27 53 86 / 0.92) 22%, rgb(27 53 86 / 0.55) 38%, rgb(27 53 86 / 0) 58%); }
+    .xr-shade { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--navy-950), rgb(12 27 48 / 0.95) 15%, rgb(12 27 48 / 0.6) 34%, transparent 60%); }
     .xr-read { position: absolute; top: 1.75rem; right: 1.75rem; width: min(21rem, 46%); padding: 0; align-items: start; }
     .xr-note {
       padding: 0.9rem 1.1rem 1rem; border-radius: var(--radius-lg); background: rgb(12 27 48 / 0.92);

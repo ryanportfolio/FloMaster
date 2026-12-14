@@ -41,12 +41,14 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
   <section class="hero navy on-navy">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <h1>Plumbing and drains across Hampton Roads, fixed by a master plumber</h1>
-        <p class="owner">
-          <span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
-          <span>Local, licensed and <span class="nowrap">owner-operated</span> in Hampton Roads</span>
-        </p>
-        <RatingLine class="hero-rating" compact />
+        <p class="trade">Plumbing &amp; drains <span>Hampton Roads</span></p>
+        <h1>You see a leak. <span class="answer">I find the cause.</span></h1>
+        <div class="byline">
+          <p class="owner"><span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
+            <span><strong><Fact k="owner" /></strong> <span>Master plumber &amp; owner</span></span>
+          </p>
+          <RatingLine class="hero-rating" compact />
+        </div>
         <div class="fork" data-hero-actions>
           <a class="btn btn--signal fork-btn" href={`tel:${facts.phoneHref.value}`}>
             <Icon name="phone" />
@@ -208,14 +210,24 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
 
 <style>
   /* Hero */
-  .hero { position: relative; }
+  .hero { position: relative; background: var(--navy-950); }
   .hero-photo { position: relative; }
   /* Phone: the small bottom padding lets the top of the X-ray photo and its lens peek at the fold. */
   .hero-grid { position: relative; padding-block: 1.25rem; }
-  .hero h1 { font-size: clamp(2rem, 1.1rem + 3.9vw, 3.75rem); line-height: 1.1; margin-bottom: 1rem; max-width: 18ch; }
-  .owner { display: flex; align-items: center; gap: 0.85rem; margin: 0 0 0.75rem; font-size: var(--step-0); line-height: 1.4; }
-  .owner-mark { width: 3.5rem; height: 3.5rem; flex: none; display: grid; place-items: center; padding: 0.3rem; border-radius: 50%; background: var(--navy-950); }
-  .hero :global(.hero-rating) { color: var(--sky-100); margin-bottom: 1.25rem; }
+  .trade { display: flex; align-items: center; gap: 0.8em; margin: 0 0 1.2rem; font-size: clamp(0.8rem, 3.9cqi, 1rem); font-weight: 600; color: var(--sky-300); }
+  .trade span { display: flex; align-items: center; gap: inherit; }
+  .trade span::before { content: ""; width: clamp(1rem, 8cqi, 3rem); height: 1px; background: var(--sky); }
+  .hero h1 { font: 750 clamp(2rem, 12.4cqi, 5rem)/1.04 var(--font-body); letter-spacing: -0.055em; margin-bottom: 1.6rem; }
+  .answer { display: block; color: var(--sky-300); }
+  .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1.75rem; }
+  .owner { display: flex; align-items: center; gap: 0.7rem; margin: 0; font-size: 1rem; line-height: 1.35; color: var(--sky-300); }
+  .owner strong { display: block; font-size: 1.125rem; color: var(--white); }
+  .owner-mark { width: 2.75rem; flex: none; display: grid; }
+  .hero :global(.hero-rating) { color: var(--sky-100); }
+  @container (max-width: 25rem) {
+    .hero :global(.hero-rating) { margin-left: 3.45rem; }
+    .byline { margin-bottom: 1rem; }
+  }
   .hero-copy { container-type: inline-size; }
   .fork { display: grid; gap: 0.75rem; max-width: 23rem; }
   .fork-btn { text-align: left; min-height: 4.25rem; font-size: 1.25rem; padding: 0.625rem; }
@@ -265,18 +277,11 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
     .hero-copy { pointer-events: auto; }
     .hero-grid { display: grid; align-items: center; padding-block: 2rem; min-height: inherit; }
     .hero-copy { align-self: center; max-width: 40rem; }
-    .hero h1 { max-width: 20ch; }
     .hero :global(.hero-card) { position: absolute; margin: 0; width: var(--card-w); left: max(1.25rem, (100% - var(--wrap)) / 2 + 0.5rem); bottom: calc(-1 * var(--card-hang)); transform: rotate(-2.5deg); }
   }
   /* 900 to 1199 px: a narrower copy column leaves room on the photo for the lens beside it. */
   @media (min-width: 900px) and (max-width: 1199px) {
     .hero-copy { max-width: 30rem; }
-  }
-  @media (min-width: 900px) and (max-width: 1099px) {
-    .hero h1 { font-size: 2.75rem; }
-  }
-  @media (min-width: 1100px) and (max-width: 1199px) {
-    .hero h1 { font-size: 3rem; }
   }
   @media (min-width: 1200px) {
     .hero, :global(.home-proof) { --card-w: 22rem; }
