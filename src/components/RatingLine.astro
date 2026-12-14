@@ -1,5 +1,6 @@
 ---
 import Fact from "./Fact.astro";
+import { facts } from "../data/facts";
 import Icon from "./Icon.astro";
 import { reviews, shortDate } from "../data/reviews";
 interface Props { class?: string; compact?: boolean }
@@ -9,9 +10,9 @@ const newest = reviews[0];
 <a class:list={["rating", cls]} href="/reviews">
   <span class="stars" aria-hidden="true">{[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}</span>
   <span>
-    <strong class="num"><Fact k="rating" plain /></strong>
+    <strong class="num" aria-hidden={compact ? "true" : undefined}><Fact k="rating" plain /></strong>
     {compact ? (
-      <span class="visually-hidden"> stars out of 5, read reviews</span>
+      <span class="visually-hidden">{facts.rating.value} stars out of 5, read reviews</span>
     ) : (
       <Fragment>
         stars from <span class="num"><Fact k="reviewCount" plain /></span> <Fact k="reviewSource" plain /> reviews
