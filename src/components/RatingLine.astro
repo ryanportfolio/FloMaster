@@ -2,16 +2,23 @@
 import Fact from "./Fact.astro";
 import Icon from "./Icon.astro";
 import { reviews, shortDate } from "../data/reviews";
-interface Props { class?: string }
-const { class: cls } = Astro.props;
+interface Props { class?: string; compact?: boolean }
+const { class: cls, compact = false } = Astro.props;
 const newest = reviews[0];
 ---
 <a class:list={["rating", cls]} href="/reviews">
   <span class="stars" aria-hidden="true">{[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}</span>
   <span>
-    <strong class="num"><Fact k="rating" plain /></strong> stars from <span class="num"><Fact k="reviewCount" plain /></span> <Fact k="reviewSource" plain /> reviews
-    <span class="sep" aria-hidden="true">·</span>
-    <span class="newest">newest review {shortDate(newest.date)}</span>
+    <strong class="num"><Fact k="rating" plain /></strong>
+    {compact ? (
+      <span class="visually-hidden"> stars out of 5, read reviews</span>
+    ) : (
+      <Fragment>
+        stars from <span class="num"><Fact k="reviewCount" plain /></span> <Fact k="reviewSource" plain /> reviews
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="newest">newest review {shortDate(newest.date)}</span>
+      </Fragment>
+    )}
   </span>
 </a>
 

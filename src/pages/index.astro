@@ -46,7 +46,7 @@ const [qBefore, qAfter = ""] = qMark ? newest.text.split(qMark) : [newest.text];
           <span class="owner-mark" aria-hidden="true"><Ring filled pipe /></span>
           <span>Local, licensed and <span class="nowrap">owner-operated</span> in Hampton Roads</span>
         </p>
-        <RatingLine class="hero-rating" />
+        <RatingLine class="hero-rating" compact />
         <div class="fork" data-hero-actions>
           <a class="btn btn--signal fork-btn" href={`tel:${facts.phoneHref.value}`}>
             <Icon name="phone" />
