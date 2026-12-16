@@ -21,19 +21,17 @@ import { facts } from "../data/facts";
     <div class="wrap co">
       <div>
         <Photo src={commercial} fact="jobs" alt="A plumber servicing the drain of a stainless three-compartment sink in a restaurant kitchen" widths={[480, 768, 1080, 1536]} sizes="(min-width: 1000px) 560px, 100vw" class="co-photo" shot="after-hours restaurant job" />
-        <h2>What I do for businesses</h2>
-        <ul class="ticks">
+        <ul class="ticks" role="list" aria-label="Commercial plumbing services">
           <li>Kitchen and restroom drains, grease lines and floor drains</li>
           <li>Commercial water heaters and fixture repairs</li>
           <li>Leaks, shut-off valves and supply lines</li>
           <li>Tenant turnovers and rental unit repairs</li>
           <li>Sewer camera inspections with video for your records</li>
         </ul>
-        <h2>How it works with a business</h2>
-        <FactBlock k="commercialOffer"><ul class="ticks">
-          <li><strong>Scheduled around you:</strong> early mornings, after close or weekends, so customers and staff aren't disturbed.</li>
+        <FactBlock k="commercialOffer"><ul class="ticks" role="list" aria-label="Working with me">
+          <li><strong>Scheduled around you:</strong> early mornings, after close or weekends.</li>
           <li><strong>Paperwork:</strong> a certificate of insurance on request, a written quote before work, and an itemized invoice.</li>
-          <li><strong>One contact:</strong> you deal with me directly, every time.</li>
+          <li><strong>One contact:</strong> you deal with me directly.</li>
         </ul></FactBlock>
       </div>
 
