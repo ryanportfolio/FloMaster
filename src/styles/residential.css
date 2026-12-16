@@ -50,6 +50,12 @@ canvas.press {
   }
   main.engraved .row {
     isolation: isolate;
+    /* Don't let the page-load reveal move or blur a scrolling print. Photos keep it. */
+    translate: none !important;
+    filter: none !important;
+  }
+  main.engraved.show-rows .row {
+    opacity: 1 !important;
   }
   main.engraved .row .row-photo {
     overflow: visible;

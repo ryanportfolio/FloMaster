@@ -19,6 +19,7 @@ const images = [$(".wo-hero"), ...rows.map((row) => row.querySelector(".row-phot
 const services = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"];
 const drawings = [null, whirl, heat, leak, tap, scope];
 const prints = [];
+const poses = [];
 let pending = false,
   alive = false;
 
@@ -314,7 +315,11 @@ function scope(t) {
   over(ramp(0, 0, 0, 400, paper, "#030e2900", "#030e2900", "#030e2900", "#030e2900", paper));
 }
 const events = new AbortController();
-const size = new ResizeObserver(schedule);
+const size = new ResizeObserver(relayout);
+function relayout() {
+  poses.length = 0;
+  schedule();
+}
 function unavailable() {
   alive = false;
   events.abort();
@@ -342,7 +347,8 @@ function draw() {
   for (let i = 0; i < prints.length; i++) {
     let el = prints[i],
       b = boxes[i];
-    if (b.bottom < top - 5 || b.top > innerHeight + 5) continue;
+    // Prime even distant prints for scrollbar jumps. Offscreen poses clamp to
+    // an endpoint, so the cache below skips them until they enter again.
     const t = reduce.matches
       ? 0.63
       : i === 0
@@ -350,6 +356,7 @@ function draw() {
         : clamp((innerHeight - b.top) / (room + b.height));
     let width = Math.round(b.width * ratio),
       height = Math.round(b.height * ratio);
+    if (poses[i] === t && el.width === width && el.height === height) continue;
     if (el.width !== width || el.height !== height) {
       el.width = width;
       el.height = height;
@@ -375,6 +382,7 @@ function draw() {
       drawings[i](t);
     }
     c.restore();
+    poses[i] = t;
   }
 }
 
@@ -406,8 +414,12 @@ function start() {
     canvas.addEventListener("contextlost", unavailable, { signal });
   }
   [header, main, ...images].forEach((el) => size.observe(el));
+  // Keep the initial page reveal, but never wait for a reveal while scrolling.
+  const showRows = () => main.classList.add("show-rows");
+  if (scrollY) showRows();
+  else window.addEventListener("scroll", showRows, { passive: true, once: true, signal });
   window.addEventListener("scroll", schedule, { passive: true, signal });
-  window.addEventListener("resize", schedule, { signal });
+  window.addEventListener("resize", relayout, { signal });
   document.addEventListener("visibilitychange", schedule, { signal });
   reduce.addEventListener("change", schedule, { signal });
   alive = true;
@@ -416,8 +428,12 @@ function start() {
 }
 function syncDisplay() {
   if (!visual.matches) return;
-  if (alive) schedule();
-  else start();
+  if (alive) return relayout();
+  try {
+    start();
+  } catch {
+    unavailable();
+  }
 }
 visual.addEventListener("change", syncDisplay, { signal: events.signal });
 syncDisplay();
