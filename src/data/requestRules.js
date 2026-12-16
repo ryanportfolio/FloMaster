@@ -8,7 +8,7 @@ export function requestDates() {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
   const day = new Date(`${today}T12:00:00Z`);
   const dates = [];
-  for (let i = 0; i < 42 && dates.length < 6; i++) {
+  for (let i = 0; i < 42; i++) {
     day.setUTCDate(day.getUTCDate() + 1);
     if (workingHours[day.getUTCDay()]) dates.push(day.toISOString().slice(0, 10));
   }

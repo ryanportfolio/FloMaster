@@ -2,6 +2,7 @@
 // reports pass/fail for each check. Run after `astro build`.
 import { isDeepStrictEqual } from "node:util";
 import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
+import { requestDates } from "../src/data/requestRules.js";
 import { startPreview } from "./lib/preview.mjs";
 
 const timeout = 8000;
@@ -56,6 +57,7 @@ async function run() {
     try {
       await Promise.all([page.waitForRequest(isRequestPost, { timeout }), page.click(button)]);
       check(`${name} disables submit while waiting (${status})`, await page.isDisabled(button));
+      if (form === "[data-book]") check("date navigation locked while sending", await page.isDisabled("[data-earlier]") && await page.isDisabled("[data-later]"));
       // A disabled button already blocks clicks. Exercise the handler guard as well.
       await page.locator(form).dispatchEvent("submit", { bubbles: true, cancelable: true });
     } finally {
@@ -103,7 +105,13 @@ async function run() {
   await page.fill("#phone", "757 555 0142");
   const when = (await page.textContent("#callback [data-when]")) ?? "";
   check("booking callback shows one of the two timing promises", [openTiming, closedTiming].includes(when.trim()), when.trim());
+  step = "reload with a later date selected";
+  await page.click("[data-later]");
+  await page.locator(".wins:visible .win").first().click();
+  const selected = await page.inputValue("input[name=window]:checked");
   await page.reload();
+  const restored = await page.locator("input[name=window]:checked").evaluateAll(inputs => inputs.map(input => input.value));
+  check("reload never substitutes a different arrival window", restored.length === 0 || restored[0] === selected);
   check("phone number restored after reload", (await page.inputValue("#phone")) === "757 555 0142");
   check("callback form prefilled with the same number", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
 
@@ -112,8 +120,20 @@ async function run() {
   const street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";
   await page.check("input[name=job][value=other]", { force: true });
   await page.fill("#other-note", note);
-  await page.check("input[name=window] >> nth=1", { force: true });
+  step = "browse arrival dates";
+  const firstDate = await page.inputValue("input[name=when-day]:checked");
+  await page.locator(".wins:visible .win").first().click();
+  await page.click("[data-later]");
+  check("paging clears the old window", await page.locator("input[name=window]:checked").count() === 0);
+  await page.click("[data-earlier]");
+  check("earliest dates restored", await page.isDisabled("[data-earlier]") && await page.inputValue("input[name=when-day]:checked") === firstDate);
+  const dates = requestDates();
+  const pageSize = await page.locator(".strip .day").count();
+  for (let i = pageSize; i < dates.length; i += pageSize) await page.click("[data-later]");
+  await page.locator(".day").last().click();
+  await page.locator(".wins:visible .win").nth(1).click();
   const { date, start } = await page.locator("input[name=window]:checked").evaluate((input) => input.dataset);
+  check("six weeks of request dates", await page.isDisabled("[data-later]") && date === dates.at(-1) && Date.parse(date) - Date.parse(firstDate) >= 35 * 86400000);
   await page.fill("#street", street);
   await page.fill("#zip", zip);
   const bookStart = attempts.length;
@@ -123,6 +143,7 @@ async function run() {
   await page.locator("[data-send-error]").filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
   check("failed booking stays on a URL with no personal data", page.url() === `${base}/book`);
   check("failed booking keeps its answers", (await page.inputValue("#street")) === street && (await page.inputValue("#zip")) === zip && (await page.inputValue("#phone")) === phone && (await page.inputValue("#other-note")) === note && (await page.locator("input[name=window]:checked").getAttribute("data-date")) === date);
+  check("retry restores date navigation at the last page", await page.isEnabled("[data-earlier]") && await page.isDisabled("[data-later]"));
   check("failed booking enables retry", await page.isEnabled("[data-submit]"));
   await submit("booking retry", "[data-book]", "[data-submit]", 200);
   step = "booking retry: waiting for confirmation";

@@ -32,9 +32,10 @@ function moveBy(date: Date, start: number): string {
 }
 
 // The same Virginia working dates accepted by the request endpoint.
-export function nextDays(): Day[] {
+export const pageSize = 6;
+export function nextDays(dates = requestDates().slice(0, pageSize)): Day[] {
   const days: Day[] = [];
-  for (const iso of requestDates()) {
+  for (const iso of dates) {
     const d = new Date(`${iso}T12:00:00Z`);
     const dow = dowOf(d);
     const hours = hoursFor(dow);
@@ -61,5 +62,9 @@ export function nextDays(): Day[] {
   return days;
 }
 
-// "October" or "October and November" for the strip caption.
-export const monthSpan = (days: Day[]) => [...new Set(days.map((d) => new Date(`${d.iso}T12:00:00`).toLocaleDateString("en-US", { month: "long" })))].join(" and ");
+// Include the day numbers so paging within a month also announces the new range.
+export function dateSpan(days: Day[]) {
+  const first = days[0], last = days[days.length - 1];
+  const end = first.month === last.month ? last.date : `${last.month} ${last.date}`;
+  return `${first.month} ${first.date}–${end}`;
+}

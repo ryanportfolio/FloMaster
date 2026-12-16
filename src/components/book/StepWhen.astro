@@ -6,7 +6,7 @@
 // Without JavaScript every day's windows stay visible and the form still works.
 import Fact from "../Fact.astro";
 import StepMark from "./StepMark.astro";
-import { nextDays, monthSpan } from "./schedule";
+import { nextDays, dateSpan } from "./schedule";
 const days = nextDays();
 const first = days[0];
 ---
@@ -16,7 +16,11 @@ const first = days[0];
 
   <div class="hw-grid">
     <div class="hw-pick">
-      <p class="cap" id="hw-days">{monthSpan(days)}</p>
+      <div class="dates">
+        <button type="button" data-earlier aria-label="Earlier dates" hidden>Earlier</button>
+        <p class="cap" id="hw-days" aria-live="polite" aria-atomic="true">{dateSpan(days)}</p>
+        <button type="button" data-later aria-label="Later dates" hidden>Later</button>
+      </div>
       <div class="strip" role="radiogroup" aria-labelledby="hw-days">
         {days.map((d, i) => (
           <label class="day">
@@ -65,20 +69,21 @@ const first = days[0];
 </fieldset>
 
 <script>
-  import { nextDays, monthSpan } from "./schedule";
-  // A strip of days, then the windows for the chosen day; the board repeats the pick.
+  import { nextDays, dateSpan, pageSize } from "./schedule";
+  import { requestDates } from "../../data/requestRules.js";
   const root = document.querySelector<HTMLElement>(".hw[data-when]")!;
-
-  // The page is built ahead of time, so opened on a later day its dates would have passed.
-  // Then the strip and the windows are rebuilt from today, with the built ones as templates.
-  const fresh = nextDays();
   const strip = root.querySelector<HTMLElement>(".strip")!;
-  const builtDays = [...strip.querySelectorAll<HTMLInputElement>("input[name=when-day]")];
-  if (builtDays[0].value !== fresh[0].iso) {
-    const built = [...root.querySelectorAll<HTMLElement>("[data-day-panel]")];
-    const dayT = builtDays[0].closest("label")!;
-    const winT = built[0].querySelector("label.win")!;
-    root.querySelector("#hw-days")!.textContent = monthSpan(fresh);
+  const earlier = root.querySelector<HTMLButtonElement>("[data-earlier]")!;
+  const later = root.querySelector<HTMLButtonElement>("[data-later]")!;
+  const dates = requestDates();
+  let offset = 0;
+  let panels = [...root.querySelectorAll<HTMLElement>("[data-day-panel]")];
+  // Reuse the static markup for later dates and to refresh stale builds.
+  const dayT = strip.querySelector("label.day")!.cloneNode(true);
+  const winT = panels[0].querySelector("label.win")!.cloneNode(true);
+  function showDates() {
+    const fresh = nextDays(dates.slice(offset, offset + pageSize));
+    root.querySelector("#hw-days")!.textContent = dateSpan(fresh);
     strip.replaceChildren(...fresh.map((d, i) => {
       const l = dayT.cloneNode(true) as HTMLElement;
       const inp = l.querySelector("input")!;
@@ -91,7 +96,7 @@ const first = days[0];
       return l;
     }));
     const fill = fresh.map((d) => {
-      const p = built[0].cloneNode(false) as HTMLElement;
+      const p = panels[0].cloneNode(false) as HTMLElement;
       p.dataset.dayPanel = d.iso;
       p.setAttribute("aria-label", `Arrival windows, ${d.label}`);
       for (const w of d.windows) {
@@ -106,10 +111,29 @@ const first = days[0];
       }
       return p;
     });
-    built.slice(1).forEach((p) => p.remove());
-    built[0].replaceWith(...fill);
+    panels.slice(1).forEach((p) => p.remove());
+    panels[0].replaceWith(...fill);
+    panels = fill;
   }
-  const panels = [...root.querySelectorAll<HTMLElement>("[data-day-panel]")];
+  function updateButtons() {
+    earlier.disabled = offset === 0;
+    later.disabled = offset + pageSize >= dates.length;
+  }
+  if (strip.querySelector("input")!.value !== dates[0]) showDates();
+  updateButtons();
+  earlier.hidden = later.hidden = false;
+  function pageBy(delta: number) {
+    if (offset + delta < 0 || offset + delta >= dates.length) return;
+    offset += delta;
+    showDates();
+    updateButtons();
+    // Notify the form that the previous window is gone, just like a day change.
+    const day = strip.querySelector<HTMLInputElement>("input:checked")!;
+    day.dispatchEvent(new Event("change", { bubbles: true }));
+    if (earlier.disabled || later.disabled) day.focus({ preventScroll: true });
+  }
+  earlier.addEventListener("click", () => pageBy(-pageSize));
+  later.addEventListener("click", () => pageBy(pageSize));
   const set = (sel: string, text: string) => root.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.textContent = text));
   const render = () => {
     const day = root.querySelector<HTMLInputElement>("input[name=when-day]:checked");
@@ -141,7 +165,11 @@ const first = days[0];
   [data-day-panel][hidden] { display: none; }
   .hw-grid { display: grid; gap: 1.25rem; margin-bottom: 1rem; }
   @media (min-width: 760px) { .hw-grid { grid-template-columns: minmax(0, 1fr) 15rem; align-items: stretch; } }
-  .cap { margin: 0 0 0.4rem; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-ink); }
+  .dates { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; margin-bottom: 0.4rem; min-height: 44px; }
+  .dates button { min-height: 44px; padding: 0 0.5rem; background: var(--white); border: 1px solid #74869e; border-radius: var(--radius); color: var(--navy); font: inherit; font-size: var(--step--1); font-weight: 700; cursor: pointer; }
+  .dates button:enabled:hover { background: var(--navy); color: var(--white); }
+  .dates button:disabled { opacity: 0.5; cursor: default; }
+  .cap { margin: 0 auto; text-align: center; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-ink); }
 
   /* Day strip: the date number is the big painted mark, the weekday sits above it. */
   .strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.25rem, 1vw, 0.5rem); margin-bottom: 1rem; }
