@@ -46,9 +46,14 @@ canvas#flow {
   main.engraved .row .more {
     color: #ffb776;
   }
-  main.engraved .row:focus-within {
-    outline: 2px solid #ffb776;
-    outline-offset: 5px;
+  main.engraved .row :focus-visible,
+  main.engraved .row h2 a:focus-visible::after {
+    outline-color: #ffb776;
+  }
+  /* Keep the reveal's opacity treatment but anchor the prints to the fixed stroke. */
+  main.engraved .row,
+  main.engraved .cta .pin {
+    translate: none !important;
   }
   main.engraved .row {
     isolation: isolate;
@@ -85,7 +90,7 @@ canvas#flow {
     height: 100%;
     z-index: -1;
   }
-  @media (min-width: 900px) {
+  @media (min-width: 1470px) {
     .row:not(.flip) canvas.press {
       left: -24%;
       width: 128%;
@@ -95,7 +100,7 @@ canvas#flow {
       width: 128%;
     }
   }
-  @media (min-width: 900px) and (max-width: 1200px) {
+  @media (900px <= width < 1470px) {
     .row:not(.flip) canvas.press,
     .row.flip canvas.press {
       left: -3%;

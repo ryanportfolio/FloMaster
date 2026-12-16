@@ -12,6 +12,9 @@ const $ = (q) => document.querySelector(q),
   paper = "#030e29";
 const plate = new Image();
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const visual = matchMedia("screen and (forced-colors: none)");
+const wideHero = matchMedia("(min-width: 1000px)");
+const wideRows = matchMedia("(min-width: 900px)");
 const main = $("main"),
   header = $(".site-header");
 const rows = [...main.querySelectorAll(".row")];
@@ -55,7 +58,7 @@ function over(col, mode = "source-over") {
   c.globalCompositeOperation = "source-over";
 }
 function sheet(t, closing) {
-  const small = W < 1000,
+  const small = !wideHero.matches,
     travel = (t * 1.6 - 0.24) * W,
     amp = small ? 34 : 69,
     mid = closing ? H * 0.46 : small ? H * 0.39 : H * 0.7,
@@ -194,7 +197,8 @@ function leak(t) {
       const q = (x - center) / 275,
         y = 99 * pulse(q) * sin(q * 3.2) * (1 - ease((t - 0.34) / 0.13));
       const src = 540 - abs(((((x - fold + 540) % 1080) + 1080) % 1080) - 540);
-      c.drawImage(plate, x >= fold ? x - fold : 540 - src, 0, 3, 941, x, y + (1 - phase) * 180, 3.35, 941);
+      const sx = x >= fold ? x - fold : 540 - src;
+      c.drawImage(plate, sx, 0, Math.min(3, plate.naturalWidth - sx), 941, x, y + (1 - phase) * 180, 3.35, 941);
     }
   // Continue the barrel engraving through the frame, with no horizontal cut mid-leg.
   c.drawImage(plate, 837, 763, 544, 178, 837 + fold, 763 + (1 - phase) * 180, 544, 273);
@@ -325,10 +329,10 @@ function scope(t) {
 function contactStop(card, pin, top) {
   return scrollY + Math.min(card.bottom - innerHeight + 12, pin.top - top - 34);
 }
-function thread(boxes, top, ratio, phases) {
+function thread(boxes, top, ratio, phases, spans) {
   const width = document.documentElement.clientWidth,
     height = innerHeight,
-    narrow = width < 900,
+    narrow = !wideRows.matches,
     still = reduce.matches;
   if (flow.width !== Math.round(width * ratio) || flow.height !== Math.round(height * ratio)) {
     flow.width = Math.round(width * ratio);
@@ -352,16 +356,17 @@ function thread(boxes, top, ratio, phases) {
     P = [pin.x + pin.width / 2, pin.y + pin.height / 2],
     Y = images[0].getBoundingClientRect().bottom;
   const cues = boxes.map((b) => scrollY + b.top + b.height / 2 - mid);
-  cues[0] = 0;
+  // A portrait display can open with the drain already above the fold's midpoint.
+  cues[0] = Math.min(0, cues[1] - boxes[1].height * 0.5);
   cues[6] = Math.max(cues[5] + 1, contactStop(boxes[6], pin, top));
   const t = phases[3],
     open = ease((t - 0.453) / 0.116),
     t4 = phases[4],
     drop = ease((t4 - 0.355) / 0.211);
-  let start = [-12, narrow ? Y + 29 : Y - 44],
+  let start = [-12, wideHero.matches ? Y - 44 : Y + 29],
     cur = start,
     points = [[...cur, 0]],
-    marks = [[0, 0]];
+    marks = [[cues[0], 0]];
   function arc(a, b, d) {
     let [x, y] = cur;
     for (let i = 1; i <= 48; i++) {
@@ -396,7 +401,7 @@ function thread(boxes, top, ratio, phases) {
   const a = phases[1] * -5,
     dr = pt(1, 309 + 16 * sin(a), 254),
     R = pt(1, 517, 155);
-  if (narrow) arc([width * 0.29, Y + 48], [R[0] - 28, Y + 54], R);
+  if (!wideHero.matches) arc([width * 0.29, Y + 48], [R[0] - 28, Y + 54], R);
   else arc([width * 0.12, Y - 89], [R[0] - 60, Y - 11], R);
   arc(pt(1, 568, 268), pt(1, 84, 361), pt(1, 145, 156));
   arc(pt(1, 192, 35), pt(1, 463, 121), pt(1, 390, 227));
@@ -410,7 +415,7 @@ function thread(boxes, top, ratio, phases) {
   feed(2, pt(3, 127, 177), pt(3, 47, 177));
   arc(pt(3, 364, 177), pt(3, 369, 145), pt(3, 398, 241));
   arc(pt(3, 407, 273), pt(3, 433, 280.2), port);
-  const dur = height - top + boxes[3].height;
+  const dur = spans[3];
   mark(cues[3] - 0.047 * dur);
   arc(pt(3, 510, 280.2), pt(3, 545, 280.2), jet);
   mark(cues[3] + 0.069 * dur);
@@ -418,7 +423,7 @@ function thread(boxes, top, ratio, phases) {
   feed(3, pt(4, 93, 260), pt(4, 12, 265));
   arc(pt(4, 159, 256), pt(4, 78, 75), pt(4, 249, 75));
   arc(pt(4, 331, 75), pt(4, 384, 125), pt(4, 384, 203));
-  const d4 = height - top + boxes[4].height;
+  const d4 = spans[4];
   mark(cues[4] - 0.145 * d4);
   arc(pt(4, 384, 236), pt(4, 384, 302), pt(4, 384, 328));
   mark(cues[4] + 0.066 * d4);
@@ -459,9 +464,8 @@ function thread(boxes, top, ratio, phases) {
     [u, v] = [marks[5][1], marks[6][1]];
   for (let i = 0; i < points.length; i++) {
     const [x, y] = points[i],
-      [X, Y] = points[Math.min(i + 1, points.length - 1)],
-      k = Math.atan2(Y - y, X - x);
-    points[i][2] = k;
+      next = points[i + 1];
+    points[i][2] = next ? Math.atan2(next[1] - y, next[0] - x) : points[i - 1][2];
     if (i >= l && i <= r) {
       let f = (i - l) / (r - l);
       points[i][0] = port[0] + f * (jet[0] - port[0]);
@@ -506,7 +510,7 @@ function thread(boxes, top, ratio, phases) {
     stroke(col, alpha, w);
   }
   const spread = narrow ? 1.74 : 2.42;
-  const focus = ease((t - 0.415) / 0.05) * (1 - ease((t - 0.6) / 0.1));
+  const focus = still ? 0 : ease((t - 0.415) / 0.05) * (1 - ease((t - 0.6) / 0.1));
   for (let j = -5; j <= 5; j++) {
     if (j) line(0, points.length - 1, j * spread, blue, 0.25 - 0.023 * abs(j), 0.84);
   }
@@ -623,7 +627,7 @@ function unavailable() {
 }
 function render(now) {
   pending = false;
-  if (!alive || document.hidden) return;
+  if (!alive || document.hidden || !visual.matches) return;
   try {
     draw(now);
   } catch {
@@ -635,18 +639,27 @@ function draw(now) {
     room = Math.max(1, innerHeight - top),
     ratio = Math.min(devicePixelRatio || 1, 2);
   const boxes = prints.map((el) => el.getBoundingClientRect());
+  if (boxes.some((b) => !b.width || !b.height)) return;
+  // On very tall displays the jet and drop would overlap. Leave at least a
+  // third of each gap for travel (the two beats use 0.069 + 0.145 of a span).
+  const spans = boxes.map((b) => room + b.height);
+  const center = (i) => boxes[i].top + boxes[i].height / 2;
+  for (const i of [3, 4]) {
+    const gap = Math.min(center(i) - center(i - 1), center(i + 1) - center(i));
+    spans[i] = Math.min(spans[i], 3 * gap);
+  }
   const settled = advance(now, room, boxes),
     phases = boxes.map((b, i) =>
       reduce.matches
         ? 0.63
         : i === 0
           ? clamp((top - b.top + 65 + (inkY - scrollY)) / b.height)
-          : clamp((innerHeight - b.top + (inkY - scrollY)) / (room + b.height)),
+          : clamp(0.5 + ((innerHeight + top) / 2 - center(i) + (inkY - scrollY)) / spans[i]),
     );
   for (let i = 0; i < prints.length; i++) {
     let el = prints[i],
       b = boxes[i];
-    if (b.bottom < top - 5 || b.top > innerHeight + 5 || !b.width) continue;
+    if (b.bottom < top - 5 || b.top > innerHeight + 5) continue;
     let t = phases[i];
     let width = Math.round(b.width * ratio),
       height = Math.round(b.height * ratio);
@@ -676,12 +689,12 @@ function draw(now) {
     }
     c.restore();
   }
-  thread(boxes, top, ratio, phases);
+  thread(boxes, top, ratio, phases, spans);
   if (!settled) schedule();
 }
 
 function schedule() {
-  if (!pending && alive) {
+  if (!pending && alive && visual.matches) {
     pending = true;
     requestAnimationFrame(render);
   }
@@ -720,5 +733,12 @@ function start() {
   main.classList.add("engraved");
   render(performance.now());
 }
-plate.src = "/pipe-elbow.webp";
-plate.decode().then(start).catch(unavailable);
+function syncDisplay() {
+  if (!visual.matches) return;
+  if (!plate.src) {
+    plate.src = "/pipe-elbow.webp";
+    plate.decode().then(start).catch(unavailable);
+  } else schedule();
+}
+visual.addEventListener("change", syncDisplay, { signal: events.signal });
+syncDisplay();
