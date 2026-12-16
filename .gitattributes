@@ -6,4 +6,4 @@
 *.yml text eol=lf
 
 # Keep the tuned smoothscroll assets byte-identical on Windows checkouts.
-/public/residential-plate/scroll/* -text
+/src/residential-plate/scroll/* -text

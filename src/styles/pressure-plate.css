@@ -11,7 +11,10 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: var(--stock);
+  background-color: #112233;
+  background-image:
+    linear-gradient(to bottom, transparent calc(100% - 56px), var(--navy) 100%),
+    linear-gradient(90deg, #132437, #101f2f);
   color: var(--cream);
 }
 .plate-impression {
@@ -23,12 +26,20 @@
   z-index: -1;
   pointer-events: none;
   visibility: hidden;
+  opacity: 0;
 }
 .press-ready .plate-impression {
-  will-change: transform;
+  will-change: transform, opacity;
 }
 .pressure-print.impressed .plate-impression {
   visibility: visible;
+  opacity: 1;
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@starting-style {
+  .pressure-print.impressed .plate-impression {
+    opacity: 0;
+  }
 }
 .pressure-print h1,
 .pressure-print h2,
@@ -512,9 +523,17 @@
   z-index: -1;
   pointer-events: none;
   visibility: hidden;
+  opacity: 0;
 }
 .impressed .press-cuts {
   visibility: visible;
+  opacity: 1;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+}
+@starting-style {
+  .impressed .press-cuts {
+    opacity: 0;
+  }
 }
 .joint-bed {
   display: none;
@@ -682,6 +701,13 @@ body:has(.pressure-print.impressed) .return-plate {
   width: 100%;
   z-index: -1;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@starting-style {
+  body:has(.pressure-print.impressed) .return-plate {
+    opacity: 0;
+  }
 }
 .pressure-print .qualified-price,
 .pressure-print .qualified-price .fact-v {
