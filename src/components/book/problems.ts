@@ -1,10 +1,8 @@
 // Booking question 1, in the customer's words. Each problem maps to exactly one service in
-// src/data/services.ts, so the radio's value is that service's slug (?job=<slug> links keep
+// src/data/services.ts, so the choice's value is that service's slug (?job=<slug> links keep
 // working). Every price shown comes from that service's `prices`, picked
 // by row, so a leak shows the leak repairs and not a whole-house repipe.
 import { services, type Service } from "../../data/services";
-import { facts } from "../../data/facts";
-
 import { jobs } from "../../data/requestRules.js";
 
 type Def = { slug: keyof typeof jobs; rows: number[]; urgent?: string };
@@ -24,9 +22,3 @@ export const problems: Problem[] = defs.map((d) => {
   if (!service) throw new Error(`problems.ts: no service "${d.slug}"`);
   return { ...d, words: jobs[d.slug], service, prices: d.rows.map((i) => service.prices[i]) };
 });
-
-// What the status line announces when a problem is picked (screen readers).
-export const sayFor = (p: Problem | null) =>
-  p
-    ? `${p.words}. Price for ${p.prices[0].job.toLowerCase()}: ${p.prices[0].range}. On-site estimate ${facts.calloutFee.value}, ${facts.calloutCredited.value}.`
-    : `Something else. On-site estimate ${facts.calloutFee.value}, ${facts.calloutCredited.value}.`;

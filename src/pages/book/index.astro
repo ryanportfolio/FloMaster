@@ -1,307 +1,104 @@
 ---
-// Booking page. Four questions, each marked with the logo ring and answered on its own tag:
-// question 1's price tag, question 2's arrival board, stamped tags for the address and the
-// phone. The header's work order fills in as the questions are answered. The cost summary
-// hangs each charge on the point in the visit where it applies, and comes before the
-// "Request this time" button on a phone. Booking details reach /book/confirmed through session
-// storage only.
 import Base from "../../layouts/Base.astro";
 import Fact from "../../components/Fact.astro";
+import Logo from "../../components/Logo.astro";
 import Icon from "../../components/Icon.astro";
-import WorkOrderCard from "../../components/book/WorkOrderCard.astro";
-import StepMark from "../../components/book/StepMark.astro";
 import StepProblem from "../../components/book/StepProblem.astro";
 import StepWhen from "../../components/book/StepWhen.astro";
-import VTag from "../../components/book/VTag.astro";
-import CostTags from "../../components/book/CostTags.astro";
-import CallbackHull from "../../components/book/CallbackHull.astro";
+import VisitFees from "../../components/book/VisitFees.astro";
+import CallbackForm from "../../components/CallbackForm.astro";
+import { facts } from "../../data/facts";
 import { problems } from "../../components/book/problems";
-import { facts, isPublicBuild } from "../../data/facts";
-import { zips, sometimes } from "../../data/area";
-
-const priceMap = Object.fromEntries(problems.map((p) => [p.slug, p.prices]));
+import "../../styles/visit.css";
 ---
-<Base title="Request a visit" description="Request a FloMasters plumbing visit. Wait for Antonio to confirm the time by text.">
-  <div class="bp" data-bp data-count="0">
-    <section class="book-head navy on-navy">
-      <div class="wrap bh">
-        <div class="bh-intro">
-          <h1>Request a visit</h1>
-          <p class="lead"><Fact k="bookingConfirm" text="Your time isn’t booked until I confirm it by text." /></p>
+<Base focused title="Request a visit" description="Request a FloMasters plumbing visit. Wait for Antonio to confirm the time by text.">
+  <div class="visit">
+    <header class="visit-head" data-reveal="off">
+      <a href="/" aria-label="FloMasters home"><Logo class="visit-logo" /></a>
+      <a class="call-link" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call Antonio</a>
+    </header>
+    <noscript>Please turn on JavaScript to request a visit or call {facts.phone.value}.</noscript>
+    <form data-book novalidate method="post" action="/book">
+      <aside class="steps" aria-label="Request progress">
+        <p>Request a visit</p>
+        <ol>
+          {['Problem', 'Preferred time', 'Your details'].map((label, i) => (
+            <li data-progress={i + 1} aria-current={i === 0 ? 'step' : undefined}>
+              <span class="num" aria-hidden="true">{i + 1}</span>
+              <span data-step-name data-default={label}>{label}</span>
+              {i < 2 && <button type="button" class="text-btn" data-edit={i + 1} aria-label={`Edit ${label.toLowerCase()}`} hidden>Edit</button>}
+            </li>
+          ))}
+        </ol>
+      </aside>
+      <div class="questions">
+        <div class="visit-nav" data-reveal="off">
+          <button class="text-btn" type="button" data-back hidden>Back</button>
+          <span class="mobile-count">Step <span data-number>1</span> of 3</span>
+          <a href="#callback">Call me back</a>
         </div>
-        <WorkOrderCard />
-      </div>
-    </section>
-
-    <section class="section form-sec">
-      <div class="wrap">
-        <form class="bookform" data-book novalidate method="post" action="/book" data-zips={JSON.stringify(zips)} data-sometimes={JSON.stringify(sometimes)} data-prices={JSON.stringify(priceMap)} data-price-open={String(!isPublicBuild && facts.priceRanges.status === "open")}>
-          <p class="error-summary" role="alert" data-summary></p>
-
-          <div class="qs">
-            <StepProblem />
+        <section data-panel="1">
+          <h1 tabindex="-1">What's going on?</h1>
+          <StepProblem />
+        </section>
+        <section data-panel="2" data-reveal="off" hidden>
+          <h1 tabindex="-1">When works for you?</h1>
+          {problems.filter(p => p.urgent).map(p => <p class="urgent" data-urgent={p.slug} hidden>{p.urgent}</p>)}
+          <div class="field" data-other hidden>
+            <label for="other-note">What's going on? (optional)</label>
+            <input id="other-note" name="note" maxlength="500" type="text" autocomplete="off" />
+          </div>
+          <fieldset aria-label="Preferred time" aria-describedby="err-when" data-calendar>
             <StepWhen />
-
-            <fieldset class="step" id="f-where" data-step="where">
-              <legend><StepMark n={3} /> <span class="lg-t">Location<span class="visually-hidden" data-state></span></span></legend>
-              <div class="addr">
-                <div class="field">
-                  <label for="street">Street address</label>
-                  <input id="street" name="street" maxlength="200" type="text" autocomplete="address-line1" aria-describedby="err-street" />
-                  <span class="error" id="err-street"></span>
-                </div>
-                <div class="field zip">
-                  <label for="zip">ZIP code</label>
-                  <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="zip-status err-zip" />
-                  <span class="error" id="err-zip"></span>
-                </div>
-              </div>
-              <p class="zip-status small" id="zip-status" role="status" data-zip-status></p>
-              <p class="ans-slot"><VTag ans="where-short" /></p>
-            </fieldset>
-
-            <fieldset class="step" id="f-phone" data-step="phone">
-              <legend><StepMark n={4} /> <span class="lg-t">Your mobile number<span class="visually-hidden" data-state></span></span></legend>
-              <div class="field">
-                <label for="phone" class="visually-hidden">Mobile number</label>
-                <input id="phone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint err-phone" data-carry-phone />
-                <span class="hint" id="phone-hint">For texts about this request only. <Fact k="textConsent" /></span>
-                <span class="error" id="err-phone"></span>
-              </div>
-              <p class="ans-slot"><VTag ans="phone" caps /></p>
-            </fieldset>
+          </fieldset>
+          <span class="error" id="err-when" role="alert"></span>
+          <button class="primary" type="button" data-continue>Continue <span aria-hidden="true">→</span></button>
+          <p class="time-help">Can't find a time? <a href="#callback">Ask for a callback</a></p>
+        </section>
+        <section data-panel="3" data-reveal="off" hidden>
+          <h1 tabindex="-1">Your details</h1>
+          <div class="mobile-recap">
+            <div><strong data-recap-job></strong><span data-recap-time></span></div>
+            <button type="button" class="text-btn" data-edit="1" aria-label="Edit problem">Edit</button>
           </div>
-
-          <aside class="side" aria-label="Costs, and what to do in an emergency">
-            <CostTags />
-            <div class="panel urgent">
-              <p><strong>Need help right away?</strong> I can't guarantee an immediate response. If it can't wait, call an emergency plumber.</p>
-              <p>For a scheduled visit, you can contact me anytime.</p>
-              <a class="btn btn--signal btn--block" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> {facts.phone.value}</a>
+          <p class="error" role="alert" data-summary></p>
+          <div class="field address-field">
+            <label for="street">Street address</label>
+            <input id="street" name="street" maxlength="200" type="text" autocomplete="address-line1" aria-describedby="err-street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="streets" />
+            <ul id="streets" role="listbox" aria-label="Suggested addresses" hidden></ul>
+            <span class="visually-hidden" role="status" data-address-status></span>
+            <span class="error" id="err-street"></span>
+          </div>
+          <div class="contact-fields">
+            <div class="field">
+              <label for="zip">ZIP code</label>
+              <input id="zip" name="zip" maxlength="5" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="zip-status err-zip" />
+              <span class="error" id="err-zip"></span>
             </div>
-          </aside>
-
-          <div class="go">
-            <button class="btn btn--navy submit" type="submit" data-submit disabled data-needs-js>Request this time</button>
-            <p data-send-error role="status"></p>
+            <div class="field">
+              <label for="phone">Mobile number</label>
+              <input id="phone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint err-phone" data-carry-phone />
+              <span class="error" id="err-phone"></span>
+            </div>
           </div>
-        </form>
+          <p id="zip-status" class="hint" role="status" data-zip-status></p>
+          <p id="phone-hint" class="hint">Texts about this request only. <Fact k="textConsent" /></p>
+        </section>
       </div>
+      <VisitFees />
+      <div class="send" data-reveal="off" hidden>
+        <button class="primary" type="submit" data-submit disabled data-needs-js>Request this time</button>
+        <p data-send-error role="status"></p>
+        <p class="hint"><Fact k="bookingConfirm" text="Your visit isn't booked until I confirm by text." /></p>
+      </div>
+    </form>
+    <section id="callback" data-reveal="off" hidden>
+      <a href="#visit" data-return>← Back to your request</a>
+      <h1 tabindex="-1">Call me back</h1>
+      <CallbackForm id="cb-book" urgent />
     </section>
-
-    <CallbackHull />
   </div>
 </Base>
-
 <script>
-  import { requestSender } from "../../scripts/submitRequest";
-  import { phoneDigits } from "../../data/requestRules.js";
-  import { answerTexts, fillAnswers, type Booking } from "../../components/book/fmt";
-  type Row = { job: string; range: string };
-  const bp = document.querySelector<HTMLElement>("[data-bp]")!;
-  const form = document.querySelector<HTMLFormElement>("[data-book]")!;
-  const zips: Record<string, string> = JSON.parse(form.dataset.zips!);
-  const sometimes: string[] = JSON.parse(form.dataset.sometimes!);
-  const prices: Record<string, Row[]> = JSON.parse(form.dataset.prices!);
-  const $ = <T extends Element = HTMLElement>(s: string) => form.querySelector<T>(s)!;
-  const zipStatus = $("[data-zip-status]");
-  const summary = $("[data-summary]");
-  const jobStatus = $("[data-job-status]");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const checked = (name: string) => form.querySelector<HTMLInputElement>(`input[name=${name}]:checked`);
-  let tried = false;
-
-  // Pre-select a job from ?job=<service slug> (service page "Book" buttons).
-  const pre = new URLSearchParams(location.search).get("job");
-  if (pre) { const r = form.querySelector<HTMLInputElement>(`input[name=job][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
-  // Carry the phone number between the booking and callback forms (WCAG 3.3.7).
-  try { const saved = sessionStorage.getItem("fm-phone"); if (saved) $<HTMLInputElement>("#phone").value = saved; } catch {}
-  $<HTMLInputElement>("#phone").addEventListener("input", (e) => { try { sessionStorage.setItem("fm-phone", (e.target as HTMLInputElement).value); } catch {} });
-
-  // Question 1's price tag shows through CSS; this announces it and scrolls as much of it into view
-  // as fits without moving the chosen problem (and its focus) under the sticky header.
-  const onJob = (scroll: boolean) => {
-    const job = checked("job");
-    jobStatus.textContent = job?.dataset.say ?? "";
-    const tag = job && document.getElementById(job.getAttribute("aria-controls") ?? "");
-    if (scroll && tag) requestAnimationFrame(() => {
-      const head = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
-      const bar = document.querySelector<HTMLElement>("[data-sticky]");
-      const bottom = bar && !bar.classList.contains("is-waiting") && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().top : innerHeight;
-      const over = tag.getBoundingClientRect().bottom - bottom + 8;
-      const room = (job.closest("label") ?? job).getBoundingClientRect().top - head - 8;
-      if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: reduce.matches ? "auto" : "smooth" });
-    });
-  };
-
-  const zipCheck = () => {
-    const z = $<HTMLInputElement>("#zip").value.trim();
-    if (!/^\d{5}$/.test(z)) { zipStatus.textContent = ""; return null; }
-    const city = zips[z];
-    zipStatus.className = `zip-status small ${city ? "ok" : "no"}`;
-    zipStatus.textContent = !city ? "That ZIP isn't on my list. Call me and I'll tell you if I can help." : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
-    return city ?? null;
-  };
-
-  // The booking as answered so far. A question counts as answered once its answer would pass
-  // validation (an address needs a covered ZIP; a phone needs 10 digits).
-  const current = () => {
-    const job = checked("job"), win = checked("window");
-    const street = $<HTMLInputElement>("#street").value.trim();
-    const zip = $<HTMLInputElement>("#zip").value.trim();
-    const phone = $<HTMLInputElement>("#phone").value.trim();
-    const note = $<HTMLInputElement>("#other-note").value.trim();
-    const city = /^\d{5}$/.test(zip) ? zips[zip] ?? null : null;
-    const digits = phoneDigits(phone);
-    const done = { job: !!job, when: !!win, where: street.length > 3 && !!city, phone: digits.length === 10 };
-    const b: Booking = {
-      job: job ? (job.value === "other" && note ? note : job.dataset.label) : undefined,
-      jobId: job?.value,
-      window: win?.value, windowDay: win?.dataset.dayLabel, windowLabel: win?.dataset.winLabel, windowDate: win?.dataset.date,
-      windowStart: win ? Number(win.dataset.start) : undefined, windowEnd: win ? Number(win.dataset.end) : undefined,
-      street: done.where ? street : undefined, zip: done.where ? zip : undefined, city,
-      phone: done.phone ? phone : undefined,
-    };
-    return { b, done, city, job, win };
-  };
-
-  // Writes the progress onto the page: data-<question> and data-count on the wrapper, data-done
-  // on each answered question, the answer texts, and the state the cost summary reads.
-  const progress = () => {
-    const { b, done, city, job, win } = current();
-    let n = 0;
-    for (const [k, ok] of Object.entries(done)) {
-      bp.toggleAttribute(`data-${k}`, ok);
-      const step = form.querySelector<HTMLElement>(`[data-step="${k}"]`)!;
-      step.toggleAttribute("data-done", ok);
-      step.querySelector("[data-state]")!.textContent = ok ? " (answered)" : "";
-      if (ok) n++;
-    }
-    bp.dataset.count = String(n);
-    document.querySelectorAll("[data-count-text]").forEach((el) => { el.textContent = `${n} of 4 filled in`; });
-    fillAnswers(document, answerTexts(b));
-    const detail = {
-      job: job ? { title: job.dataset.title ?? "", rows: prices[job.value] ?? null } : null,
-      priceOpen: form.dataset.priceOpen === "true",
-      win: win ? { label: `${win.dataset.dayLabel}, ${win.dataset.winLabel}` } : null,
-      city,
-    };
-    (window as unknown as { __fmBook: typeof detail }).__fmBook = detail;
-    document.dispatchEvent(new CustomEvent("fm:book", { detail }));
-  };
-
-  const setErr = (id: string, msg: string, field?: Element | null) => {
-    document.getElementById(id)!.textContent = msg;
-    if (field) msg ? field.setAttribute("aria-invalid", "true") : field.removeAttribute("aria-invalid");
-    return !msg;
-  };
-  // The windows of the days not chosen are hidden, so an error sends focus to the first one shown.
-  const firstWindow = () => [...form.querySelectorAll<HTMLInputElement>("input[name=window]")].find((i) => i.offsetParent !== null) ?? form.querySelector<HTMLElement>("input[name=window]")!;
-  const validate = (focus: boolean) => {
-    const job = checked("job"), win = checked("window");
-    // A page left open past the day of its window: that window has gone.
-    const gone = !!win && win.dataset.date! <= new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-    const street = $<HTMLInputElement>("#street"), zip = $<HTMLInputElement>("#zip"), phone = $<HTMLInputElement>("#phone");
-    const digits = phoneDigits(phone.value);
-    const checks: [boolean, HTMLElement][] = [
-      [setErr("err-job", job ? "" : "Pick the problem closest to yours, or Something else."), form.querySelector<HTMLElement>("input[name=job]")!],
-      [setErr("err-when", gone ? "That day has passed. Reload the page for new days, or ask for a callback below." : win ? "" : "Pick an arrival window, or ask for a callback below."), firstWindow()],
-      [setErr("err-street", street.value.trim().length > 3 ? "" : "Enter the street address where the job is.", street), street],
-      [setErr("err-zip", /^\d{5}$/.test(zip.value.trim()) ? (zipCheck() ? "" : "I don't cover that ZIP online. Please call so we can talk about it.") : "Enter a 5-digit ZIP code.", zip), zip],
-      [setErr("err-phone", digits.length === 10 ? "" : "Enter a 10-digit mobile number so I can text you the confirmation.", phone), phone],
-    ];
-    const bad = checks.filter(([ok]) => !ok);
-    summary.textContent = bad.length && focus ? `${bad.length === 1 ? "One thing needs" : `${bad.length} things need`} fixing before you send this request.` : "";
-    if (bad.length && focus) bad[0][1].focus();
-    return bad.length === 0;
-  };
-
-  form.addEventListener("change", (e) => { if ((e.target as HTMLInputElement).name === "job") onJob(true); progress(); if (tried) validate(false); });
-  form.addEventListener("input", () => { progress(); if (tried) validate(false); });
-  // The callback form below copies its phone number into this form without an input event here.
-  document.addEventListener("input", (e) => {
-    const t = e.target as Element;
-    if (t.matches?.("[data-carry-phone]") && !form.contains(t)) queueMicrotask(() => { progress(); if (tried) validate(false); });
-  });
-  $("#zip").addEventListener("input", zipCheck);
-  onJob(false);
-  zipCheck();
-  progress();
-
-  const send = requestSender(form, $("[data-send-error]"));
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if ($<HTMLButtonElement>("[data-submit]").disabled) return;
-    tried = true;
-    if (!validate(true)) return;
-    const { b } = current();
-    const sent = await send({
-      type: "booking", job: b.jobId, date: b.windowDate, start: b.windowStart,
-      street: b.street, zip: b.zip, phone: b.phone,
-      note: b.jobId === "other" ? $<HTMLInputElement>("#other-note").value.trim() : "",
-    }, "Request sent. Your time isn’t booked until I confirm it by text.");
-    if (!sent) return;
-    // Transfer the receipt once, never in a URL. With storage blocked, keep the
-    // inline success message instead of risking a second submission.
-    try { sessionStorage.setItem("fm-request-sent", JSON.stringify(b)); }
-    catch { return; }
-    location.replace("/book/confirmed");
-  });
+  import "../../components/book/visit";
 </script>
-
-<style>
-  [data-send-error]:empty { display: none; }
-  [data-send-error]:not(.error) { color: var(--ok); font-weight: 700; }
-  /* Header: the intro beside the work order; on a phone the order follows the intro, kept short
-     so question 1 starts on the first screen. */
-  .book-head { padding-block: 1rem 1.25rem; }
-  .bh { display: grid; gap: 0.85rem; align-items: center; }
-  .bh h1 { margin: 0 0 0.25rem; font-size: var(--step-3); }
-  .bh .lead { margin: 0; color: var(--sky-100); font-size: var(--step-0); line-height: 1.45; }
-  @media (min-width: 900px) {
-    .book-head { padding-block: 2rem 2.25rem; }
-    .bh { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: 3rem; }
-  }
-
-  .form-sec { padding-block: 1.25rem var(--space-5); }
-  @media (min-width: 700px) { .form-sec { padding-top: var(--space-4); } }
-
-  /* Questions, then costs, then the button. On wide screens the costs sit beside the questions. */
-  .bookform { display: grid; gap: 0 var(--space-4); }
-  .bookform > * { min-width: 0; }
-  @media (min-width: 1000px) {
-    .bookform { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; }
-    .error-summary, .qs, .go { grid-column: 1; }
-    .error-summary { grid-row: 1; }
-    .qs { grid-row: 2; }
-    .go { grid-row: 3; }
-    .side { grid-column: 2; grid-row: 1 / 4; }
-  }
-  .side { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
-  .urgent { border-top: 5px solid var(--signal); }
-  .urgent p { margin-bottom: 0.75rem; }
-
-  /* The questions. Each is a white card; the marker is the logo ring with the question number. */
-  .bookform :global(.step) { position: relative; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.25rem 1.25rem 0.75rem; margin-bottom: 1rem; }
-  @media (min-width: 700px) { .bookform :global(.step) { padding: 1.5rem 1.75rem 1rem; } }
-  .bookform :global(legend) { float: left; width: 100%; font-family: var(--font-slab); font-size: var(--step-1); font-weight: 700; color: var(--navy-900); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem; }
-  .bookform :global(legend + *) { clear: both; }
-  .bookform :global(.step .error) { margin: 0.5rem 0; }
-  .bookform :global(.step .hint) { margin-bottom: 0.75rem; }
-  .bookform :global(.tagwrap) { font-family: var(--font-body); font-size: 0.875rem; font-weight: 400; }
-  .addr { display: grid; gap: 0 1rem; }
-  @media (min-width: 640px) { .addr { grid-template-columns: 1fr 9rem; } }
-  .addr .field { margin-bottom: 0.75rem; }
-  .zip-status { min-height: 1.6em; margin: 0 0 0.75rem; font-weight: 600; }
-  .zip-status.ok { color: var(--ok); }
-  .zip-status.no { color: #b42318; }
-  /* Stamped answer tags for questions 3 and 4 sit under the answer, so nothing moves above the
-     finger and a long address never runs into the question's heading. */
-  .ans-slot { margin: 0.25rem 0 0.75rem; max-width: none; }
-  .ans-slot:has(:global(.vtag:empty)) { display: none; }
-
-  .submit { width: 100%; min-height: 3.75rem; font-size: 1.25rem; margin-top: 0.5rem; }
-  @media (min-width: 700px) { .submit { width: auto; padding-inline: 2.5rem; } }
-  .error-summary { margin: 0 0 1rem; font-weight: 700; color: #b42318; }
-  .error-summary:empty { display: none; }
-</style>
