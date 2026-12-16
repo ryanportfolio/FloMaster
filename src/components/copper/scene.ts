@@ -44,6 +44,8 @@ export function mount(root: HTMLElement) {
   const button = root.querySelector<HTMLButtonElement>(".pause")!,
     steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     ticks = root.querySelectorAll(".rule b");
+  // The shader and pointer timings describe exactly five repair stages.
+  if (steps.length !== 5) return;
   let p = 0,
     velocity = 0,
     lastStage = -1,
@@ -125,10 +127,11 @@ export function mount(root: HTMLElement) {
     if (s !== lastStage) {
       steps.forEach((el, i) => el.toggleAttribute("data-current", i === s));
       ticks.forEach((el, i) => el.toggleAttribute("data-next", i > s));
-      root.querySelector(".count")!.firstChild!.textContent = `0${s + 1} `;
-      root.querySelector(".call-label")!.textContent =
-        steps[s].firstElementChild!.textContent;
-      root.toggleAttribute("data-tested", s === 4);
+      const count = root.querySelector(".count")?.firstChild;
+      const label = root.querySelector(".call-label");
+      if (count) count.textContent = `0${s + 1} `;
+      if (label) label.textContent = steps[s]?.firstElementChild?.textContent ?? "";
+      root.toggleAttribute("data-tested", s === steps.length - 1);
       lastStage = s;
     }
   }
@@ -158,13 +161,13 @@ export function mount(root: HTMLElement) {
   }
   function draw(time: number) {
     raf = 0;
-    if (failed || !visible || document.hidden) return;
+    if (failed || !visible) return;
     try {
       render(time);
     } catch (error) {
       // A broken first frame or later update must not leave the canvas over the photos.
-      fallback();
       console.error("Copper repair animation stopped", error);
+      fallback();
     }
   }
   function render(time: number) {
@@ -220,6 +223,8 @@ export function mount(root: HTMLElement) {
       gl!.uniform1f(progress, p);
       gl!.uniform1f(clock, t);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      // WebGL can report a failed draw without throwing. Only synchronize on startup.
+      if (!frame && gl!.getError() !== gl!.NO_ERROR) return fallback();
       frame++;
       dirty = false;
     }
@@ -238,11 +243,11 @@ export function mount(root: HTMLElement) {
   function sync() {
     const live = !failed && !motion.matches;
     const activating = live && !root.hasAttribute("data-live");
-    if (activating && document.hidden) return;
     root.toggleAttribute("data-live", live);
-    if (!live) setStage(4);
+    if (!live) setStage(steps.length - 1);
     checkLayout = true;
-    // Paint at the restored scroll offset before exposing an empty canvas.
+    // Keep the pinned height even in a background tab. Paint once at the
+    // restored offset; the visibility check below suspends subsequent frames.
     if (activating) {
       const wasVisible = visible;
       visible = true;
@@ -256,6 +261,8 @@ export function mount(root: HTMLElement) {
     } else invalidate();
   }
   function fallback() {
+    // Collapsing the pinned travel mid-repair would leave the photos far above the viewport.
+    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + travel;
     failed = true;
     io.disconnect();
     ro.disconnect();
@@ -264,6 +271,7 @@ export function mount(root: HTMLElement) {
     motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
     sync();
+    if (pinned) scrollTo({ top: start, behavior: "instant" });
   }
   motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);

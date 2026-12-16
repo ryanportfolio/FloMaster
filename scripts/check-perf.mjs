@@ -45,7 +45,7 @@ try {
   await page.tap("form[data-zipcheck] button");
   // Measure End while the copper repair is visible, without intercepting the key.
   await page.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
-  await page.waitForSelector('#zoom[data-live]', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('#zoom[data-live] canvas')?.sceneFrames >= 2, null, { timeout: 10000 });
   await page.evaluate(() => document.activeElement?.blur());
   await page.waitForTimeout(300);
   await page.keyboard.press("End");

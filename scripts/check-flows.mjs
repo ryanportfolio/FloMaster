@@ -279,19 +279,14 @@ async function run() {
 
     // A failed first draw used to leave the live controls over a black canvas.
     step = 'static repair after a failed first draw';
-    await d.addInitScript(() => {
-      const draw = WebGL2RenderingContext.prototype.drawArrays;
-      WebGL2RenderingContext.prototype.drawArrays = function (...args) {
-        if (this.canvas.closest?.('#zoom')) {
-          window.repairDrawFailed = true;
-          throw new Error('Simulated repair draw failure');
-        }
-        return draw.apply(this, args);
-      };
+    // Reproduce a stale overlay selector before the lazy renderer mounts.
+    await d.route('**/_astro/scene.*.js', async route => {
+      await d.locator('#zoom .callout').evaluate(el => el.remove());
+      await route.continue();
     });
     await d.goto(`${base}/`);
     await d.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
-    await d.waitForFunction(() => window.repairDrawFailed && document.querySelector('#zoom[data-ready]:not([data-live])'));
+    await d.waitForFunction(() => document.querySelector('#zoom[data-ready]:not([data-live]) canvas')?.sceneFrames === 0);
     await d.waitForFunction(() => [...document.querySelectorAll('#zoom img')].filter(img => img.naturalWidth && img.clientWidth).length === 2);
     check('draw failure shows both photos and the final caption without a pause button',
       !await d.locator('#zoom .pause').isVisible() && await d.locator('#zoom .step:last-child[data-current]').isVisible());
