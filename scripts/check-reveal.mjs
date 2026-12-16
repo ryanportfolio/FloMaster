@@ -193,27 +193,30 @@ try {
     await ctx.addInitScript(probe);
     const page = await ctx.newPage();
     await page.goto(base + p, { waitUntil: "commit" });
-    await page.waitForFunction(() => window.fmReveal?.t0 > 0, null, { timeout: 8000 });
-    const target = await page.evaluate(() => {
+    // The pressure engraving has no text reveal. Its actions must work as soon as the
+    // spring mounts, without waiting for the artwork or the site-wide reveal clock.
+    const engraved = p === "/residential";
+    await page.waitForFunction((plate) => plate ? !!window.smoothScroll : window.fmReveal?.t0 > 0, engraved, { timeout: 8000 });
+    const target = await page.evaluate((plate) => {
       const a = document.querySelector("[data-hero-actions] a[href^='tel:']");
       if (!a) return null;
       a.dataset.checkId = "hero-call";
-      if (a.closest('[data-reveal="off"]')) {
+      if (plate || a.closest('[data-reveal="off"]')) {
         const book = document.querySelector('[data-hero-actions] a[href="/book"]');
         const immediate = [a, book].every((el) => el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).opacity === "1" && !el.getAnimations().length);
         return { at: 0, end: 0, immediate };
       }
       const l = window.fmReveal.log.find((x) => x.el === a);
       return l ? { at: l.at, end: l.end } : null;
-    });
+    }, engraved);
     if (!target) { check(`phone ${p}: hero Call found in the reveal`, false); await ctx.close(); continue; }
-    await page.waitForFunction((at) => performance.now() - window.fmReveal.t0 > at + 120, target.at);
-    const box = await page.evaluate(() => { const b = document.querySelector("[data-check-id='hero-call']").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, running: document.querySelector("[data-check-id='hero-call']").getAnimations().some((a) => a.playState === "running"), t: Math.round(performance.now() - window.fmReveal.t0) }; });
+    if (!engraved) await page.waitForFunction((at) => performance.now() - window.fmReveal.t0 > at + 120, target.at);
+    const box = await page.evaluate(() => { const b = document.querySelector("[data-check-id='hero-call']").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, running: document.querySelector("[data-check-id='hero-call']").getAnimations().some((a) => a.playState === "running"), t: Math.round(performance.now() - (window.fmReveal?.t0 ?? 0)) }; });
     await page.touchscreen.tap(box.x, box.y);
     await page.waitForTimeout(150);
     const clicks = await page.evaluate(() => window.__clicks || []);
     const hit = clicks.find((c) => c.id === "hero-call");
-    check(`phone ${p}: a tap on Call during the hero reveal reaches it`, (p === "/" ? target.immediate && !box.running : box.running) && !!hit && hit.href.startsWith("tel:"), `tapped at ${box.t} ms (its reveal ${target.at} to ${target.end} ms), ${clicks.length} click(s)${hit ? ", reached " + hit.href : ""}`);
+    check(`phone ${p}: a tap on Call during the hero reveal reaches it`, (p === "/" || engraved ? target.immediate && !box.running : box.running) && !!hit && hit.href.startsWith("tel:"), `tapped at ${box.t} ms (its reveal ${target.at} to ${target.end} ms), ${clicks.length} click(s)${hit ? ", reached " + hit.href : ""}`);
     await ctx.close();
   }
   {

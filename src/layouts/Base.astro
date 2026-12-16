@@ -8,8 +8,8 @@ import StickyBar from "../components/StickyBar.astro";
 import { facts, isPublicBuild } from "../data/facts";
 import revealJs from "../scripts/reveal.js?raw";
 
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+interface Props { title: string; description: string; plate?: boolean }
+const { title, description, plate = false } = Astro.props;
 const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Hampton Roads` : `${title} | ${facts.shortName.value}`;
 ---
 <!doctype html>
@@ -25,7 +25,7 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
     <link rel="preload" href={slabUrl} as="font" type="font/woff2" crossorigin />
     {/* Load reveal (src/scripts/reveal.js): with scripting on, main waits at a trace of opacity
         until the reveal script after it has set each part's start. */}
-    <script is:inline>document.documentElement.classList.add("fm-rv");</script>
+    {!plate && <script is:inline>document.documentElement.classList.add("fm-rv");</script>}
     {!isPublicBuild && (
       <script is:inline>
         (() => {
@@ -56,7 +56,7 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
       <slot />
     </main>
     {/* Before the first paint, so the first frame already shows where each part starts. */}
-    <script is:inline set:html={revealJs}></script>
+    {!plate && <script is:inline set:html={revealJs}></script>}
     <Footer />
     <StickyBar />
     <script>document.querySelectorAll("[data-needs-js]").forEach((b) => b.removeAttribute("disabled"));</script>
