@@ -58,6 +58,7 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
     {/* Before the first paint, so the first frame already shows where each part starts. */}
     {!plate && <script is:inline set:html={revealJs}></script>}
     {!focused && <Footer />}
+    <slot name="after-footer" />
     {!focused && <StickyBar />}
     <script>document.querySelectorAll("[data-needs-js]").forEach((b) => b.removeAttribute("disabled"));</script>
     {/* Prerender likely next pages, so following a link shows the next page at once (its load

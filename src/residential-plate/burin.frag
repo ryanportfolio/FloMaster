@@ -7,6 +7,7 @@ uniform vec4 joint;  // left & right riser, repair level, turn radius
 uniform vec4 loom;  // fan inlet/outlet, shaft radius, repair radius
 uniform vec4 page;  // end of mouth, work-order foot, sheet height, settled sleeve (0..1)
 uniform vec4 hand;  // opening stroke, scroll pressure, pointer x & y
+uniform float reveal; // 0..1 directional ink emergence on load
 out vec4 ink;
 const float PI = 3.14159265;
 const vec3 blue = vec3(0.52, 0.72, 0.83), copper = vec3(0.92, 0.55, 0.33), cream = vec3(1.0, 0.88, 0.71);
@@ -193,6 +194,13 @@ void main() {
     vec3 alloy = mix(copper, blue, 0.78*page.w), tint = mix(alloy, cream, 0.19+0.48*polish);
     col = bg*0.32+tint*(0.055+face*flank+0.17*hatch+0.37*ridge+land*bands*(0.29+0.33*polish)+0.42*plane*(1.0-land));
     col+=tint*0.69*line((bevel-0.80)*jr, 0.85);
+  }
+  if (reveal<0.999) {
+    float flow = clamp((p.x/W)*0.68+max(0.0, (p.y-bend.z)/max(view.y, 1.0))*0.42, 0.0, 1.0);
+    float front = mix(-0.32, 1.38, reveal);
+    float mask = smoothstep(flow-0.52, flow+0.08, front);
+    float veil = smoothstep(0.0, 0.25, reveal)*0.14;
+    col = mix(bg, col, clamp(mask+veil*(1.0-flow*0.5), 0.0, 1.0)*smoothstep(0.0, 0.18, reveal));
   }
   ink = vec4(col, 1.0);
 }

@@ -1,3 +1,59 @@
+import heroFragSource from "./burin-hero.frag";
+import fullFragSource from "./burin.frag";
+
+const VERT_SOURCE = `#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const UNIFORMS = ["view", "bend", "joint", "loom", "page", "hand", "reveal"];
+
+async function compileProgram(gl, parallel, fragSource, isAborted) {
+  if (gl.isContextLost() || isAborted()) return null;
+  const program = gl.createProgram();
+  if (!program) return null;
+  function attach(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    return shader;
+  }
+  const vs = attach(gl.VERTEX_SHADER, VERT_SOURCE);
+  const fs = attach(gl.FRAGMENT_SHADER, fragSource);
+  gl.linkProgram(program);
+  gl.flush();
+  // Let the GPU process compile and link asynchronously instead of blocking first paint or input.
+  if (parallel) {
+    while (
+      !gl.isContextLost() &&
+      !isAborted() &&
+      gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false
+    ) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  } else {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  if (gl.isContextLost()) return null;
+  if (isAborted()) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    gl.deleteProgram(program);
+    return null;
+  }
+  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+  const errorLog = linked
+    ? ""
+    : [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program)]
+        .filter(Boolean)
+        .join("\n");
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!linked) {
+    gl.deleteProgram(program);
+    throw Error(errorLog || "Pressure plate shader link failed");
+  }
+  const u = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]));
+  return { program, u };
+}
+
 // The small overscan belongs to the page, not the viewport. On a display faster than
 // our drawing rate even an intervening spring step carries every cut along with its text.
 export async function pressPlate(root, spring) {
@@ -17,65 +73,43 @@ export async function pressPlate(root, spring) {
   if (!gl) return fallback(root);
   // Enable parallel compilation before compileShader/linkProgram so ANGLE compiles off the GPU main thread.
   const parallel = gl.getExtension("KHR_parallel_shader_compile");
-  const res = await fetch(new URL("./burin.frag", import.meta.url));
-  if (!res.ok) throw Error("Pressure plate unavailable");
-  const fragSource = await res.text();
-  if (gl.isContextLost()) return fallback(root);
-  const program = gl.createProgram();
-  if (!program) return fallback(root);
-  function attach(type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    return shader;
-  }
-  const vs = attach(
-    gl.VERTEX_SHADER,
-    `#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`,
-  );
-  const fs = attach(gl.FRAGMENT_SHADER, fragSource);
-  gl.linkProgram(program);
-  gl.flush();
-  // Let the GPU process compile and link asynchronously instead of blocking first paint or input.
-  if (parallel) {
-    while (
-      !gl.isContextLost() &&
-      gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false
-    ) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    }
-  } else {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }
-  if (gl.isContextLost()) return fallback(root);
-  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
-  const errorLog = linked
-    ? ""
-    : [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program)]
-        .filter(Boolean)
-        .join("\n");
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!linked) {
-    gl.deleteProgram(program);
-    throw Error(errorLog || "Pressure plate shader link failed");
-  }
-  gl.useProgram(program);
-  const u = Object.fromEntries(
-    ["view", "bend", "joint", "loom", "page", "hand"].map((name) => [
-      name,
-      gl.getUniformLocation(program, name),
-    ]),
-  );
-  const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
-  const stats = (canvas.press = { draws: 0, ratio: 1, stride: 1, opening: true });
+  const events = new AbortController(),
+    options = { signal: events.signal };
+  const isAborted = () => events.signal.aborted;
+
   const bed = repair.querySelector(".joint-bed"),
     cuts = root.querySelector(".press-cuts");
   const fixture = root.querySelector('[data-service="fixtures"]'),
     foot = root.querySelector(".order-foot");
-  const events = new AbortController(),
-    options = { signal: events.signal };
+  const initialScroll = -spring.y.get();
+  const rootRect = root.getBoundingClientRect();
+  const bedRect = bed.getBoundingClientRect();
+  const approxCutoff = bedRect.top - rootRect.top;
+  const initialY = -rootRect.top;
+  const approxSliceBottom = Math.max(0, initialY - innerHeight * 0.17) + innerHeight * 1.34;
+  // Use the fast Stage 1 hero shader only when the initial viewport slice (+ overscan) stays above the repair joint.
+  const useHeroFirst = approxSliceBottom < approxCutoff;
+  let active = await compileProgram(
+    gl,
+    parallel,
+    useHeroFirst ? heroFragSource : fullFragSource,
+    isAborted,
+  );
+  if (!active || gl.isContextLost()) return fallback(root);
+  gl.useProgram(active.program);
+
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
+  const stats = (canvas.press = {
+    draws: 0,
+    ratio: 1,
+    stride: 1,
+    opening: true,
+    stage: useHeroFirst ? "hero" : "full",
+    reveal: 0,
+  });
+  const REVEAL_MS = 1600;
+  const REVEAL_SCROLL_MS = 420;
+  const startsScrolled = initialScroll > innerHeight * 0.45;
   let w,
     h,
     vh,
@@ -85,18 +119,24 @@ export async function pressPlate(root, spring) {
     outlet,
     mouthEnd,
     margin,
+    turnRadius = 0,
     loomStart = 0,
     loomEnd = 0,
     repairRadius = 0,
     origin = NaN;
+  let bendArgs = null,
+    jointArgs = null,
+    loomArgs = null;
   let scale = 1,
     scroll = -spring.y.get(),
     px = 0,
     py = 0,
     drawnPx = 0,
     drawnPy = 0,
-    opening = 0;
+    opening = 0,
+    reveal = reduce.matches || startsScrolled ? 1 : 0;
   let raf = 0,
+    revealRaf = 0,
     pending = 0,
     pointerTimer = 0,
     impressed = false,
@@ -104,11 +144,22 @@ export async function pressPlate(root, spring) {
     last = -Infinity,
     lastPointerPaint = -Infinity,
     first = performance.now(),
+    revealStart = first,
+    revealAccelFrom = 0,
+    revealAccelAt = 0,
     previous = 0;
   let interval = 16.667,
     cost = 0,
     headroom = 0,
     samples = [];
+  stats.reveal = reveal;
+
+  function syncStaticUniforms() {
+    if (!active) return;
+    if (bendArgs) gl.uniform4f(active.u.bend, ...bendArgs);
+    if (jointArgs) gl.uniform4f(active.u.joint, ...jointArgs);
+    if (loomArgs) gl.uniform4f(active.u.loom, ...loomArgs);
+  }
 
   function allocate() {
     stats.ratio = Math.min(devicePixelRatio || 1, 2) * scale;
@@ -181,12 +232,12 @@ export async function pressPlate(root, spring) {
         label = link.firstElementChild;
       const range = document.createRange();
       range.selectNodeContents(label.firstChild);
-      const last = Array.from(range.getClientRects()).at(-1);
-      if (!last) continue;
+      const lastRect = Array.from(range.getClientRects()).at(-1);
+      if (!lastRect) continue;
       const x = b.left - box.left,
         y = b.top - box.top - 0.5,
-        base = last.bottom - box.top + 4;
-      const tip = Math.min(last.right - box.left + 5, b.right - box.left - 1),
+        base = lastRect.bottom - box.top + 4;
+      const tip = Math.min(lastRect.right - box.left + 5, b.right - box.left - 1),
         lip = Math.min(9, (base - y) / 3);
       stroke(
         `M${x + 2} ${y} Q${x - lip} ${y} ${x - lip} ${y + lip} V${base - lip} Q${x - lip} ${base} ${x + 2} ${base} H${tip} m-5 -3.4 l5 3.4 -5 3.4`,
@@ -200,7 +251,8 @@ export async function pressPlate(root, spring) {
     loomStart = start;
     loomEnd = end;
     repairRadius = jr;
-    gl.uniform4f(u.loom, start, end, radius, jr);
+    loomArgs = [start, end, radius, jr];
+    gl.uniform4f(active.u.loom, ...loomArgs);
   }
 
   // Eight indexed blades leave the end of the shaft. Unroll each one on its
@@ -262,16 +314,16 @@ export async function pressPlate(root, spring) {
       );
     }
     // Past the eighth impression the plate repeats its established pitch.
-    const top = neck + pitch * 8;
+    const topPos = neck + pitch * 8;
     const defs = Array.from(
       { length: 8 },
       (_, i) =>
         `<linearGradient id="return-ink-${i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${neck + i * pitch}"><stop stop-color="${i % 2 ? "#b0c2be" : "#a5cbd2"}"/><stop offset="1" stop-color="#213f66"/></linearGradient>`,
     );
     defs.push(
-      `<pattern id="return-stock" patternUnits="userSpaceOnUse" x="${hinge - 24}" y="${top - 2.5}" width="96" height="24"><path fill="none" stroke="#213f66" stroke-width="5" d="M-24 20.5 C-8 20.5 8 2.5 24 2.5 S56 20.5 72 20.5 S104 2.5 120 2.5"/></pattern>`,
+      `<pattern id="return-stock" patternUnits="userSpaceOnUse" x="${hinge - 24}" y="${topPos - 2.5}" width="96" height="24"><path fill="none" stroke="#213f66" stroke-width="5" d="M-24 20.5 C-8 20.5 8 2.5 24 2.5 S56 20.5 72 20.5 S104 2.5 120 2.5"/></pattern>`,
     );
-    returnPlate.innerHTML = `<defs>${defs.join("")}</defs>${paths.join("")}<rect x="0" y="${top - 2.5}" width="100%" height="100%" fill="url(#return-stock)"/>`;
+    returnPlate.innerHTML = `<defs>${defs.join("")}</defs>${paths.join("")}<rect x="0" y="${topPos - 2.5}" width="100%" height="100%" fill="url(#return-stock)"/>`;
   }
 
   function sizeViewport() {
@@ -294,10 +346,13 @@ export async function pressPlate(root, spring) {
       left = (mobile ? 0.058 : 0.082) * w;
     const shaft = Math.min(w * (mobile ? 0.022 : 0.019), 34);
     level = slot.top - box.top + slot.height * 0.51;
+    turnRadius = Math.min(slot.height * 0.255, (right - left) * 0.17);
     mouthEnd = hero.getBoundingClientRect().bottom - box.top;
     outlet = foot.getBoundingClientRect().bottom - box.top + 5;
-    gl.uniform4f(u.bend, (mobile ? 0.785 : 0.793) * w - R, R, r * 1.33, r);
-    gl.uniform4f(u.joint, left, right, level, Math.min(slot.height * 0.255, (right - left) * 0.17));
+    bendArgs = [(mobile ? 0.785 : 0.793) * w - R, R, r * 1.33, r];
+    jointArgs = [left, right, level, turnRadius];
+    gl.uniform4f(active.u.bend, ...bendArgs);
+    gl.uniform4f(active.u.joint, ...jointArgs);
     engrave(box, left, right, shaft, Math.min(slot.height * 0.148, (right - left) * 0.108));
     discharge(box, right, shaft);
     allocate();
@@ -350,9 +405,15 @@ export async function pressPlate(root, spring) {
       origin = next;
       canvas.style.transform = `translate3d(0,${origin}px,0)`;
     }
+    if (!impressed) {
+      first = now;
+      revealStart = now;
+      previous = now;
+    }
     // Position, not a timer, closes the union as the actual repair passes through view.
     const progress = clamp((y + vh * 0.84 - level) / (vh * 0.64), 0, 1);
     const closure = reduce.matches ? 0.57 : progress * progress * (3 - 2 * progress);
+    const u = active.u;
     gl.uniform4f(u.view, w, h, origin, stats.ratio);
     gl.uniform4f(u.page, mouthEnd, outlet, extent, closure);
     gl.uniform4f(
@@ -362,25 +423,54 @@ export async function pressPlate(root, spring) {
       reduce.matches ? 0 : px,
       reduce.matches ? 0 : py,
     );
+    gl.uniform1f(u.reveal, reduce.matches ? 1 : reveal);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     drawnPx = px;
     drawnPy = py;
     last = now;
     stats.draws++;
+    stats.reveal = reveal;
     if (!impressed) {
       impressed = true;
       root.classList.add("impressed");
     }
   }
+  function cancelReveal() {
+    if (revealRaf) {
+      cancelAnimationFrame(revealRaf);
+      revealRaf = 0;
+    }
+  }
+  function tickReveal(now) {
+    revealRaf = 0;
+    if (events.signal.aborted || reduce.matches || document.hidden || !visible || contrast.matches) {
+      reveal = 1;
+      stats.reveal = 1;
+      return;
+    }
+    const t = clamp((now - revealAccelAt) / REVEAL_SCROLL_MS, 0, 1);
+    const eased = 1 - (1 - t) * (1 - t) * (1 - t);
+    reveal = revealAccelFrom + (1 - revealAccelFrom) * eased;
+    paint(now, reveal >= 1);
+    if (reveal < 1) revealRaf = requestAnimationFrame(tickReveal);
+  }
   function finishOpening() {
-    // Keep the current phase when scrolling interrupts the opening wave.
+    // Keep the current phase when scrolling interrupts the opening wave,
+    // while smoothly finishing any in-flight ink reveal so it never freezes or pops.
     stats.opening = false;
     cancelAnimationFrame(raf);
     raf = 0;
+    if (reveal < 1 && !revealRaf && !reduce.matches && !events.signal.aborted && !document.hidden && visible && !contrast.matches) {
+      revealAccelFrom = reveal;
+      revealAccelAt = performance.now();
+      revealRaf = requestAnimationFrame(tickReveal);
+    }
   }
   function intro(now) {
     raf = 0;
     if (reduce.matches || document.hidden || !visible || contrast.matches) {
+      reveal = 1;
+      stats.reveal = 1;
       finishOpening();
       return;
     }
@@ -393,9 +483,20 @@ export async function pressPlate(root, spring) {
         stats.stride = clamp(Math.ceil((1000 / 60 - 0.45) / interval), 1, 8);
       }
     }
+    const prevReveal = reveal;
+    if (reveal < 1) {
+      const rt = clamp((now - revealStart) / REVEAL_MS, 0, 1);
+      const smooth = rt * rt * (3 - 2 * rt);
+      const easeOut = 1 - (1 - rt) * (1 - rt);
+      reveal = 0.35 * easeOut + 0.65 * smooth;
+    }
     opening = clamp((now - first) / 1950, 0, 1);
-    if (opening === 1) finishOpening();
-    paint(now, opening === 1);
+    const finishedReveal = prevReveal < 1 && reveal >= 1;
+    if (opening === 1) {
+      reveal = 1;
+      finishOpening();
+    }
+    paint(now, opening === 1 || finishedReveal);
     if (stats.opening) raf = requestAnimationFrame(intro);
   }
   const unsubscribe = spring.y.on("change", (position) => {
@@ -466,6 +567,9 @@ export async function pressPlate(root, spring) {
       root.classList.remove("impressed");
     }
     opening = 1;
+    reveal = 1;
+    stats.reveal = 1;
+    cancelReveal();
     finishOpening();
     paint(performance.now(), true);
   }
@@ -473,30 +577,43 @@ export async function pressPlate(root, spring) {
   [root, hero, repair, fixture, foot, footer].forEach((n) => observer.observe(n));
   // The phone address bar can resize the viewport on every step of a fling.
   // ResizeObserver handles geometry changes. Don't recut every price for height alone.
-  addEventListener("resize", () => {
-    if (vh === innerHeight && stats.ratio === Math.min(devicePixelRatio || 1, 2) * scale) return;
-    sizeViewport();
-    allocate();
-    paint(performance.now(), true);
-  }, options);
+  addEventListener(
+    "resize",
+    () => {
+      if (vh === innerHeight && stats.ratio === Math.min(devicePixelRatio || 1, 2) * scale) return;
+      sizeViewport();
+      allocate();
+      paint(performance.now(), true);
+    },
+    options,
+  );
   reduce.addEventListener("change", visibility, options);
   contrast.addEventListener("change", visibility, options);
   document.addEventListener("visibilitychange", visibility, options);
   const io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (!visible) finishOpening();
-    else paint(performance.now(), true);
+    if (!visible) {
+      cancelReveal();
+      finishOpening();
+    } else paint(performance.now(), true);
   });
   function stop() {
     cancelAnimationFrame(pending);
+    cancelReveal();
     clearTimeout(pointerTimer);
     pointerTimer = 0;
     impressed = false;
-    finishOpening();
+    stats.opening = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
     unsubscribe();
     events.abort();
     io.disconnect();
     observer.disconnect();
+    if (active && !gl.isContextLost()) {
+      gl.deleteProgram(active.program);
+      active = null;
+    }
     returnPlate.remove();
     fallback(root);
   }
@@ -507,7 +624,34 @@ export async function pressPlate(root, spring) {
     if (gl.isContextLost()) return stop();
     measure();
     if (!reduce.matches && stats.opening) raf = requestAnimationFrame(intro);
-    else finishOpening();
+    else {
+      reveal = 1;
+      stats.reveal = 1;
+      finishOpening();
+    }
+    if (useHeroFirst && !isAborted()) {
+      // Upgrade from the fast Stage 1 hero shader to the full pressure-plate shader in the background.
+      compileProgram(gl, parallel, fullFragSource, isAborted)
+        .then((full) => {
+          if (!full || isAborted() || gl.isContextLost()) {
+            if (full && !gl.isContextLost()) gl.deleteProgram(full.program);
+            return;
+          }
+          const prev = active;
+          active = full;
+          gl.useProgram(active.program);
+          syncStaticUniforms();
+          if (prev) gl.deleteProgram(prev.program);
+          stats.stage = "full";
+          const y = scroll - top;
+          if (y + vh + margin > level - turnRadius - repairRadius * 2 || reveal < 1 || stats.opening) {
+            paint(performance.now(), true);
+          }
+        })
+        .catch(() => {
+          if (!isAborted()) stop();
+        });
+    }
   } catch {
     stop();
   }
@@ -518,31 +662,42 @@ function fallback(root) {
   // place, including when the GPU context disappears while a tab is in the background.
   const spring = window.smoothScroll;
   const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom || 0;
-  const anchor = spring && scrollY > 0 && Array.from(document.querySelectorAll(
-    "[data-service] h2, .account-note, .tariff tr, .coverage, .last-order h2, .order-lines a, .site-footer",
-  )).find(el => {
-    const rect = el.getBoundingClientRect();
-    return rect.bottom > header && rect.top < innerHeight;
-  });
+  const anchor =
+    spring &&
+    scrollY > 0 &&
+    Array.from(
+      document.querySelectorAll(
+        "[data-service] h2, .account-note, .tariff tr, .coverage, .last-order h2, .order-lines a, .site-footer",
+      ),
+    ).find((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > header && rect.top < innerHeight;
+    });
   const before = anchor ? anchor.getBoundingClientRect().top : 0;
   root.classList.remove("impressed");
   document.documentElement.classList.remove("press-ready");
   if (!anchor) return;
   // Wait for the spring's ResizeObserver to extend the spacer before scrolling.
   const native = scrollY;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (scrollY !== native) return;
-    const y = anchor.getBoundingClientRect().top - spring.y.get() - before;
-    window.scrollTo({ top: y, behavior: "instant" });
-    spring.scrollY.set(scrollY);
-    spring.y.jump(-scrollY);
-  }));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (scrollY !== native) return;
+      const y = anchor.getBoundingClientRect().top - spring.y.get() - before;
+      window.scrollTo({ top: y, behavior: "instant" });
+      spring.scrollY.set(scrollY);
+      spring.y.jump(-scrollY);
+    }),
+  );
 }
 
 function start() {
   const root = document.querySelector("[data-pressure-plate]");
   if (root) pressPlate(root, window.smoothScroll).catch(() => fallback(root));
 }
+function scheduleStart() {
+  // Let first paint commit (FCP/LCP) before cold WebGL2 context initialization.
+  requestAnimationFrame(() => setTimeout(start, 0));
+}
 // A speculative visit can stay hidden longer than the entire opening gesture.
-if (document.prerendering) document.addEventListener("prerenderingchange", start, { once: true });
-else start();
+if (document.prerendering) document.addEventListener("prerenderingchange", scheduleStart, { once: true });
+else scheduleStart();
