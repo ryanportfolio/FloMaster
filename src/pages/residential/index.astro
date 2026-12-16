@@ -1,4 +1,5 @@
 ---
+import "../../styles/residential.css";
 import Base from "../../layouts/Base.astro";
 import WorkOrderHero from "../../components/WorkOrderHero.astro";
 import WorkOrderSlip from "../../components/WorkOrderSlip.astro";
@@ -23,7 +24,7 @@ import { facts } from "../../data/facts";
   <section class="section">
     <div class="wrap list">
       {services.map((s, i) => (
-        <article class:list={["row", { flip: i % 2 }]}>
+        <article data-service={s.slug} class:list={["row", { flip: i % 2 }]}>
           <Photo src={s.photo} alt={s.photoAlt} fact="jobs" widths={[480, 768, 1080]} sizes="(min-width: 900px) 520px, 100vw" class="row-photo" shot={s.shot} />
           <div>
             <h2><a href={`/residential/${s.slug}`}>{s.title}</a></h2>
@@ -39,6 +40,7 @@ import { facts } from "../../data/facts";
     </div>
   </section>
   <CallToAction />
+  <script src="../../scripts/residential.js"></script>
 </Base>
 
 <style>
