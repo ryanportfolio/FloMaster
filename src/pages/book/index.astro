@@ -74,17 +74,15 @@ import "../../styles/visit.css";
           <div class="contact-fields">
             <div class="field">
               <label for="zip">ZIP code</label>
-              <input id="zip" name="zip" maxlength="5" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="zip-status err-zip" />
-              <span class="error" id="err-zip"></span>
+              <input id="zip" name="zip" maxlength="5" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="err-zip" />
             </div>
             <div class="field">
               <label for="phone">Mobile number</label>
-              <input id="phone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint err-phone" data-carry-phone />
+              <input id="phone" name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="err-phone" data-carry-phone />
               <span class="error" id="err-phone"></span>
             </div>
           </div>
-          <p id="zip-status" class="hint" role="status" data-zip-status></p>
-          <p id="phone-hint" class="hint">Texts about this request only. <Fact k="textConsent" /></p>
+          <span class="error" id="err-zip" role="status"></span>
         </section>
       </div>
       <VisitFees />

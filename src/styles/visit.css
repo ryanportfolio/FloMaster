@@ -39,7 +39,6 @@
 .visit .field { margin-bottom: 1rem; }
 .visit .field input { border-width: 1px; border-radius: .5rem; }
 .visit .hint { font-size: .95rem; margin: .4rem 0 0; }
-.visit #zip-status:not(:empty) { font-weight: 600; margin-bottom: .5rem; }
 .contact-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: .9rem; }
 .contact-fields .field { min-width: 0; margin-bottom: .4rem; }
 .address-field { position: relative; }
@@ -93,7 +92,7 @@
   .steps .num { display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; border: 1px solid var(--sky-300); border-radius: 50%; background: var(--rail); z-index: 1; }
   .steps [aria-current] { color: white; font-weight: 700; }
   .steps [aria-current] .num { color: var(--navy-950); background: var(--sky-300); }
-  .steps .text-btn, .visit-fees summary { color: var(--sky-300); }
+  .visit .steps .text-btn, .visit .visit-fees summary { color: var(--sky-300); }
   .steps .text-btn { margin-left: auto; font-size: .95rem; }
   .visit-fees { grid-row: 2 / 4; margin-top: auto; padding-top: 2rem; }
   .visit-fees .fact-tag:focus-visible { outline-color: white; }
