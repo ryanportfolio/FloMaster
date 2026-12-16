@@ -1,6 +1,6 @@
 import { requestSender } from '../../scripts/submitRequest';
 import { phoneDigits, requestDates } from '../../data/requestRules.js';
-import { zips, sometimes } from '../../data/area';
+import { zips } from '../../data/area';
 import { shortDay, type Booking } from './fmt';
 import { streetSuggestions } from './streetSuggestions';
 
@@ -81,25 +81,24 @@ $('[data-continue]').addEventListener('click', advance);
 form.addEventListener('change', e => {
   if ((e.target as HTMLInputElement).name === 'window') $('#err-when').textContent = '';
 });
-function zipCheck() {
+function zipError() {
   const z = zip.value.trim();
-  const status = $('[data-zip-status]');
-  const city = zips[z];
-  status.textContent = !/^\d{5}$/.test(z) ? '' : !city ? "That ZIP isn't on my list. Call me to check coverage."
-    : sometimes.includes(z) ? `${city}: I'll confirm I can reach you when I text.` : `${city}: yes, I cover that.`;
+  if (!/^\d{5}$/.test(z)) return tried ? 'Enter a 5-digit ZIP code.' : '';
+  return zips[z] ? '' : "That ZIP isn't on my list. Call me to check coverage.";
+}
+function showError(field: HTMLInputElement, message: string) {
+  const error = $(`#err-${field.id}`);
+  if (error.textContent !== message) error.textContent = message;
+  if (message) field.setAttribute('aria-invalid', 'true');
+  else field.removeAttribute('aria-invalid');
 }
 function validate(focus: boolean) {
-  const z = zip.value.trim();
   const fields: [HTMLInputElement, string][] = [
     [street, street.value.trim().length > 3 ? '' : 'Enter the street address where the job is.'],
-    [zip, !/^\d{5}$/.test(z) ? 'Enter a 5-digit ZIP code.' : !zips[z] ? 'Enter a ZIP in my service area.' : ''],
+    [zip, zipError()],
     [phone, phoneDigits(phone.value) ? '' : 'Enter a 10-digit mobile number.'],
   ];
-  for (const [field, message] of fields) {
-    $(`#err-${field.id}`).textContent = message;
-    if (message) field.setAttribute('aria-invalid', 'true');
-    else field.removeAttribute('aria-invalid');
-  }
+  for (const [field, message] of fields) showError(field, message);
   const errors = fields.filter(([, message]) => message);
   $('[data-summary]').textContent = errors.length && focus ? 'Please check the highlighted details.' : '';
   if (focus && errors.length) errors[0][0].focus();
@@ -107,13 +106,15 @@ function validate(focus: boolean) {
 }
 try { if (!phone.value) phone.value = sessionStorage.getItem('fm-phone') ?? ''; } catch {}
 streetSuggestions(street, zip);
-zip.addEventListener('input', zipCheck);
-form.addEventListener('input', () => { if (tried) validate(false); });
+form.addEventListener('input', event => {
+  if (tried) validate(false);
+  else if (event.target === zip) showError(zip, zipError());
+});
 // CallbackForm mirrors the mobile number across the two forms.
 callback.addEventListener('input', () => { if (tried) queueMicrotask(() => validate(false)); });
 show(job ? 2 : 1, false);
 route(false);
-zipCheck();
+showError(zip, zipError());
 
 const send = requestSender(form, $('[data-send-error]'));
 form.addEventListener('submit', async e => {

@@ -105,9 +105,11 @@ async function run() {
   const index = await option.evaluate(el => [...el.parentNode.children].indexOf(el));
   for (let i = 0; i <= index; i++) await page.press("#street", "ArrowDown");
   await page.press("#street", "Enter");
-  check("keyboard selection fills the city", (await page.textContent("[data-zip-status]"))?.includes("Norfolk") ?? false);
+  check("keyboard selection fills a covered ZIP without a message", await page.inputValue("#zip") === "23517" && await page.isHidden("#err-zip"));
   await page.fill("#zip", "90210");
-  check("ZIP not listed is flagged", (await page.textContent("[data-zip-status]"))?.includes("ZIP isn't on my list") ?? false);
+  check("ZIP not listed is flagged", (await page.textContent("#err-zip"))?.includes("ZIP isn't on my list") ?? false);
+  await page.fill("#zip", "23437");
+  check("accepted edge ZIP clears the coverage warning", await page.isHidden("#err-zip"));
   await page.fill("#zip", "23517");
   await page.fill("#phone", "757 555 0142");
 
@@ -156,7 +158,12 @@ async function run() {
   check("latest request date is selectable", await page.isDisabled("[data-next]") && date === dates.at(-1));
   await page.tap("[data-continue]");
   await page.fill("#street", street);
+  await page.fill("#zip", "235");
+  check("partial ZIP stays quiet before submission", await page.isHidden("#err-zip"));
+  await page.fill("#zip", "90210");
+  check("unsupported ZIP is flagged immediately", await page.isVisible("#err-zip") && await page.getAttribute("#zip", "aria-invalid") === "true");
   await page.fill("#zip", zip);
+  check("corrected ZIP clears the warning", await page.isHidden("#err-zip") && !(await page.getAttribute("#zip", "aria-invalid")));
   await page.fill("#phone", phone);
   const bookStart = attempts.length;
   check("invalid booking did not send a request", bookStart === 0);

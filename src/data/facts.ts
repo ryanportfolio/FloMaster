@@ -56,7 +56,7 @@ export const facts = {
   yearsInTrade: f("P31", "Years in the trade", "15 years", "", ["Trust strip", "About"], "confirmed", "Client feedback"),
   bookingConfirm: f("P30", "Booking confirmation", "I'll text you within an hour during working hours to confirm this time.", "Should online bookings confirm instantly, or wait for you to confirm by text? How fast can you confirm?", ["Book", "Confirmation"]),
   permits: f("P36", "Permits", "At cost, only when the city requires one, and I tell you first", "How do you charge for permits?", ["Pricing"]),
-  textConsent: f("P37", "Text consent wording", "Message and data rates may apply; reply STOP to opt out.", "Consent wording for booking texts: settle it with the texting provider when the booking system is built.", ["Book"]),
+  textConsent: f("P37", "Text consent wording", "Message and data rates may apply; reply STOP to opt out.", "Consent wording for booking texts: settle it with the texting provider when the booking system is built.", ["Appointment"]),
   payment: f("P35", "Payment methods", "Card, check or cash, paid when the job is done", "Which payment methods do you take, and when do you take payment?", ["Pricing", "FAQ"]),
   quoting: f("P34", "Quoting promises", "", "Are you comfortable promising each line in 'How I quote' (written price first, repair options first, no cash-only, no full payment up front)?", ["Pricing", "FAQ"]),
   startsOnYes: f("P34", "Nothing starts until yes", "Nothing starts until you say yes", "Can you promise that no work starts until the customer says yes to your written price, and that someone who says no owes only the on-site estimate fee?", ["Pricing"]),
