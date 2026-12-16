@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
 
+// Astro executes static prerender chunks from dist/.prerender/chunks/, so import.meta.url
+// does not point into src/ during `astro build`; resolve relative to the project root instead.
 const DIR = path.resolve(process.cwd(), "src", "residential-plate");
 
 function compactGlsl(source: string): string {

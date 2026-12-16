@@ -535,13 +535,6 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pressure-print.impressed .plate-impression,
-  .impressed .press-cuts,
-  body:has(.pressure-print.impressed) .return-plate {
-    transition: opacity 0.4s ease-out;
-  }
-}
 .joint-bed {
   display: none;
 }

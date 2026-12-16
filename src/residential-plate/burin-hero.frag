@@ -1,7 +1,9 @@
 #version 300 es
 precision highp float;
 // Fast-compiling Stage 1 shader for the top viewport (hero mouth, elbow, and upper riser).
-// Pixel-identical to burin.frag for p.y < joint.z - joint.w; upgrades seamlessly to burin.frag.
+// Pixel-identical to burin.frag above min(joint.z - joint.w, joint.z - 4.5 * loom.w),
+// which stays clear of the repair offset and copper spray; returns plain stock bg below
+// that cutoff until the full burin.frag program finishes compiling in the background.
 uniform vec4 view;
 uniform vec4 bend;
 uniform vec4 joint;
@@ -30,6 +32,13 @@ void main() {
   vec2 p = vec2(gl_FragCoord.x/view.w, view.z+view.y-gl_FragCoord.y/view.w);
   float W = view.x, mob = 1.0-smoothstep(600.0, 850.0, W), r = bend.w, R = bend.y, cy = bend.z+R;
   float mid = (joint.x+joint.y)*0.5, level = joint.z, T = joint.w, jr = loom.w;
+  vec3 bg = mix(vec3(0.045, 0.089, 0.144), vec3(0.077, 0.145, 0.217), sat(0.82-0.4*p.x/W+0.14*cos(p.y/460.0)));
+  float stock = fract(52.9829189*fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
+  bg += vec3((stock-0.5)*0.009);
+  if (p.y>=min(level-T, level-4.5*jr)) {
+    ink = vec4(bg, 1.0);
+    return;
+  }
   float sy = p.y;
   float c = 0.0, a = 0.0, bore = loom.z, inlet = 0.0, pressure = 0.0;
   float open = 1.0-page.w, barrel = joint.y-joint.x-2.0*T, corner = level-T;
@@ -67,9 +76,6 @@ void main() {
     bore = rest + min(0.84*T-rest, rest*1.24)*(1.0-exp(-strain*1.68));
   }
   float n = c/bore, ax = a/max(bend.w, 1.0);
-  vec3 bg = mix(vec3(0.045, 0.089, 0.144), vec3(0.077, 0.145, 0.217), sat(0.82-0.4*p.x/W+0.14*cos(p.y/460.0)));
-  float stock = fract(52.9829189*fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
-  bg += vec3((stock-0.5)*0.009);
   vec3 col = bg;
   float ghost = cut((abs(c)-bore)/mix(14.0, 8.0, mob), 0.035)*exp(-abs(abs(c)-bore)/(0.63*bore));
   col += vec3(0.065, 0.13, 0.16)*ghost;

@@ -84,10 +84,11 @@ export async function pressPlate(root, spring) {
   const initialScroll = -spring.y.get();
   const rootRect = root.getBoundingClientRect();
   const bedRect = bed.getBoundingClientRect();
-  const approxCutoff = bedRect.top - rootRect.top;
+  // Stay clear of both the repair offset (level - T) and copper spray reach (~level - 3.75 * jr).
+  const approxCutoff = bedRect.top - rootRect.top - bedRect.height * 0.25;
   const initialY = -rootRect.top;
   const approxSliceBottom = Math.max(0, initialY - innerHeight * 0.17) + innerHeight * 1.34;
-  // Use the fast Stage 1 hero shader only when the initial viewport slice (+ overscan) stays above the repair joint.
+  // Use the fast Stage 1 hero shader only when the initial viewport slice (+ overscan) stays above the cutoff.
   const useHeroFirst = approxSliceBottom < approxCutoff;
   let active = await compileProgram(
     gl,
@@ -109,7 +110,7 @@ export async function pressPlate(root, spring) {
   });
   const REVEAL_MS = 1600;
   const REVEAL_SCROLL_MS = 420;
-  const startsScrolled = initialScroll > innerHeight * 0.45;
+  const startsScrolled = Math.max(initialScroll, -spring.y.get()) > innerHeight * 0.45;
   let w,
     h,
     vh,
@@ -593,6 +594,8 @@ export async function pressPlate(root, spring) {
   const io = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (!visible) {
+      reveal = 1;
+      stats.reveal = 1;
       cancelReveal();
       finishOpening();
     } else paint(performance.now(), true);
@@ -643,10 +646,7 @@ export async function pressPlate(root, spring) {
           syncStaticUniforms();
           if (prev) gl.deleteProgram(prev.program);
           stats.stage = "full";
-          const y = scroll - top;
-          if (y + vh + margin > level - turnRadius - repairRadius * 2 || reveal < 1 || stats.opening) {
-            paint(performance.now(), true);
-          }
+          paint(performance.now(), true);
         })
         .catch(() => {
           if (!isAborted()) stop();
@@ -695,8 +695,10 @@ function start() {
   if (root) pressPlate(root, window.smoothScroll).catch(() => fallback(root));
 }
 function scheduleStart() {
-  // Let first paint commit (FCP/LCP) before cold WebGL2 context initialization.
-  requestAnimationFrame(() => setTimeout(start, 0));
+  // Hidden background tabs cannot fire rAF; let them compile immediately so the plate is ready on switch.
+  // Visible tabs yield first paint (FCP/LCP) before cold WebGL2 context initialization.
+  if (document.hidden) start();
+  else requestAnimationFrame(() => setTimeout(start, 0));
 }
 // A speculative visit can stay hidden longer than the entire opening gesture.
 if (document.prerendering) document.addEventListener("prerenderingchange", scheduleStart, { once: true });
