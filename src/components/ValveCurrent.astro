@@ -14,11 +14,6 @@
 
   /* Track the same eased travel as the handle, including interrupted turns.
      A transform matrix alone would lose the wheel's two full revolutions. */
-  @property --valve-closed {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 0;
-  }
   :global(.emerg [data-valve] .vs-move) { transition-property: transform, --valve-closed; --valve-closed: 0; }
   :global(.emerg [aria-pressed="true"] .vs-move) { --valve-closed: 1; }
 </style>
