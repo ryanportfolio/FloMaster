@@ -57,7 +57,7 @@ async function run() {
     try {
       await Promise.all([page.waitForRequest(isRequestPost, { timeout }), page.click(button)]);
       check(`${name} disables submit while waiting (${status})`, await page.isDisabled(button));
-      if (form === "[data-book]") check("date navigation locked while sending", await page.isDisabled("[data-earlier]") && await page.isDisabled("[data-later]"));
+      if (form === "[data-book]") check("date navigation locked while sending", await page.isDisabled("[data-prev]") && await page.isDisabled("[data-next]"));
       // A disabled button already blocks clicks. Exercise the handler guard as well.
       await page.locator(form).dispatchEvent("submit", { bubbles: true, cancelable: true });
     } finally {
@@ -75,67 +75,89 @@ async function run() {
     check(`${name} retry reuses the original idempotency key`, Boolean(key) && key === posts[1]?.headers()["idempotency-key"]);
   };
 
-  // 1. Booking: empty submit shows errors and focuses the first problem.
+  // 1. Guided visit: each step validates before progressing.
+  step = "select problem and arrival window";
   await page.goto(`${base}/book`);
+  await page.tap("button[name=job][value=water-heaters]");
+  check("price panel shows the chosen job", (await page.textContent("[data-price-job]:visible"))?.includes("Water heater") ?? false);
+  await page.tap("[data-continue]");
+  check("missing window focuses the first option", await page.locator("input[name=window]:focus").count() === 1);
+  await page.locator(".window").first().tap();
+  await page.tap("[data-continue]");
   await page.click("[data-submit]");
-  const summary = await page.textContent("[data-summary]");
-  check("empty submit shows an error summary", /5 things need fixing/.test(summary ?? ""), summary?.trim());
-  const focusedName = await page.evaluate(() => (document.activeElement)?.getAttribute("name"));
-  check("focus moves to the first problem (job)", focusedName === "job", `focused name=${focusedName}`);
+  check("empty contact step shows an error summary", !!(await page.textContent("[data-summary]")));
+  check("focus moves to street address", await page.locator("#street:focus").count() === 1);
   const invalid = await page.$$eval("[aria-invalid=true]", (els) => els.map((e) => e.id));
   check("text fields marked aria-invalid", ["street", "zip", "phone"].every((id) => invalid.includes(id)), invalid.join(","));
 
-  // 2. Errors clear as fields are fixed; price panel shows for the chosen job.
-  await page.check("input[name=job][value=water-heaters]", { force: true });
-  check("price panel shows the chosen job", (await page.textContent("[data-price-job]"))?.includes("Water heater") ?? false);
-  check("job error cleared after choosing", ((await page.textContent("#err-job")) ?? "") === "");
-  await page.check("input[name=window] >> nth=1", { force: true });
-  await page.fill("#street", "1200 Colonial Ave");
-  await page.fill("#zip", "23517");
-  check("ZIP check confirms the city", (await page.textContent("[data-zip-status]"))?.includes("Norfolk") ?? false);
+  // 2. Select a street with touch, then keyboard. Editing must leave manual input usable.
+  step = "street suggestions";
+  await page.fill("#street", "1200 Ocean View Avenue");
+  await page.getByRole("option", { name: /W Ocean View Ave/ }).waitFor({ state: "visible", timeout });
+  check("omitting a direction offers both streets", await page.getByRole("option", { name: /E Ocean View Ave/ }).count() === 1);
+  await page.fill("#street", "1200 Colo");
+  const option = page.getByRole("option", { name: /Colonial Ave, Norfolk/ });
+  await option.tap();
+  check("tapping a suggestion fills street and ZIP", await page.inputValue("#street") === "1200 Colonial Ave" && await page.inputValue("#zip") === "23517");
+  await page.fill("#street", "1200 Colonial");
+  await option.waitFor({ state: "visible", timeout });
+  check("editing a suggestion clears the previous ZIP", await page.inputValue("#zip") === "");
+  const index = await option.evaluate(el => [...el.parentNode.children].indexOf(el));
+  for (let i = 0; i <= index; i++) await page.press("#street", "ArrowDown");
+  await page.press("#street", "Enter");
+  check("keyboard selection fills the city", (await page.textContent("[data-zip-status]"))?.includes("Norfolk") ?? false);
   await page.fill("#zip", "90210");
   check("ZIP not listed is flagged", (await page.textContent("[data-zip-status]"))?.includes("ZIP isn't on my list") ?? false);
   await page.fill("#zip", "23517");
   await page.fill("#phone", "757 555 0142");
 
   // 3. Phone carries into the callback form (WCAG 3.3.7).
+  await page.tap("[data-back]");
+  await page.tap("[data-back]");
+  check("current problem marked when editing", await page.getAttribute("button[value=water-heaters]", "aria-pressed") === "true");
+  await page.tap(".visit-nav a");
   check("phone number carried into callback form live, no reload", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
   await page.fill("#cb-book-phone", "757 555 0199");
   check("callback edits flow back to the booking form", (await page.inputValue("#phone")) === "757 555 0199");
-  await page.fill("#phone", "757 555 0142");
   const when = (await page.textContent("#callback [data-when]")) ?? "";
   check("booking callback shows one of the two timing promises", [openTiming, closedTiming].includes(when.trim()), when.trim());
-  step = "reload with a later date selected";
-  await page.click("[data-later]");
-  await page.locator(".wins:visible .win").first().click();
-  const selected = await page.inputValue("input[name=window]:checked");
   await page.reload();
-  const restored = await page.locator("input[name=window]:checked").evaluateAll(inputs => inputs.map(input => input.value));
-  check("reload never substitutes a different arrival window", restored.length === 0 || restored[0] === selected);
-  check("phone number restored after reload", (await page.inputValue("#phone")) === "757 555 0142");
-  check("callback form prefilled with the same number", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
+  check("phone number restored after reload", (await page.inputValue("#phone")) === "757 555 0199");
+  check("callback link opens the prefilled form", await page.isVisible("#callback") && (await page.inputValue("#cb-book-phone")) === "757 555 0199");
 
-  // 4. Booking stays put on a failed send; retry sends the same answers and
-  //    opens a clean confirmation URL with the correct details.
+  step = "reload after choosing a later month";
+  await page.goto(`${base}/book?job=drains`);
+  await page.tap("[data-next]");
+  await page.locator(".window").first().tap();
+  await page.reload();
+  check("reload never substitutes a different window", await page.locator("input[name=window]:checked").count() === 0);
+
+  // 4. Browse the full request range, including month boundaries, and retry the last day.
   const street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";
-  await page.check("input[name=job][value=other]", { force: true });
+  await page.goto(`${base}/book`);
+  await page.tap("button[name=job][value=other]");
   await page.fill("#other-note", note);
   step = "browse arrival dates";
-  const firstDate = await page.inputValue("input[name=when-day]:checked");
-  await page.locator(".wins:visible .win").first().click();
-  await page.click("[data-later]");
-  check("paging clears the old window", await page.locator("input[name=window]:checked").count() === 0);
-  await page.click("[data-earlier]");
-  check("earliest dates restored", await page.isDisabled("[data-earlier]") && await page.inputValue("input[name=when-day]:checked") === firstDate);
   const dates = requestDates();
-  const pageSize = await page.locator(".strip .day").count();
-  for (let i = pageSize; i < dates.length; i += pageSize) await page.click("[data-later]");
-  await page.locator(".day").last().click();
-  await page.locator(".wins:visible .win").nth(1).click();
+  await page.locator(".window").first().tap();
+  await page.tap("[data-next]");
+  check("paging clears the old window", await page.locator("input[name=window]:checked").count() === 0);
+  await page.tap("[data-prev]");
+  check("earliest dates restored", await page.isDisabled("[data-prev]") && await page.inputValue("input[name=when-day]:checked") === dates[0]);
+  const shown = [];
+  for (const month of new Set(dates.map(d => d.slice(0, 7)))) {
+    if (shown.length) await page.tap("[data-next]");
+    shown.push(...await page.locator("input[name=when-day]").evaluateAll(inputs => inputs.map(el => el.value)));
+  }
+  check("calendar covers exactly six weeks", isDeepStrictEqual(dates, shown) && dates.length === 42);
+  await page.locator(".day").last().tap();
+  await page.locator(".window").nth(1).tap();
   const { date, start } = await page.locator("input[name=window]:checked").evaluate((input) => input.dataset);
-  check("six weeks of request dates", await page.isDisabled("[data-later]") && date === dates.at(-1) && Date.parse(date) - Date.parse(firstDate) >= 35 * 86400000);
+  check("latest request date is selectable", await page.isDisabled("[data-next]") && date === dates.at(-1));
+  await page.tap("[data-continue]");
   await page.fill("#street", street);
   await page.fill("#zip", zip);
+  await page.fill("#phone", phone);
   const bookStart = attempts.length;
   check("invalid booking did not send a request", bookStart === 0);
   await submit("booking", "[data-book]", "[data-submit]", 502);
@@ -143,7 +165,7 @@ async function run() {
   await page.locator("[data-send-error]").filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
   check("failed booking stays on a URL with no personal data", page.url() === `${base}/book`);
   check("failed booking keeps its answers", (await page.inputValue("#street")) === street && (await page.inputValue("#zip")) === zip && (await page.inputValue("#phone")) === phone && (await page.inputValue("#other-note")) === note && (await page.locator("input[name=window]:checked").getAttribute("data-date")) === date);
-  check("retry restores date navigation at the last page", await page.isEnabled("[data-earlier]") && await page.isDisabled("[data-later]"));
+  check("retry restores date navigation at the last page", await page.isEnabled("[data-prev]") && await page.isDisabled("[data-next]"));
   check("failed booking enables retry", await page.isEnabled("[data-submit]"));
   await submit("booking retry", "[data-book]", "[data-submit]", 200);
   step = "booking retry: waiting for confirmation";
@@ -200,7 +222,7 @@ async function run() {
     check(`sample prices outlined on ${p}`, outlined >= 5, `${outlined} prices`);
   }
   await page.goto(`${base}/book?tags=on&job=drains`);
-  const drainPrices = await page.locator("[data-price-rows] .fact[data-open]").allTextContents();
+  const drainPrices = await page.locator("[data-fees=drains] [data-price-rows] .fact[data-open]").allTextContents();
   check("booking outlines the single flat-rate drain row", drainPrices.length === 1 && drainPrices[0].trim() === "$250 flat");
   await page.goto(`${base}/pricing?tags=on`);
   const nested = await page.$$eval("a .fact-tag, button .fact-tag", (els) => els.length);

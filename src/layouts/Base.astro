@@ -8,8 +8,8 @@ import StickyBar from "../components/StickyBar.astro";
 import { facts, isPublicBuild } from "../data/facts";
 import revealJs from "../scripts/reveal.js?raw";
 
-interface Props { title: string; description: string; plate?: boolean }
-const { title, description, plate = false } = Astro.props;
+interface Props { title: string; description: string; plate?: boolean; focused?: boolean }
+const { title, description, plate = false, focused = false } = Astro.props;
 const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Hampton Roads` : `${title} | ${facts.shortName.value}`;
 ---
 <!doctype html>
@@ -51,14 +51,14 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <Header />
+    {!focused && <Header />}
     <main id="main">
       <slot />
     </main>
     {/* Before the first paint, so the first frame already shows where each part starts. */}
     {!plate && <script is:inline set:html={revealJs}></script>}
-    <Footer />
-    <StickyBar />
+    {!focused && <Footer />}
+    {!focused && <StickyBar />}
     <script>document.querySelectorAll("[data-needs-js]").forEach((b) => b.removeAttribute("disabled"));</script>
     {/* Prerender likely next pages, so following a link shows the next page at once (its load
         reveal waits for the page to be shown). Not the home page (its

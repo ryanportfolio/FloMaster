@@ -1,0 +1,109 @@
+/* A single task surface. The desktop rail becomes a short recap on phones. */
+.visit {
+  --blue: #12568f;
+  --rail: var(--navy);
+  --edge: clamp(1.15rem, 5vw, 2rem);
+  min-height: 100svh;
+  background: #fffefa;
+  color: var(--navy-900);
+  line-height: 1.45;
+  font-size: 1.0625rem;
+  padding-bottom: 2rem;
+}
+.visit [hidden] { display: none !important; }
+.visit :is(button, a, summary) { touch-action: manipulation; }
+.visit :is(a, .text-btn, summary) { color: var(--blue); font-weight: 600; }
+.visit :is(.text-btn, summary) { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.visit .text-btn { min-height: 44px; font: inherit; font-weight: 600; padding: 0; border: none; background: transparent; }
+.visit :is(a, button, summary):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.visit h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -.035em; margin-bottom: 1.4rem; outline: none; }
+.visit-head, .visit [data-book], .visit #callback { max-width: 40rem; padding-inline: var(--edge); margin: auto; }
+.visit-head, .visit-nav, .mobile-recap, .call-link { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.visit-head { padding-block: .85rem; }
+.visit-head a { display: inline-flex; align-items: center; min-height: 48px; }
+.visit .visit-logo { --logo-text: var(--navy-900); --logo-dark: var(--slate); height: clamp(1.15rem, 6vw, 1.65rem); }
+.visit .call-link { gap: .4rem; font-size: 1rem; color: var(--navy); white-space: nowrap; }
+.call-link svg { width: 1.1em; height: 1.1em; }
+.visit-nav { margin-bottom: 1rem; font-size: .95rem; flex-wrap: wrap; gap: .25rem .75rem; }
+.visit-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.mobile-count { color: var(--ink-soft); font-weight: 600; }
+.visit-nav:has([data-back]:not([hidden])) a { display: none; }
+.visit .steps { display: none; }
+.mobile-recap { padding-bottom: 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; }
+.mobile-recap span { display: block; }
+.visit .primary { display: block; background: var(--blue); color: white; padding: .88rem 1rem; width: 100%; font: 700 1.125rem/1.3 var(--font-body); border: 0; border-radius: .55rem; cursor: pointer; margin-top: 1.3rem; }
+.visit .primary:hover { background: var(--navy); }
+.visit .primary:focus-visible { outline-color: var(--navy); }
+.visit button:disabled { cursor: default; }
+.visit .urgent { padding-left: .9rem; border-left: 3px solid var(--signal); }
+.visit .field { margin-bottom: 1rem; }
+.visit .field input { border-width: 1px; border-radius: .5rem; }
+.visit .hint { font-size: .95rem; margin: .4rem 0 0; }
+.visit #zip-status:not(:empty) { font-weight: 600; margin-bottom: .5rem; }
+.contact-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: .9rem; }
+.contact-fields .field { min-width: 0; margin-bottom: .4rem; }
+.address-field { position: relative; }
+#streets {
+  position: absolute; z-index: 5; width: 100%; max-height: min(16rem, 38svh); overflow: auto;
+  padding: .25rem; margin: .35rem 0 0; list-style: none; font-size: 1rem; background: white;
+  border-radius: .5rem; border: 1px solid var(--slate); box-shadow: 0 .6rem 1.8rem #12253f1c;
+}
+#streets li { padding: .8rem; min-height: 44px; cursor: pointer; }
+#streets li:hover, #streets [aria-selected=true] { background: var(--sky-100); }
+.visit-fees { font-size: 1rem; margin-top: 1.5rem; }
+.visit-fees p { margin: .45rem 0; }
+.visit-fees summary { padding-block: .45rem; }
+.visit-fees [data-price-job] { font-weight: 700; }
+.visit-fees [data-price-rows] p { display: flex; justify-content: space-between; gap: .45rem; flex-wrap: wrap; }
+.visit-fees [data-fees] { padding-bottom: .55rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.visit .send, .time-help { text-align: center; }
+.time-help { margin-top: 1rem; font-size: 1rem; }
+.visit .send p:empty { display: none; }
+.visit #callback { padding-block: 2rem; }
+.visit #callback h1 { margin-top: 1.5rem; }
+.visit #callback .cbf { padding: 0; border: 0; box-shadow: none; background: transparent; }
+.visit #callback .cbf-h { display: none; }
+@media (max-width: 364px) {
+  .visit .call-link svg { display: none; }
+  .visit .call-link { font-size: .9rem; }
+  .contact-fields { grid-template-columns: 1fr; }
+}
+@media (min-width: 900px) {
+  .visit {
+    --rail-width: clamp(17rem, 29vw, 28rem);
+    --gutter: clamp(1.5rem, 3.2vw, 3.5rem);
+    --work: min(49rem, 100% - 2 * var(--gutter));
+    padding-bottom: 0;
+    background: linear-gradient(to right, var(--rail) var(--rail-width), #fffefa var(--rail-width));
+  }
+  .visit-head { max-width: none; padding: 1.7rem var(--gutter); }
+  .visit .visit-logo { --logo-text: white; --logo-dark: var(--sky-300); height: clamp(1.65rem, 3vw, 2.1rem); }
+  .visit-head a:first-child { color: white; }
+  .visit [data-book] {
+    max-width: none; padding: 0 0 3rem; display: grid; min-height: calc(100svh - 6.5rem);
+    grid-template-columns: var(--rail-width) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
+    align-content: start;
+  }
+  .visit .steps, .visit-fees { padding-inline: var(--gutter); color: white; grid-column: 1; }
+  .visit .steps { display: block; grid-row: 1; padding-top: clamp(2rem, 6vh, 5rem); }
+  .steps p { font: 700 clamp(1.75rem, 2.6vw, 2.75rem)/1.14 var(--font-slab); margin-bottom: 2rem; }
+  .steps ol { margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; align-items: center; gap: .7rem; position: relative; padding-block: .75rem; color: #d4e5f1; min-height: 4rem; }
+  .steps li:not(:last-child)::after { content: ''; width: 1px; position: absolute; left: 1rem; top: calc(50% + 1rem); height: 100%; background: #7293b1; }
+  .steps .num { display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; border: 1px solid var(--sky-300); border-radius: 50%; background: var(--rail); z-index: 1; }
+  .steps [aria-current] { color: white; font-weight: 700; }
+  .steps [aria-current] .num { color: var(--navy-950); background: var(--sky-300); }
+  .steps .text-btn, .visit-fees summary { color: var(--sky-300); }
+  .steps .text-btn { margin-left: auto; font-size: .95rem; }
+  .visit-fees { grid-row: 2 / 4; margin-top: auto; padding-top: 2rem; }
+  .visit-fees .fact-tag:focus-visible { outline-color: white; }
+  .visit-fees [data-fees] { border-color: #ffffff40; }
+  .visit .questions, .visit .send { grid-column: 2; width: var(--work); justify-self: center; }
+  .visit .questions { grid-row: 1 / 3; padding-top: clamp(1rem, 4vh, 3.5rem); }
+  .visit .send { grid-row: 3; }
+  .visit .mobile-count, .visit .mobile-recap, .visit [data-back] { display: none; }
+  .visit .visit-nav { justify-content: flex-end; }
+  .visit-nav:has([data-back]:not([hidden])) { display: none; }
+  .visit h1 { font-size: clamp(2.5rem, 4vw, 3.5rem); }
+  .visit #callback { margin-left: var(--rail-width); max-width: none; padding-inline: max(3rem, (100% - var(--rail-width) - 36rem) / 2); }
+}

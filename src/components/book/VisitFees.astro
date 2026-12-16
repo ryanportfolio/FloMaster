@@ -1,0 +1,28 @@
+---
+import Fact from '../Fact.astro';
+import { problems } from './problems';
+---
+<aside class="visit-fees" aria-label="Visit costs">
+  {problems.map(p => (
+    <div data-fees={p.slug} hidden>
+      {p.prices.length > 1 && <p data-price-job>{p.service.title}</p>}
+      <div data-price-rows>
+        {p.prices.slice(0, 1).map(row => <p>{row.job} <strong><Fact k="priceRanges" plain>{row.range}</Fact></strong></p>)}
+        {p.prices.length > 1 && <details>
+          <summary>More repair prices</summary>
+          {p.prices.slice(1).map(row => <p>{row.job} <strong><Fact k="priceRanges" plain>{row.range}</Fact></strong></p>)}
+        </details>}
+      </div>
+    </div>
+  ))}
+  <p><strong><Fact k="calloutFee" /> on-site estimate</strong><br />I'll credit it toward the work if you go ahead.</p>
+  <p data-final-fees hidden>Card fee: <Fact k="cardFee" />. No after-hours fee for this time.</p>
+  <details>
+    <summary>Fees and cancellation</summary>
+    <p><Fact k="contractorClass" plain /> · Master Plumber</p>
+    <p><Fact k="pricingModel" /></p>
+    <p>Diagnostic fee: <Fact k="diagnosticFee" />. <Fact k="payment" />.</p>
+    <p data-initial-fees>Card fee: <Fact k="cardFee" />. <Fact k="afterHoursFee" /> <Fact k="afterHoursWhen" />.</p>
+    <p><Fact k="cancellation" />.</p>
+  </details>
+</aside>

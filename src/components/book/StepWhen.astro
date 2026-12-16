@@ -1,212 +1,241 @@
 ---
-// Booking question 2 in hull numbers: a strip of days, then that day's two-hour windows, with
-// the dates and hours set large in fixed columns so every number lands in the same place. The
-// navy arrival board beside them is this question's answer tag: at rest it shows the chosen
-// day's hours and the move rule, then the window picked and when it is still free to move.
-// Without JavaScript every day's windows stay visible and the form still works.
-import Fact from "../Fact.astro";
-import StepMark from "./StepMark.astro";
-import { nextDays, dateSpan } from "./schedule";
-const days = nextDays();
-const first = days[0];
+import { calendarMonths } from "./schedule";
+const [month] = calendarMonths();
+const first = month.days[0];
 ---
-<fieldset class="step hw" id="f-when" data-step="when" aria-describedby="err-when" data-when>
-  <legend><StepMark n={2} /> <span class="lg-t">Preferred time<span class="visually-hidden" data-state></span> <span class="tagwrap"><Fact k="windows" text="" /></span></span></legend>
-  <p class="hint">Choose a time to request. I'll check my schedule and text you.</p>
-
-  <div class="hw-grid">
-    <div class="hw-pick">
-      <div class="dates">
-        <button type="button" data-earlier aria-label="Earlier dates" hidden>Earlier</button>
-        <p class="cap" id="hw-days" aria-live="polite" aria-atomic="true">{dateSpan(days)}</p>
-        <button type="button" data-later aria-label="Later dates" hidden>Later</button>
-      </div>
-      <div class="strip" role="radiogroup" aria-labelledby="hw-days">
-        {days.map((d, i) => (
-          <label class="day">
-            <input type="radio" name="when-day" value={d.iso} checked={i === 0} data-dow={d.dow} data-date-num={d.date} data-day-label={d.label} data-hours={d.hoursLabel} />
-            <span class="face" aria-hidden="true"><span class="dow">{d.dow}</span><span class="dnum">{d.date}</span></span>
-            <span class="visually-hidden">{d.label}</span>
-          </label>
-        ))}
-      </div>
-
-      {days.map((d) => (
-        <div class="wins" data-day-panel={d.iso} role="radiogroup" aria-label={`Arrival windows, ${d.label}`}>
-          {d.windows.map((w) => (
-            <label class="win">
-              <input type="radio" name="window" value={`${d.label}, ${w.label}`} data-date={d.iso} data-start={w.start} data-end={w.end} data-day-label={d.label} data-win-label={w.label} data-move-by={w.moveBy} />
-              <span class="wface">
-                <span class="hn">{w.from}</span><span class="mer">{w.fromMer}</span>
-                <span class="to-w">to</span>
-                <span class="hn">{w.to}</span><span class="mer">{w.toMer}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+<div class="when-picker" data-when-picker>
+  <div class="calendar">
+    <div class="month-nav">
+      <button type="button" data-prev aria-label="Previous month" aria-controls="when-dates" aria-disabled="true" tabindex="-1">‹</button>
+      <h2 id="when-month" aria-live="polite" aria-atomic="true">{month.label}</h2>
+      <button type="button" data-next aria-label="Next month" aria-controls="when-dates">›</button>
+    </div>
+    <p class="caption" id="when-guidance">Choose a date up to 6 weeks ahead.</p>
+    <div class="weekdays" aria-hidden="true">{["S", "M", "T", "W", "T", "F", "S"].map((day) => <span>{day}</span>)}</div>
+    <div class="dates" id="when-dates" role="radiogroup" aria-labelledby="when-month" aria-describedby="when-guidance">
+      {month.cells.map((cell) => cell?.day ? (
+        <label class="day">
+          <input type="radio" autocomplete="off" name="when-day" value={cell.day.iso} checked={cell.day === first} tabindex={cell.day === first ? 0 : -1} aria-label={cell.day.label} />
+          <span class="day-number" aria-hidden="true">{cell.date}</span>
+        </label>
+      ) : <span class="unavailable" aria-hidden="true">{cell?.date}</span>)}
+    </div>
+    <template data-unavailable><span class="unavailable" aria-hidden="true"></span></template>
+  </div>
+  <div class="arrival">
+    <h2 id="when-arrival">Arrival windows</h2>
+    <p class="caption" id="when-selected-day">{first.label}</p>
+    <div class="windows" role="radiogroup" aria-labelledby="when-arrival when-selected-day" aria-describedby="err-when" data-windows>
+      {first.windows.map((win) => (
+        <label class="window">
+          <input type="radio" autocomplete="off" name="window" value={`${first.label}, ${win.label}`} data-date={first.iso} data-start={win.start} data-end={win.end}
+            data-day-label={first.label} data-win-label={win.label} />
+          <span>{win.label}</span>
+        </label>
       ))}
     </div>
-
-    <div class="board navy on-navy">
-      <p class="b-k">Arrival</p>
-      <p class="b-day" aria-hidden="true"><span class="b-dow" data-sel-dow>{first.dow}</span><span class="b-date" data-sel-date>{first.date}</span></p>
-      <div class="b-win" aria-live="polite" aria-atomic="true">
-        <p class="visually-hidden" data-sel-day>{first.label}</p>
-        <div data-out-none>
-          <p class="b-none">Pick a window</p>
-          <p class="b-note">Open <Fact k="hours"><span data-sel-hours>{first.hoursLabel}</span></Fact></p>
-          <p class="b-note"><Fact k="cancellation" /></p>
-        </div>
-        <div data-out-some hidden>
-          <p class="b-time" data-out-win></p>
-          <p class="b-move"><Fact k="cancellation">Free to move until <span class="nowrap" data-out-move></span></Fact></p>
-        </div>
-      </div>
-    </div>
   </div>
-
-  <span class="error" id="err-when"></span>
-</fieldset>
+</div>
 
 <script>
-  import { nextDays, dateSpan, pageSize } from "./schedule";
-  import { requestDates } from "../../data/requestRules.js";
-  const root = document.querySelector<HTMLElement>(".hw[data-when]")!;
-  const strip = root.querySelector<HTMLElement>(".strip")!;
-  const earlier = root.querySelector<HTMLButtonElement>("[data-earlier]")!;
-  const later = root.querySelector<HTMLButtonElement>("[data-later]")!;
-  const dates = requestDates();
-  let offset = 0;
-  let panels = [...root.querySelectorAll<HTMLElement>("[data-day-panel]")];
-  // Reuse the static markup for later dates and to refresh stale builds.
-  const dayT = strip.querySelector("label.day")!.cloneNode(true);
-  const winT = panels[0].querySelector("label.win")!.cloneNode(true);
-  function showDates() {
-    const fresh = nextDays(dates.slice(offset, offset + pageSize));
-    root.querySelector("#hw-days")!.textContent = dateSpan(fresh);
-    strip.replaceChildren(...fresh.map((d, i) => {
-      const l = dayT.cloneNode(true) as HTMLElement;
-      const inp = l.querySelector("input")!;
-      inp.value = d.iso;
-      inp.checked = i === 0;
-      Object.assign(inp.dataset, { dow: d.dow, dateNum: String(d.date), dayLabel: d.label, hours: d.hoursLabel });
-      l.querySelector(".dow")!.textContent = d.dow;
-      l.querySelector(".dnum")!.textContent = String(d.date);
-      l.querySelector(".visually-hidden")!.textContent = d.label;
-      return l;
-    }));
-    const fill = fresh.map((d) => {
-      const p = panels[0].cloneNode(false) as HTMLElement;
-      p.dataset.dayPanel = d.iso;
-      p.setAttribute("aria-label", `Arrival windows, ${d.label}`);
-      for (const w of d.windows) {
-        const l = winT.cloneNode(true) as HTMLElement;
-        const inp = l.querySelector("input")!;
-        inp.checked = false;
-        inp.value = `${d.label}, ${w.label}`;
-        Object.assign(inp.dataset, { date: d.iso, start: String(w.start), end: String(w.end), dayLabel: d.label, winLabel: w.label, moveBy: w.moveBy });
-        const [hn, mer] = [l.querySelectorAll(".hn"), l.querySelectorAll(".mer")];
-        [hn[0].textContent, mer[0].textContent, hn[1].textContent, mer[1].textContent] = [w.from, w.fromMer, w.to, w.toMer];
-        p.append(l);
+  import { calendarMonths, nextDays, type Day } from "./schedule";
+  const root = document.querySelector<HTMLElement>("[data-when-picker]")!;
+  const dates = root.querySelector<HTMLElement>("#when-dates")!;
+  const heading = root.querySelector<HTMLElement>("#when-month")!;
+  const previous = root.querySelector<HTMLButtonElement>("[data-prev]")!;
+  const next = root.querySelector<HTMLButtonElement>("[data-next]")!;
+  const windows = root.querySelector<HTMLElement>("[data-windows]")!;
+  const selectedLabel = root.querySelector<HTMLElement>("#when-selected-day")!;
+  const dayTemplate = dates.querySelector<HTMLElement>(".day")!.cloneNode(true) as HTMLElement;
+  const unavailable = root.querySelector<HTMLTemplateElement>("[data-unavailable]")!.content.firstElementChild!;
+  const windowTemplate = windows.querySelector<HTMLElement>(".window")!.cloneNode(true) as HTMLElement;
+  const days = nextDays();
+  const months = calendarMonths(days);
+  const byISO = new Map(days.map((day) => [day.iso, day]));
+  const monthOf = (day: Day) => months.findIndex((month) => month.days.includes(day));
+  let monthIndex = 0;
+  let selected = days[0];
+
+  const emitChange = (input: HTMLInputElement) => input.dispatchEvent(new Event("change", { bubbles: true }));
+  function showMonth() {
+    const month = months[monthIndex];
+    heading.textContent = month.label;
+    dates.replaceChildren(...month.cells.map((cell) => {
+      if (!cell?.day) {
+        const el = unavailable.cloneNode(true) as HTMLElement;
+        el.textContent = cell ? String(cell.date) : "";
+        return el;
       }
-      return p;
-    });
-    panels.slice(1).forEach((p) => p.remove());
-    panels[0].replaceWith(...fill);
-    panels = fill;
+      const day = cell.day;
+      const label = dayTemplate.cloneNode(true) as HTMLElement;
+      const input = label.querySelector("input")!;
+      input.value = day.iso;
+      input.checked = day === selected;
+      input.tabIndex = day === selected ? 0 : -1;
+      input.setAttribute("aria-label", day.label);
+      label.querySelector("span")!.textContent = String(day.date);
+      return label;
+    }));
   }
-  function updateButtons() {
-    earlier.disabled = offset === 0;
-    later.disabled = offset + pageSize >= dates.length;
+
+  function updateMonthButtons() {
+    const update = (button: HTMLButtonElement, atLimit: boolean) => {
+      // Keep focus on the button that changed the month, even at the end of the range.
+      button.setAttribute("aria-disabled", String(atLimit));
+      button.tabIndex = atLimit ? -1 : 0;
+    };
+    update(previous, monthIndex === 0);
+    update(next, monthIndex === months.length - 1);
   }
-  if (strip.querySelector("input")!.value !== dates[0]) showDates();
-  updateButtons();
-  earlier.hidden = later.hidden = false;
-  function pageBy(delta: number) {
-    if (offset + delta < 0 || offset + delta >= dates.length) return;
-    offset += delta;
-    showDates();
-    updateButtons();
-    // Notify the form that the previous window is gone, just like a day change.
-    const day = strip.querySelector<HTMLInputElement>("input:checked")!;
-    day.dispatchEvent(new Event("change", { bubbles: true }));
-    if (earlier.disabled || later.disabled) day.focus({ preventScroll: true });
+
+  function showWindows(day: Day) {
+    const old = windows.querySelector<HTMLInputElement>("input:checked");
+    if (old) old.checked = false;
+    selectedLabel.textContent = day.label;
+    windows.replaceChildren(...day.windows.map((win) => {
+      const label = windowTemplate.cloneNode(true) as HTMLElement;
+      const input = label.querySelector("input")!;
+      input.checked = false;
+      input.value = `${day.label}, ${win.label}`;
+      Object.assign(input.dataset, { date: day.iso, start: String(win.start), end: String(win.end), dayLabel: day.label, winLabel: win.label });
+      label.querySelector("span")!.textContent = win.label;
+      return label;
+    }));
+    // Let form listeners see the new group with no window picked.
+    if (old) emitChange(windows.querySelector("input")!);
   }
-  earlier.addEventListener("click", () => pageBy(-pageSize));
-  later.addEventListener("click", () => pageBy(pageSize));
-  const set = (sel: string, text: string) => root.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.textContent = text));
-  const render = () => {
-    const day = root.querySelector<HTMLInputElement>("input[name=when-day]:checked");
-    panels.forEach((p) => (p.hidden = p.dataset.dayPanel !== day?.value));
-    if (day) { set("[data-sel-dow]", day.dataset.dow!); set("[data-sel-date]", day.dataset.dateNum!); set("[data-sel-day]", day.dataset.dayLabel!); set("[data-sel-hours]", day.dataset.hours!); }
-    const win = root.querySelector<HTMLInputElement>("input[name=window]:checked");
-    root.querySelectorAll<HTMLElement>("[data-out-some]").forEach((el) => (el.hidden = !win));
-    root.querySelectorAll<HTMLElement>("[data-out-none]").forEach((el) => (el.hidden = !!win));
-    set("[data-out-win]", win ? win.dataset.winLabel!.replace(/ ([ap])\.m\./g, " $1.m.") : "");
-    set("[data-out-move]", win?.dataset.moveBy ?? "");
-  };
-  root.addEventListener("change", (e) => {
-    const t = e.target as HTMLInputElement;
-    if (t.name === "when-day") {
-      // A window picked on another day no longer applies.
-      const win = root.querySelector<HTMLInputElement>("input[name=window]:checked");
-      if (win && win.dataset.date !== t.value) { win.checked = false; win.dispatchEvent(new Event("change", { bubbles: true })); }
+
+  function activateDay(day: Day, focus: boolean) {
+    const index = monthOf(day);
+    if (index !== monthIndex) {
+      monthIndex = index;
+      showMonth();
+      updateMonthButtons();
     }
-    render();
+    const input = dates.querySelector<HTMLInputElement>(`input[value="${day.iso}"]`)!;
+    input.checked = true;
+    if (day !== selected) emitChange(input);
+    if (focus) input.focus();
+  }
+
+  dates.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement;
+    const day = byISO.get(input.value);
+    if (!input.checked || !day) return;
+    dates.querySelector<HTMLInputElement>("input[tabindex='0']")?.setAttribute("tabindex", "-1");
+    input.tabIndex = 0;
+    if (day !== selected) {
+      selected = day;
+      showWindows(day);
+    }
   });
-  // A preselected or restored window: show its day.
-  const picked = root.querySelector<HTMLInputElement>("input[name=window]:checked");
-  if (picked) { const d = root.querySelector<HTMLInputElement>(`input[name=when-day][value="${picked.dataset.date}"]`); if (d) d.checked = true; }
-  render();
+
+  function moveMonth(delta: number) {
+    const month = months[monthIndex + delta];
+    if (month) activateDay(month.days[0], false);
+  }
+  previous.addEventListener("click", () => moveMonth(-1));
+  next.addEventListener("click", () => moveMonth(1));
+
+  dates.addEventListener("keydown", (event) => {
+    const input = event.target as HTMLInputElement;
+    const day = byISO.get(input.value);
+    if (!day || input.matches(":disabled") || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    let target: Day | undefined;
+    const date = new Date(`${day.iso}T12:00:00Z`);
+    const weekday = date.getUTCDay();
+    const shiftISO = (amount: number) => {
+      const shifted = new Date(date);
+      shifted.setUTCDate(date.getUTCDate() + amount);
+      return shifted.toISOString().slice(0, 10);
+    };
+    const onOrAfter = (iso: string) => days.find((d) => d.iso >= iso);
+    const onOrBefore = (iso: string) => days.findLast((d) => d.iso <= iso);
+    switch (event.key) {
+      case "ArrowLeft": target = onOrBefore(shiftISO(-1)); break;
+      case "ArrowRight": target = onOrAfter(shiftISO(1)); break;
+      case "ArrowUp": target = onOrBefore(shiftISO(-7)) ?? days[0]; break;
+      case "ArrowDown": target = onOrAfter(shiftISO(7)) ?? days[days.length - 1]; break;
+      case "Home": target = onOrAfter(shiftISO(-weekday)); break;
+      case "End": target = onOrBefore(shiftISO(6 - weekday)); break;
+      case "PageUp":
+      case "PageDown": {
+        const other = months[monthIndex + (event.key === "PageUp" ? -1 : 1)];
+        target = other?.days.find((candidate) => candidate.date >= day.date) ?? other?.days[other.days.length - 1];
+        break;
+      }
+      case "Enter":
+      case " ": target = day; break;
+      default: return;
+    }
+    event.preventDefault();
+    if (target) activateDay(target, true);
+  });
+
+  // Do not reuse browser-restored radio positions: a different day can
+  // occupy the same slot after paging or if the static build is stale.
+  showMonth();
+  showWindows(selected);
+  updateMonthButtons();
 </script>
 
 <style>
-  /* Panels for the days not chosen. */
-  [data-day-panel][hidden] { display: none; }
-  .hw-grid { display: grid; gap: 1.25rem; margin-bottom: 1rem; }
-  @media (min-width: 760px) { .hw-grid { grid-template-columns: minmax(0, 1fr) 15rem; align-items: stretch; } }
-  .dates { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; margin-bottom: 0.4rem; min-height: 44px; }
-  .dates button { min-height: 44px; padding: 0 0.5rem; background: var(--white); border: 1px solid #74869e; border-radius: var(--radius); color: var(--navy); font: inherit; font-size: var(--step--1); font-weight: 700; cursor: pointer; }
-  .dates button:enabled:hover { background: var(--navy); color: var(--white); }
-  .dates button:disabled { opacity: 0.5; cursor: default; }
-  .cap { margin: 0 auto; text-align: center; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-ink); }
-
-  /* Day strip: the date number is the big painted mark, the weekday sits above it. */
-  .strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.25rem, 1vw, 0.5rem); margin-bottom: 1rem; }
-  .day, .win { position: relative; }
-  .day input, .win input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .face { display: grid; justify-items: center; padding: 0.45rem 0 0.35rem; border: 2px solid #74869e; border-radius: var(--radius); background: var(--white); line-height: 1; }
-  .dow { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
-  .dnum { font-family: var(--font-slab); font-weight: 800; font-size: clamp(1.5rem, 0.9rem + 2.6vw, 2.5rem); letter-spacing: -0.04em; color: var(--navy-900); font-variant-numeric: tabular-nums; margin-top: 0.2rem; }
-  .day:hover .face, .win:hover .wface { border-color: var(--navy); }
-  .day input:checked + .face { background: var(--navy); border-color: var(--navy); }
-  .day input:checked + .face .dow { color: var(--sky-300); }
-  .day input:checked + .face .dnum { color: var(--white); }
-  .day input:focus-visible + .face, .win input:focus-visible + .wface { outline: 3px solid var(--navy); outline-offset: 2px; }
-
-  /* Windows: start and end hours in fixed columns, each with its own a.m. or p.m., so every
-     number and every a.m./p.m. lands in the same place from row to row. */
-  .wins { display: grid; gap: 0.4rem; }
-  .wface {
-    display: grid; grid-template-columns: 2.4rem 2.5rem 1.6rem 2.4rem 2.5rem; align-items: baseline; column-gap: 0.3rem;
-    padding: 0.35rem 0.9rem; border: 2px solid #74869e; border-radius: var(--radius); background: var(--white);
+  .when-picker {
+    --when-blue: #1f5c9b;
+    display: grid;
+    gap: 1.5rem;
+    color: var(--navy-900);
+    font: 500 1rem/1.4 var(--font-body);
   }
-  @media (min-width: 760px) { .wface { grid-template-columns: 3.1rem 2.6rem 1.9rem 3.1rem 2.6rem; } }
-  .hn { font-family: var(--font-slab); font-weight: 800; font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.375rem); line-height: 1.1; letter-spacing: -0.03em; color: var(--navy-900); text-align: right; font-variant-numeric: tabular-nums; }
-  .mer { font-size: var(--step--1); font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
-  .to-w { font-size: var(--step--1); color: var(--ink-soft); text-align: center; }
-  .win input:checked + .wface { border-color: var(--navy); background: var(--sky-100); box-shadow: inset 0 0 0 1px var(--navy); }
-
-  /* Board: the chosen day and window, set large on navy in one fixed place. */
-  .board { border-radius: var(--radius-lg); padding: 1.1rem 1.25rem 1.25rem; background-size: 72px 36px; }
-  .board p { margin: 0; }
-  .b-k { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sky-300); }
-  .b-day { display: flex; align-items: baseline; gap: 0.5rem; line-height: 1; margin: 0.35rem 0 0.6rem !important; }
-  .b-dow { font: 800 var(--step-1)/1 var(--font-slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky-300); }
-  .b-date { font: 800 clamp(4rem, 3rem + 4vw, 5.5rem)/0.9 var(--font-slab); letter-spacing: -0.05em; color: var(--white); font-variant-numeric: tabular-nums; }
-  .b-win { min-height: 6.5rem; }
-  .b-none { color: var(--white); font: 700 var(--step-1)/1.2 var(--font-slab); }
-  .b-note { margin-top: 0.4rem !important; font-size: var(--step--1); color: var(--sky-100); }
-  .b-time { font: 800 var(--step-2)/1.15 var(--font-slab); color: var(--white); letter-spacing: -0.01em; }
-  .b-move { margin-top: 0.5rem !important; font-size: var(--step--1); color: var(--sky-100); }
+  @media (min-width: 1050px) {
+    .when-picker { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+    .arrival { padding-top: 0.6rem; }
+  }
+  h2 { margin: 0; font: 800 1.25rem/1.2 var(--font-slab); }
+  .caption { margin: 0.35rem 0 0.85rem; color: var(--ink-soft); font-size: 0.9375rem; }
+  .month-nav { display: grid; grid-template-columns: 44px 1fr 44px; gap: 0.3rem; align-items: center; text-align: center; }
+  .month-nav button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--navy-900);
+    font: 700 1.65rem/1 var(--font-body);
+    cursor: pointer;
+  }
+  .month-nav button:is([aria-disabled="true"], :disabled) { opacity: 0.45; cursor: default; }
+  .month-nav button:not([aria-disabled="true"]):enabled:hover { background: var(--sky-100); border-color: var(--when-blue); }
+  .weekdays, .dates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+  .weekdays { color: var(--ink-soft); font-size: 0.8125rem; font-weight: 700; padding-bottom: 0.35rem; }
+  .day, .unavailable { display: grid; min-height: 44px; place-items: center; }
+  .day { position: relative; cursor: pointer; }
+  .day input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+  .day-number { display: grid; place-items: center; width: min(40px, 100%); aspect-ratio: 1; border-radius: 50%; font-weight: 650; }
+  .day input:enabled:not(:checked):hover + .day-number { background: var(--sky-100); }
+  .day input:checked + .day-number { background: var(--when-blue); color: var(--white); }
+  .day input:focus-visible + .day-number, .month-nav button:focus-visible, .window:has(input:focus-visible) { outline: 2px solid var(--when-blue); outline-offset: 2px; }
+  .day:has(input:disabled), .window:has(input:disabled) { cursor: default; }
+  .unavailable { color: #626f80; text-decoration: line-through; font-weight: 400; }
+  .windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .window {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #74869e;
+    border-radius: 0.35rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .window input { flex: none; margin: 0; accent-color: var(--when-blue); }
+  .window:has(input:enabled):hover, .window:has(input:checked) { border-color: var(--when-blue); background: var(--sky-100); }
+  .window:has(input:checked) { box-shadow: inset 0 0 0 1px var(--when-blue); font-weight: 750; }
+  @media (forced-colors: active) {
+    .day input:checked + .day-number { border: 2px solid Highlight; }
+  }
 </style>
