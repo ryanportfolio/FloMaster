@@ -157,13 +157,13 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
     <ValveCurrent />
     <div class="wrap">
       <SectionHead title="Water where it shouldn't be?" id="em-h" split>
-        <p class="lead">Three steps in this order, starting with the one that stops the water</p>
+        <p class="lead">Wheel or lever? Shut off the water first. Call me now for help.</p>
       </SectionHead>
       <ol class="emerg-steps" role="list">
         <li class="emerg-first"><ValveStates tone="navy" level={3} step="1" /></li>
         <li class="emerg-step"><p><strong>Turn off the water heater</strong> if the leak is near it</p></li>
         <li class="emerg-step emerg-call">
-          <p><strong class="emerg-k">Call anytime.</strong> After hours, I reply <Fact k="callbackAfterHours" />.</p>
+          <p><strong class="emerg-k">Call now.</strong> After hours, I reply <Fact k="callbackAfterHours" />.</p>
           <a class="btn btn--signal emerg-btn" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call {facts.phone.value}</a>
         </li>
       </ol>

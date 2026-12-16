@@ -1,0 +1,49 @@
+---
+interface Props { lever?: boolean }
+const { lever = false } = Astro.props;
+
+// Leave a channel for the arrow (r=56 or 62). Spread the faint outer
+// echoes across the tile rather than growing into the instructions.
+const bands = lever
+  ? [[30, 30], [40, 40], [75, 73], [95, 81], [116, 89]]
+  : [[80, 78], [98, 85], [116, 92]];
+
+function arc(rx: number, ry: number, below = false) {
+  // Intersect the ellipse with the clear space around the pipe.
+  const x = (rx * Math.sqrt(1 - (23 / ry) ** 2)).toFixed(2);
+  const y = below ? 23 : -23;
+  const end = lever ? `0 ${-ry}` : `${x} ${y}`;
+  return `M-${x} ${y}A${rx} ${ry} 0 0 ${below ? 0 : 1} ${end}`;
+}
+---
+<g class="echo" transform="translate(120 84)">
+  {bands.map(([rx, ry], i) => (
+    <path
+      d={arc(rx, ry) + (lever ? '' : arc(rx, 57 + i * 6, true))}
+      style={`--band: ${(i / (bands.length - 1)).toFixed(3)}; --ink: ${(0.52 * 0.60 ** i).toFixed(3)}`}
+    />
+  ))}
+</g>
+
+<style>
+  /* Pass the non-inheriting turn progress to the hatches.
+     Reversing mid-turn retraces the wave without starting a second timer. */
+  .echo {
+    --valve-closed: 0;
+    --travel: var(--valve-closed);
+    transition: --valve-closed var(--vs-turn) var(--vs-ease);
+  }
+  :global([aria-pressed="true"]) .echo { --valve-closed: 1; }
+  .echo path {
+    /* Each band crests halfway through its overlapping release window. */
+    --release: clamp(0, (var(--travel) - var(--band) * 0.60) / 0.40, 1);
+    --crest: min(2 * var(--release), 2 - 2 * var(--release));
+    fill: none;
+    stroke: var(--sky-300);
+    stroke-width: calc(3.5 + 1.5 * var(--crest));
+    stroke-dasharray: 1.8 2.8;
+    stroke-linecap: butt;
+    opacity: calc(var(--ink) * (1 - var(--release)) + 0.60 * var(--crest));
+  }
+  @media print, (forced-colors: active) { .echo { display: none; } }
+</style>
