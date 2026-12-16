@@ -1,0 +1,147 @@
+/* Photos are the default, including for print and forced colors. */
+canvas.press,
+canvas#flow {
+  display: none;
+}
+@media screen and (forced-colors: none) {
+  main.engraved canvas.press,
+  main.engraved canvas#flow {
+    display: block;
+  }
+  main.engraved {
+    background: #030e29;
+    isolation: isolate;
+    overflow: clip;
+  }
+  main.engraved .wo-hero .wo-bg {
+    background: none;
+    mask: none;
+  }
+  main.engraved .wo-title {
+    color: #f9f4e9;
+    text-shadow: 0 2px 20px #02091f;
+  }
+  main.engraved .wo-intro {
+    position: relative;
+    z-index: 1;
+  }
+  main.engraved > .section {
+    background: transparent;
+    color: #cbd6e6;
+  }
+  main.engraved .row h2,
+  main.engraved .row h2 a {
+    color: #fff6e8;
+  }
+  main.engraved .row p {
+    color: #c6d6e8;
+  }
+  main.engraved .row .mini :is(th, td) {
+    border-color: #91b0d146;
+    color: #e3ebf8;
+  }
+  main.engraved .row .mini td {
+    color: #f9f3e6;
+  }
+  main.engraved .row .more {
+    color: #ffb776;
+  }
+  main.engraved .row:focus-within {
+    outline: 2px solid #ffb776;
+    outline-offset: 5px;
+  }
+  main.engraved .row {
+    isolation: isolate;
+  }
+  main.engraved .row .row-photo {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    position: relative;
+    border-radius: 0;
+    pointer-events: none;
+  }
+  main.engraved .row-photo img,
+  main.engraved .row-photo .photo-tag {
+    display: none;
+  }
+  main.engraved .cta {
+    background: transparent;
+    border-color: #c3dfef29;
+    isolation: isolate;
+    position: relative;
+  }
+  canvas.press {
+    pointer-events: none;
+    position: absolute;
+    max-width: none;
+    inset: -8% auto auto -8%;
+    width: 116%;
+    height: 116%;
+  }
+  canvas.press.wide {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  @media (min-width: 900px) {
+    .row:not(.flip) canvas.press {
+      left: -24%;
+      width: 128%;
+    }
+    .row.flip canvas.press {
+      left: -4%;
+      width: 128%;
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1200px) {
+    .row:not(.flip) canvas.press,
+    .row.flip canvas.press {
+      left: -3%;
+      width: 106%;
+    }
+  }
+  @media (max-width: 899px) {
+    canvas.press:not(.wide) {
+      top: -4%;
+      height: 108%;
+      width: 108%;
+      left: -4%;
+    }
+  }
+  main.engraved .wo-hero {
+    background: #030e29;
+    overflow: visible;
+  }
+  main.engraved .wo-hero > canvas.press.wide {
+    height: calc(100% + 105px);
+    mask-image: linear-gradient(#000 78%, transparent 100%);
+  }
+  @media (max-width: 365px) {
+    main.engraved .slip .fhead {
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    main.engraved .slip .fhead-logo {
+      height: 0.85rem;
+    }
+    main.engraved .slip .fhead-doc {
+      font-size: 0.82rem;
+    }
+    main.engraved .slip .fhead-doc span {
+      font-size: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+  }
+  main.engraved .row-photo canvas {
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  #flow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+}
