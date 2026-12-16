@@ -15,24 +15,52 @@ export async function pressPlate(root, spring) {
     powerPreference: "default",
   });
   if (!gl) return fallback(root);
+  // Enable parallel compilation before compileShader/linkProgram so ANGLE compiles off the GPU main thread.
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const res = await fetch(new URL("./burin.frag", import.meta.url));
   if (!res.ok) throw Error("Pressure plate unavailable");
+  const fragSource = await res.text();
+  if (gl.isContextLost()) return fallback(root);
   const program = gl.createProgram();
+  if (!program) return fallback(root);
   function attach(type, source) {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(program, shader);
-    gl.deleteShader(shader);
+    return shader;
   }
-  attach(
+  const vs = attach(
     gl.VERTEX_SHADER,
     `#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`,
   );
-  attach(gl.FRAGMENT_SHADER, await res.text());
+  const fs = attach(gl.FRAGMENT_SHADER, fragSource);
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.flush();
+  // Let the GPU process compile and link asynchronously instead of blocking first paint or input.
+  if (parallel) {
+    while (
+      !gl.isContextLost() &&
+      gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === false
+    ) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  } else {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  if (gl.isContextLost()) return fallback(root);
+  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+  const errorLog = linked
+    ? ""
+    : [gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs), gl.getProgramInfoLog(program)]
+        .filter(Boolean)
+        .join("\n");
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!linked) {
+    gl.deleteProgram(program);
+    throw Error(errorLog || "Pressure plate shader link failed");
+  }
   gl.useProgram(program);
   const u = Object.fromEntries(
     ["view", "bend", "joint", "loom", "page", "hand"].map((name) => [
