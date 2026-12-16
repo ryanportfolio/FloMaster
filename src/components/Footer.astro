@@ -59,7 +59,7 @@ const links = [
     </section>
 
     <section class="plate f-hours" aria-labelledby="f-hours-h">
-      <h2 class="f-h" id="f-hours-h">Hours <Fact k="hours" text="" /></h2>
+      <h2 class="f-h" id="f-hours-h"><a class="f-pricing" href="/pricing">Hours<span class="visually-hidden"> and pricing</span></a> <Fact k="hours" text="" /></h2>
       <dl class="f-times">
         {hours.map((h) => <div><dt>{h.d}</dt><dd>{h.t}</dd></div>)}
       </dl>
@@ -106,12 +106,14 @@ const links = [
   .f-pin circle { fill: var(--sky-100); stroke: var(--navy-950); stroke-width: 3; }
   .f-pin text { font: 700 34px/1 var(--font-body); fill: var(--white); paint-order: stroke; stroke: var(--navy-950); stroke-width: 6px; stroke-linejoin: round; }
   .f-zip { align-self: end; justify-self: center; margin-bottom: -1.375rem; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 1.1rem; border-radius: var(--radius); background: var(--sky-100); color: var(--navy-900); font: 700 1.0625rem/1 var(--font-slab); text-decoration: none; white-space: nowrap; box-shadow: 0 6px 16px rgb(4 10 20 / 0.45); }
-  .f-zip::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+  .f-zip::after, .f-pricing::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
   .f-zip:hover, .f-area:hover .f-zip { background: var(--white); }
   .f-zip :global(svg) { width: 1.1rem; height: 1.1rem; }
 
   /* Hours: the times large, then the emergency line as a block in the one orange. */
   .f-hours { display: flex; flex-direction: column; padding-bottom: 0; }
+  .f-pricing { color: inherit; text-decoration: none; }
+  .f-pricing:hover { text-decoration: underline; }
   .f-times { margin: 0 0 1rem; }
   .f-times div + div { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgb(169 210 234 / 0.25); }
   .f-times dt { font-size: 0.9375rem; color: var(--sky-300); }
