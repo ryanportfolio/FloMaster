@@ -1,0 +1,743 @@
+/* One impression. The live letterpress, price rules and return wave share the page layer.
+   No content is conditional on a viewer reaching a particular animation state. */
+.pressure-print {
+  --stock: #12253f;
+  --cream: #f6e9cc;
+  --blue-ink: #accbd4;
+  --cu: #efb28b;
+  --rule: #966f55;
+  --gutter: clamp(1.4rem, 6.6vw, 8rem);
+  --margin-end: 18%;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--stock);
+  color: var(--cream);
+}
+.plate-impression {
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pressure-print.impressed .plate-impression {
+  visibility: visible;
+}
+.pressure-print h1,
+.pressure-print h2,
+.pressure-print p,
+.pressure-print figure {
+  margin: 0;
+}
+.pressure-print a {
+  color: inherit;
+}
+.pressure-print :focus-visible {
+  outline: 3px solid var(--cu);
+  outline-offset: 3px;
+}
+.pressure-print h1,
+.pressure-print h2,
+.plate-figure,
+.pressure-print .folio,
+.pressure-print .tariff td,
+.order-lines a > span {
+  font-family: var(--font-slab);
+  font-variation-settings: "wght" 575;
+  color: var(--cream);
+  text-shadow:
+    0 1px #020c15,
+    0 -1px #ffffff1a;
+}
+.pressure-print .register,
+.pressure-print .folio,
+.pressure-print .mouth-sub {
+  color: var(--blue-ink);
+}
+.pressure-print .register {
+  font: 650 clamp(0.72rem, 0.82vw, 0.88rem) / 1.4 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+.pressure-print .register > span:not(.visually-hidden) {
+  margin: 0 0.35em;
+  color: var(--cu);
+}
+.mouth {
+  position: relative;
+  padding: clamp(9.6rem, 15vw, 16.8rem) var(--gutter) clamp(2rem, 3.5vw, 4rem);
+}
+.mouth-copy {
+  width: max-content;
+  max-width: 76%;
+}
+.pressure-print h1 {
+  font-size: clamp(4.4rem, 8.2vw, 10.2rem);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  font-variation-settings: "wght" 590;
+  margin: 0.17em 0 0.22em;
+  text-wrap: initial;
+}
+.pressure-print .mouth-sub {
+  font: 480 clamp(1.1rem, 1.9vw, 2rem) / 1.3 var(--font-slab);
+  letter-spacing: -0.035em;
+}
+.mouth-actions {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: clamp(1.25rem, 1.9vw, 2.4rem);
+}
+.mouth-actions a,
+.coverage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 660 clamp(0.94rem, 1.15vw, 1.15rem) / 1.3 var(--font-body);
+  text-decoration: none;
+  min-height: 46px;
+}
+.mouth-actions a {
+  border-bottom: 1px solid var(--cu);
+}
+.mouth-actions a.dial {
+  padding: 0.62em 1em;
+  background: var(--cream);
+  color: var(--stock);
+  border: 1px solid var(--cream);
+  box-shadow: inset 0 0 0 2px var(--stock);
+}
+.mouth-actions svg,
+.coverage svg,
+.order-lines svg {
+  width: 1.13em;
+  height: 1.13em;
+  flex: none;
+}
+.pressure-print a:hover {
+  color: var(--cu);
+}
+.pressure-print .dial:hover {
+  background: var(--cu);
+  color: var(--stock);
+}
+.estimate,
+.account,
+.last-order {
+  margin-inline: var(--gutter) var(--margin-end);
+  position: relative;
+}
+.estimate {
+  border-block: 1px solid var(--rule);
+  padding: 1.6rem 0;
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.65fr) minmax(10rem, 0.85fr) minmax(17rem, 1.5fr);
+  align-items: center;
+  gap: 1rem;
+}
+.estimate .register {
+  align-self: start;
+  margin-top: 0.3rem;
+  color: var(--cu);
+}
+.estimate-fee {
+  display: grid;
+  font: 580 1.01rem/1.4 var(--font-body);
+  color: var(--blue-ink);
+}
+.plate-figure {
+  font-size: clamp(3rem, 5vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.075em;
+}
+.estimate-detail p {
+  font: 450 clamp(1rem, 1.22vw, 1.3rem) / 1.52 var(--font-body);
+}
+.estimate-detail p:last-child {
+  margin-top: 0.5rem;
+  color: var(--cu);
+}
+.account {
+  padding: clamp(2.6rem, 5vw, 5.7rem) 0 clamp(2.3rem, 3.7vw, 4.4rem);
+  --cu-tone: var(--cu);
+}
+.account + .account::before,
+.last-order::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  border-block: 1px solid var(--rule);
+  border-bottom-color: #83684d58;
+}
+.account-head {
+  display: flex;
+  gap: clamp(1rem, 3.6vw, 4.4rem);
+  align-items: baseline;
+}
+.pressure-print .folio {
+  font-size: clamp(1.2rem, 2.8vw, 3.2rem);
+  font-variation-settings: "wght" 390;
+  letter-spacing: -0.085em;
+  position: relative;
+  color: var(--cu-tone);
+  font-variant-numeric: tabular-nums;
+}
+.folio::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-block: 1px solid currentColor;
+  margin-top: 0.14em;
+}
+.pressure-print .account h2,
+.pressure-print .last-order h2 {
+  font-size: clamp(2.8rem, 5.65vw, 7rem);
+  line-height: 1.01;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  max-width: 16ch;
+}
+.account-head a {
+  text-decoration: none;
+}
+.account-head a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.account-body {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.8fr) minmax(14rem, 1.3fr);
+  gap: clamp(2rem, 6.5vw, 8rem);
+  margin-top: clamp(1.5rem, 2.4vw, 2.8rem);
+}
+.account-note {
+  font-size: clamp(1.02rem, 1.32vw, 1.45rem);
+  line-height: 1.55;
+  max-width: 36ch;
+  color: var(--blue-ink);
+}
+.tariff {
+  min-width: 0;
+}
+.tariff table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pressure-print .tariff caption {
+  color: var(--cu-tone);
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.72rem;
+}
+.tariff th,
+.tariff td {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: baseline;
+}
+.tariff th {
+  font: 500 clamp(1rem, 1.32vw, 1.4rem) / 1.38 var(--font-body);
+  text-align: left;
+  max-width: 22ch;
+}
+.pressure-print .tariff td {
+  font-size: clamp(1.23rem, 1.92vw, 2.15rem);
+  line-height: 1.23;
+  font-variation-settings: "wght" 530;
+  letter-spacing: -0.05em;
+  text-align: right;
+  font-variant-numeric: lining-nums tabular-nums;
+  padding-left: 0.65em;
+  position: relative;
+  text-wrap: balance;
+}
+.pressure-print .coverage {
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.8em;
+  padding: 0.8em 0 0.08em;
+  color: var(--cu-tone);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.account:nth-child(n + 4) {
+  --rule: #5d8191;
+  --cu-tone: #b4d2dc;
+}
+.account .fallback-job {
+  margin-top: 1.4rem;
+  max-width: 34rem;
+  aspect-ratio: 2.6;
+  overflow: hidden;
+}
+.account .fallback-job img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.press-ready .pressure-print .fallback-job {
+  display: none;
+}
+.last-order {
+  padding-block: clamp(2.8rem, 5vw, 6rem) clamp(9rem, 18vw, 23rem);
+  --rule: #718fa0;
+}
+.pressure-print .last-order h2 {
+  margin: 0.21em 0 0.42em;
+  font-size: clamp(3.7rem, 7.1vw, 8.5rem);
+  max-width: none;
+  line-height: 0.95;
+}
+.order-lines {
+  border-top: 2px solid var(--rule);
+  max-width: 61rem;
+}
+.order-lines a {
+  display: grid;
+  grid-template-columns: 1fr minmax(9rem, 0.65fr) 1.2rem;
+  align-items: center;
+  gap: 1.2rem;
+  position: relative;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-decoration: none;
+}
+.order-lines a > span {
+  font-size: clamp(1.3rem, 2.1vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+.order-lines a:hover > span {
+  text-decoration: underline;
+}
+.order-lines svg {
+  grid-column: 3;
+  color: var(--cu);
+}
+.order-lines small,
+.order-foot p {
+  font: 500 0.95rem/1.45 var(--font-body);
+  color: var(--blue-ink);
+}
+.order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 61rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.order-foot :is(dt, dd) {
+  color: var(--blue-ink);
+}
+.order-foot p {
+  font-family: var(--font-slab);
+  color: var(--cream);
+}
+.pressure-print .fact-q {
+  max-width: min(18rem, 100vw - 2rem);
+  text-align: left;
+}
+.pressure-print .fact-tag {
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: none;
+}
+@media (max-width: 850px) {
+  .estimate {
+    grid-template-columns: 0.8fr 1.6fr;
+  }
+  .estimate .register {
+    grid-column: 1/-1;
+  }
+  .account-body {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+  }
+  .account-note {
+    max-width: 56ch;
+  }
+  .tariff th {
+    max-width: none;
+  }
+}
+@media (max-width: 699px) {
+  .pressure-print {
+    --gutter: clamp(1rem, 5vw, 1.85rem);
+    --margin-end: 11%;
+    --rule: #876a57;
+  }
+  .mouth {
+    padding-top: clamp(8.7rem, 36vw, 13.8rem);
+    padding-bottom: 2rem;
+  }
+  .mouth-copy {
+    max-width: 96%;
+  }
+  .pressure-print h1 {
+    font-size: clamp(3.5rem, 14vw, 5.7rem);
+  }
+  .pressure-print .mouth-region {
+    font-size: 0.67rem;
+    letter-spacing: 0.12em;
+  }
+  .mouth-actions {
+    gap: 0.9rem;
+    margin-top: 1.12rem;
+  }
+  .mouth-actions a {
+    font-size: clamp(0.82rem, 3.65vw, 1rem);
+    gap: 0.35em;
+  }
+  .mouth-actions a.dial {
+    padding: 0.66em 0.68em;
+  }
+  .estimate {
+    padding-block: 1.2rem;
+    grid-template-columns: minmax(4.5rem, 0.57fr) minmax(0, 1.35fr);
+    gap: 0.65rem 1rem;
+  }
+  .estimate .register {
+    margin-top: 0;
+  }
+  .estimate-fee {
+    font-size: 0.84rem;
+    align-self: start;
+  }
+  .estimate-detail p {
+    font-size: 0.96rem;
+    line-height: 1.43;
+  }
+  .estimate-detail p:last-child {
+    margin-top: 0.35rem;
+  }
+  .account {
+    padding: 2.2rem 0 1.8rem;
+  }
+  .account-head {
+    gap: 0.68rem;
+  }
+  .pressure-print .folio {
+    font-size: 1.08rem;
+  }
+  .pressure-print .account h2 {
+    font-size: clamp(2.05rem, 8.9vw, 3.5rem);
+    max-width: 17ch;
+  }
+  .account-body {
+    gap: 1.15rem;
+    margin-top: 1rem;
+  }
+  .account-note {
+    font-size: 1rem;
+    line-height: 1.43;
+  }
+  .tariff th,
+  .tariff td {
+    padding: 0.53rem 0;
+  }
+  .tariff th {
+    font-size: 0.95rem;
+  }
+  .pressure-print .tariff td {
+    font-size: clamp(1.04rem, 4.25vw, 1.45rem);
+    padding-left: 0.45rem;
+  }
+  .tariff caption {
+    padding-bottom: 0.48rem;
+  }
+  .pressure-print .coverage {
+    font-size: 0.92rem;
+  }
+  .pressure-print .last-order h2 {
+    font-size: clamp(2.65rem, 10.6vw, 5.6rem);
+  }
+  .last-order {
+    padding-bottom: clamp(10rem, 39vw, 15rem);
+  }
+  .order-lines a {
+    grid-template-columns: 1fr 1rem;
+    gap: 0.22rem 0.5rem;
+    padding: 0.78rem 0;
+  }
+  .order-lines a > small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .order-lines svg {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .order-foot {
+    gap: 0.7rem;
+  }
+}
+/* At 320, keep the letter g and registration line to the left of the bore. */
+@media (max-width: 349px) {
+  .pressure-print h1 {
+    font-size: 3rem;
+  }
+  .pressure-print .mouth-region {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+}
+@media (min-width: 851px) {
+  .mouth {
+    padding-top: clamp(10.3rem, 16.4vw, 18rem);
+  }
+}
+
+/* The split crosses the sheet between accounts. Downstream, the next account is
+   composed from the other margin. Its seven rules unlay the entire bore. */
+.press-cuts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+}
+.impressed .press-cuts {
+  visibility: visible;
+}
+.joint-bed {
+  display: none;
+}
+.press-ready .joint-bed {
+  display: block;
+  height: clamp(205px, 25vw, 386px);
+}
+.press-ready [data-repair] {
+  padding-top: 0;
+  margin-inline: 18% var(--gutter);
+}
+.press-ready [data-repair]::before {
+  display: none;
+}
+.press-ready [data-service="fixtures"] {
+  margin-inline: 18% 15%;
+}
+.press-ready [data-service="fixtures"] .account-body {
+  display: block;
+}
+.press-ready [data-service="fixtures"] .account-note {
+  max-width: 49ch;
+}
+.press-ready [data-service="fixtures"] .tariff {
+  margin-top: 2.3rem;
+}
+.press-ready [data-service="fixtures"] .coverage {
+  padding-top: 1.12rem;
+}
+.press-ready .last-order {
+  padding-bottom: clamp(5.5rem, 10vw, 10rem);
+}
+.press-ready .order-lines,
+.press-ready .order-foot {
+  max-width: none;
+}
+.press-ready .order-lines a {
+  border-bottom-color: #94b6c8;
+}
+.pressure-print .account-head a {
+  display: block;
+  width: fit-content;
+  min-height: 46px;
+}
+.pressure-print :is(h1, h2),
+.pressure-print .plate-figure,
+.pressure-print .tariff td,
+.pressure-print .order-lines a > span {
+  text-shadow:
+    0 2px 0 #020b16,
+    0 -1px 0 #fff4d882,
+    1px 0 #91745e;
+}
+@supports (background-clip: text) {
+  /* The inline ink box follows the font rather than the tight block leading.
+     Its bleed covers serifs and descenders without changing the line advance. */
+  .pressure-print .cut-letter {
+    padding: 0.24em 0.09em 0.3em;
+    margin-inline: -0.09em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    color: transparent;
+    background-image: linear-gradient(151deg, #f9edd7 0 65%, #d9c9ad 78%, #faeed9);
+    background-size: 6px 4px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 0 #9d8267) drop-shadow(0 2px 0 #020a15);
+  }
+  .pressure-print h1,
+  .pressure-print .account h2,
+  .pressure-print .last-order h2 {
+    text-shadow: none;
+  }
+  .pressure-print .account-head a:hover .cut-letter {
+    color: var(--cu);
+  }
+}
+@media (max-width: 699px) {
+  .press-ready .joint-bed {
+    height: clamp(154px, 39vw, 229px);
+  }
+  .press-ready [data-repair] {
+    margin-left: 12%;
+  }
+  .press-ready [data-service="fixtures"] {
+    margin-inline: 12% 11%;
+  }
+  .press-ready .last-order {
+    padding-bottom: 4.6rem;
+  }
+  .pressure-print .mouth-region {
+    font-size: 0.7rem;
+  }
+  .pressure-print .mouth-sub {
+    margin-top: 0.16em;
+  }
+}
+@media (min-width: 851px) {
+  .press-ready [data-repair] .account-note {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .press-ready [data-repair] .tariff {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .press-ready [data-repair] .account-body {
+    grid-template-columns: minmax(14rem, 1.3fr) minmax(10rem, 0.8fr);
+  }
+}
+
+/* The last price rule folds beneath the live label. Keep its native underline
+   until the rule has been cut, and in forced colours or print. */
+@media screen and (forced-colors: none) {
+  .impressed .coverage {
+    display: flex;
+    justify-content: flex-start;
+    text-decoration: none;
+    padding: 0.8rem 0 0.72rem;
+  }
+  .impressed .coverage > span {
+    max-width: 100%;
+  }
+  .impressed .coverage > svg {
+    display: none;
+  }
+  .impressed .coverage:hover {
+    text-decoration: underline;
+  }
+  .impressed [data-service="fixtures"] .tariff :is(caption, th, td) {
+    border-bottom-color: transparent;
+  }
+}
+@media (max-width: 699px) {
+  .pressure-print .tariff td {
+    letter-spacing: -0.031em;
+  }
+  .order-lines a {
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+  }
+}
+
+/* The same unbroken outlet strokes run behind the footer furniture. No tiled
+   wave field beneath them. The ordinary footer returns with the fallback. */
+.return-plate {
+  display: none;
+}
+/* A fractional compositor edge at main/footer must sample the same stock
+   as both painted surfaces, not the cream ground beneath the scroll layer. */
+[data-scroll-content]:has(.pressure-print.impressed),
+.pressure-print.impressed {
+  background-color: var(--navy);
+}
+body:has(.pressure-print.impressed) .site-footer {
+  position: relative;
+  isolation: isolate;
+  background-image: none;
+}
+body:has(.pressure-print.impressed) .return-plate {
+  display: block;
+  position: absolute;
+  left: 0;
+  width: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.pressure-print .qualified-price,
+.pressure-print .qualified-price .fact-v {
+  white-space: nowrap;
+}
+@media print {
+  html[data-smooth-scroll]:has(.pressure-print) [data-scroll-layer] {
+    position: static !important;
+    transform: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  html[data-smooth-scroll]:has(.pressure-print) [data-scroll-content] {
+    transform: none !important;
+    padding-top: 0 !important;
+  }
+  html[data-smooth-scroll]:has(.pressure-print) [data-scroll-spacer] {
+    display: none !important;
+  }
+}
+
+/* With no engraved layer, don't reserve space for the joint or the two bends. */
+@media (forced-colors: active), print {
+  .plate-impression,
+  .press-cuts,
+  .return-plate,
+  .press-ready .joint-bed {
+    display: none !important;
+  }
+  .press-ready .pressure-print .fallback-job {
+    display: block;
+  }
+  .pressure-print .mouth,
+  .pressure-print .last-order {
+    padding-block: 2rem;
+  }
+  .pressure-print .cut-letter {
+    color: inherit;
+    background: none;
+    filter: none;
+  }
+  .pressure-print a {
+    text-decoration: underline;
+  }
+}
+@media (forced-colors: active) {
+  .pressure-print a, .pressure-print a * {
+    color: LinkText !important;
+  }
+}
+@media print {
+  .pressure-print,
+  .pressure-print * {
+    background: Canvas;
+    color: CanvasText !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+  .pressure-print .account {
+    break-inside: avoid;
+  }
+}
