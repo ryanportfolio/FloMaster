@@ -232,7 +232,7 @@ Every item below appears on the site with a "confirm this" tag until the owner s
 |---|---|---|---|
 | P01 | Business name | FloMasters Plumbing and Drains (business card, confirmed) | Everywhere |
 | P02 | Logo and brand colours | From the business card (confirmed): serif wordmark with the O drawn as a pipe ring holding a tap and a water drop; deep navy, light sky blue, white; wave-pattern background. Recreated as SVG until the original logo file arrives | Header, footer, favicon |
-| P03 | Phone number and email | (757) 277-6194 (business card, confirmed); email still open: hello@example.com | Header, sticky bar, footer, forms |
+| P03 | Phone number and email | (757) 277-6194 (business card, confirmed); info@flomastersva.com (client feedback, confirmed) | Header, sticky bar, footer, forms, Privacy |
 | P04 | Licence number(s) and type | "Virginia Master Plumber · Licence #2710081569" (business card, confirmed). A separate business contractor licence, if any, is still open | Header of every page, footer, About, confirmation |
 | P05 | Insurance | "Fully insured: general liability [$1M]" | Trust strip, footer, Commercial |
 | P06 | Bonding | "Bonded" | Trust strip, footer |

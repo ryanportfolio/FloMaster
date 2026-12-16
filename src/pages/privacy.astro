@@ -1,7 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
 import PageHero from "../components/PageHero.astro";
-import Fact from "../components/Fact.astro";
 import { facts } from "../data/facts";
 ---
 <Base title="Privacy" description="What FloMasters does with the details you give when you book or ask for a callback.">
@@ -18,7 +17,7 @@ import { facts } from "../data/facts";
       <h2>How long I keep it</h2>
       <p>Job records are kept for as long as your guarantee and my tax records need them. Ask and I'll delete anything I don't have to keep.</p>
       <h2>Questions</h2>
-      <p>Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> or email <Fact k="email" />.</p>
+      <p>Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> or email <a href={`mailto:${facts.email.value}`}>{facts.email.value}</a>.</p>
     </div>
   </section>
 </Base>
