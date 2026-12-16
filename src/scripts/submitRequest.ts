@@ -6,7 +6,10 @@ export function requestSender(form: HTMLFormElement, status: HTMLElement) {
   let key: string;
   return async (data: Record<string, unknown>, success: string) => {
     if (button.disabled) return false;
-    const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+    // Restore only controls that were enabled, preserving the date range boundaries.
+    const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+      "input:enabled, textarea:enabled, [data-earlier]:enabled, [data-later]:enabled",
+    );
     fields.forEach(field => field.disabled = true);
     button.disabled = true;
     button.textContent = "Sending…";
