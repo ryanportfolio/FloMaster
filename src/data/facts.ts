@@ -25,7 +25,7 @@ export const facts = {
   ownerFirst: f("P25", "Owner first name", "Antonio", "", ["Everywhere"], "confirmed", card),
   phone: f("P03", "Phone", "(757) 277-6194", "", ["Header", "Sticky bar", "Footer"], "confirmed", card),
   phoneHref: f("P03", "Phone link", "+17572776194", "", ["Everywhere"], "confirmed", card),
-  email: f("P03", "Email", "hello@example.com", "What email address should customers use?", ["Footer", "Contact"]),
+  email: f("P03", "Email", "info@flomastersva.com", "", ["Privacy"], "confirmed", "Client feedback"),
   contractorLicense: f("P04", "Contractor license", "Class A contractor, license #2705-000000", "You hold a Virginia Class A contractor license: what is its number (it starts 2705), and is plumbing (PLB) its specialty?", ["Footer", "About", "Commercial"]),
   contractorClass: f("P04", "Contractor license class", "Virginia Class A contractor", "You hold a Virginia Class A contractor license (any job size). What is its number, so the site can show it?", ["Header", "About", "Commercial", "Service area"]),
   insurance: f("P05", "Insurance", "Fully insured", "Who insures you, and for how much general liability cover?", ["Trust strip", "Footer", "Commercial"]),
