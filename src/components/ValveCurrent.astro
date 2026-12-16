@@ -5,8 +5,12 @@
   canvas {
     position: absolute; inset: 0; width: 100%; height: 100%;
     z-index: -1; pointer-events: none;
+    color: color-mix(in srgb, var(--sky) 31%, transparent);
   }
   canvas[data-drawn] { background: var(--navy); }
+  @media print, (forced-colors: active) {
+    canvas { display: none; }
+  }
 
   /* Track the same eased travel as the handle, including interrupted turns.
      A transform matrix alone would lose the wheel's two full revolutions. */
@@ -25,6 +29,7 @@
     const panel = section.querySelector('.vs')!;
     const handles = Array.from(panel.querySelectorAll('.vs-move'));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const columns = matchMedia('(min-width: 900px)'); // .emerg-steps
     let visible = false;
     let frame = 0;
 
@@ -40,7 +45,7 @@
       const reach = Math.max(38, margin);
       const turn = Math.min(pipe * 0.48, 240);
       const crest = width * (0.53 + 0.14 * travel - 0.09 * bow);
-      const compact = margin < 80;
+      const compact = !columns.matches;
       const count = compact ? 9 : 26;
       const neck = pipe - turn * (0.6 + 0.17 * travel + 0.28 * bow);
       for (let i = 0; i <= count; i++) {
@@ -76,7 +81,8 @@
     function draw() {
       frame = 0;
       if (!visible) return;
-      const { top, width, height } = canvas.getBoundingClientRect();
+      const { top, left, right, width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
       const scale = Math.min(devicePixelRatio, 2);
       const w = Math.round(width * scale), h = Math.round(height * scale);
       if (canvas.width !== w || canvas.height !== h) {
@@ -86,17 +92,21 @@
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, width, height);
       const box = panel.getBoundingClientRect();
-      const margin = box.left;
+      const margin = Math.max(0, box.left - left);
       const rim = (box.top - top) * 0.52;
-      // Leave quiet water behind copy. The opposite bank uses the same symmetric fade.
-      const shade = ctx.createLinearGradient(0, 0, width, 0);
-      const edge = margin / width;
-      const sky = getComputedStyle(section).getPropertyValue('--sky').trim();
-      shade.addColorStop(edge * 0.74, sky);
-      shade.addColorStop(edge, `color-mix(in srgb, ${sky} 31%, transparent)`);
-      shade.addColorStop(1 - edge, `color-mix(in srgb, ${sky} 31%, transparent)`);
-      shade.addColorStop(1 - edge * 0.74, sky);
-      ctx.strokeStyle = margin < 80 ? sky : shade;
+      const style = getComputedStyle(canvas);
+      const sky = style.getPropertyValue('--sky').trim();
+      ctx.strokeStyle = sky;
+      if (columns.matches) {
+        // Fade behind the second column even on laptops with narrow gutters.
+        const shade = ctx.createLinearGradient(0, 0, width, 0);
+        const edge = Math.min(0.5, margin / width);
+        shade.addColorStop(edge * 0.74, sky);
+        shade.addColorStop(edge, style.color);
+        shade.addColorStop(1 - edge, style.color);
+        shade.addColorStop(1 - edge * 0.74, sky);
+        ctx.strokeStyle = shade;
+      }
 
       const still = reduced.matches;
       const travel = still ? 0 : (innerHeight - 2 * top - height) / (innerHeight + height);
@@ -108,7 +118,7 @@
         else {
           ctx.translate(width, height);
           ctx.rotate(Math.PI);
-          bank(width, margin, width - box.right + 10, height - pipe, Math.min(rim, height - box.bottom + top), -travel, closed);
+          bank(width, margin, right - box.right + 10, height - pipe, Math.min(rim, height - box.bottom + top), -travel, closed);
         }
       });
       if (!canvas.hasAttribute('data-drawn')) canvas.dataset.drawn = '';
@@ -118,8 +128,8 @@
     function schedule() {
       if (visible && !frame) frame = requestAnimationFrame(draw);
     }
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
       schedule();
     }, { rootMargin: '160px' }).observe(section);
     const resize = new ResizeObserver(schedule);
