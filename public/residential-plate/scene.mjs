@@ -85,16 +85,24 @@ export async function pressPlate(root, spring) {
     outlet,
     mouthEnd,
     margin,
+    loomStart = 0,
+    loomEnd = 0,
+    repairRadius = 0,
     origin = NaN;
   let scale = 1,
     scroll = -spring.y.get(),
     px = 0,
     py = 0,
+    drawnPx = 0,
+    drawnPy = 0,
     opening = 0;
   let raf = 0,
     pending = 0,
+    pointerTimer = 0,
+    impressed = false,
     visible = true,
     last = -Infinity,
+    lastPointerPaint = -Infinity,
     first = performance.now(),
     previous = 0;
   let interval = 16.667,
@@ -189,6 +197,9 @@ export async function pressPlate(root, spring) {
       );
     }
     cuts.replaceChildren(...paths);
+    loomStart = start;
+    loomEnd = end;
+    repairRadius = jr;
     gl.uniform4f(u.loom, start, end, radius, jr);
   }
 
@@ -315,6 +326,10 @@ export async function pressPlate(root, spring) {
       cancelAnimationFrame(pending);
       pending = 0;
     }
+    if (pointerTimer) {
+      clearTimeout(pointerTimer);
+      pointerTimer = 0;
+    }
     if (reduce.matches && !force && !outside) return;
     if (stats.draws > 30 && dt < Math.max(38, interval * stats.stride * 2.6) && !reduce.matches) {
       const slow = dt > Math.max(27, interval * stats.stride * 1.65);
@@ -348,9 +363,14 @@ export async function pressPlate(root, spring) {
       reduce.matches ? 0 : py,
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawnPx = px;
+    drawnPy = py;
     last = now;
     stats.draws++;
-    root.classList.add("impressed");
+    if (!impressed) {
+      impressed = true;
+      root.classList.add("impressed");
+    }
   }
   function finishOpening() {
     // Keep the current phase when scrolling interrupts the opening wave.
@@ -383,16 +403,55 @@ export async function pressPlate(root, spring) {
     scroll = -position;
     paint(document.timeline.currentTime ?? performance.now());
   });
+  const POINTER_IDLE_MS = 150;
+  const POINTER_PX_STEP = 0.06;
+  const POINTER_PY_STEP = 0.08;
+  function pointerNeedsPaint() {
+    if (reduce.matches || document.hidden || !visible || contrast.matches || stats.opening || !w)
+      return false;
+    const y = scroll - top;
+    if (y >= outlet) return false;
+    const pipeVisible = !(y >= loomStart && y + vh <= loomEnd);
+    if (pipeVisible && Math.abs(px - drawnPx) >= POINTER_PX_STEP) return true;
+    const progress = clamp((y + vh * 0.84 - level) / (vh * 0.64), 0, 1);
+    const closure = progress * progress * (3 - 2 * progress);
+    const sprayVisible =
+      closure < 0.88 && y < level + repairRadius * 3 && y + vh > level - repairRadius * 5;
+    return sprayVisible && Math.abs(py - drawnPy) >= POINTER_PY_STEP;
+  }
+  function schedulePointerPaint() {
+    if (!pointerNeedsPaint()) return;
+    const now = performance.now();
+    const wait = POINTER_IDLE_MS - (now - lastPointerPaint);
+    if (wait <= 0) {
+      lastPointerPaint = now;
+      paint(now);
+    } else if (!pointerTimer) {
+      pointerTimer = setTimeout(() => {
+        pointerTimer = 0;
+        if (!pointerNeedsPaint()) return;
+        const t = performance.now();
+        lastPointerPaint = t;
+        paint(t);
+      }, wait);
+    }
+  }
   function input(x, y) {
     if (reduce.matches) return;
     px = x;
     py = y;
     paint(document.timeline.currentTime ?? performance.now());
   }
-  addEventListener("pointermove", (e) => input((2 * e.clientX) / w - 1, (2 * e.clientY) / vh - 1), {
-    ...options,
-    passive: true,
-  });
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (reduce.matches || !w || !vh) return;
+      px = (2 * e.clientX) / w - 1;
+      py = (2 * e.clientY) / vh - 1;
+      schedulePointerPaint();
+    },
+    { ...options, passive: true },
+  );
   addEventListener(
     "keydown",
     (e) => {
@@ -402,7 +461,10 @@ export async function pressPlate(root, spring) {
     options,
   );
   function visibility() {
-    if (contrast.matches) root.classList.remove("impressed");
+    if (contrast.matches) {
+      impressed = false;
+      root.classList.remove("impressed");
+    }
     opening = 1;
     finishOpening();
     paint(performance.now(), true);
@@ -427,6 +489,9 @@ export async function pressPlate(root, spring) {
   });
   function stop() {
     cancelAnimationFrame(pending);
+    clearTimeout(pointerTimer);
+    pointerTimer = 0;
+    impressed = false;
     finishOpening();
     unsubscribe();
     events.abort();

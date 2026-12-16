@@ -14,8 +14,26 @@ import { facts } from "../data/facts";
   const bar = document.querySelector<HTMLElement>("[data-sticky]");
   const hero = document.querySelector("[data-hero-actions]");
   if (bar && hero && "IntersectionObserver" in window) {
-    bar.classList.add("is-waiting");
-    new IntersectionObserver(([e]) => bar.classList.toggle("is-waiting", e.isIntersecting)).observe(hero);
+    let warmTimer = 0;
+    const warm = () => {
+      clearTimeout(warmTimer);
+      warmTimer = 0;
+      bar.classList.remove("is-cold");
+    };
+    const setWaiting = (waiting: boolean) => {
+      bar.classList.toggle("is-waiting", waiting);
+      bar.inert = waiting;
+      if (!waiting) warm();
+    };
+    bar.classList.add("is-cold");
+    setWaiting(true);
+    const scheduleWarm = () => {
+      if (!("inert" in HTMLElement.prototype)) return;
+      warmTimer = window.setTimeout(warm, 700);
+    };
+    if (document.readyState === "complete") scheduleWarm();
+    else window.addEventListener("load", scheduleWarm, { once: true });
+    new IntersectionObserver(([e]) => setWaiting(e.isIntersecting)).observe(hero);
   }
 </script>
 
@@ -25,9 +43,13 @@ import { facts } from "../data/facts";
     display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;
     padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
     background: rgb(12 27 48 / 0.97); box-shadow: 0 -6px 24px rgb(0 0 0 / 0.2);
-    transition: transform 0.2s ease, box-shadow 0.3s ease;
+    transition: transform 0.2s ease;
+    will-change: transform;
   }
   .sticky-bar .btn { min-height: 3rem; }
-  .sticky-bar.is-waiting { transform: translateY(110%); visibility: hidden; transition: transform 0.2s ease, visibility 0s 0.2s; }
+  /* Stay hidden until initial load settles so cold startup and shader compilation are untouched,
+     then pre-rasterize offscreen (past its 30px upward shadow) while inert to avoid a mid-scroll stall. */
+  .sticky-bar.is-waiting { transform: translateY(calc(100% + 36px)); pointer-events: none; }
+  .sticky-bar.is-waiting.is-cold { visibility: hidden; will-change: auto; }
   @media (min-width: 900px) { .sticky-bar { display: none; } }
 </style>
