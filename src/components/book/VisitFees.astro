@@ -16,13 +16,17 @@ import { problems } from './problems';
     </div>
   ))}
   <p><strong><Fact k="calloutFee" /> on-site estimate</strong><br />I'll credit it toward the work if you go ahead.</p>
-  <p data-final-fees hidden>Card fee: <Fact k="cardFee" />. No after-hours fee for this time.</p>
+  <dl class="fee-list" data-final-fees hidden>
+    <div><dt>Card fee</dt><dd><Fact k="cardFee" /></dd></div>
+    <div><dt>After-hours fee for this visit</dt><dd>None</dd></div>
+  </dl>
   <details>
     <summary>Fees and cancellation</summary>
-    <p><Fact k="contractorClass" plain /> · Master Plumber</p>
-    <p><Fact k="pricingModel" /></p>
-    <p>Diagnostic fee: <Fact k="diagnosticFee" />. <Fact k="payment" />.</p>
-    <p data-initial-fees>Card fee: <Fact k="cardFee" />. <Fact k="afterHoursFee" /> <Fact k="afterHoursWhen" />.</p>
-    <p><Fact k="cancellation" />.</p>
+    <dl class="fee-list">
+      <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>
+      <div data-initial-fees><dt>Card fee</dt><dd><Fact k="cardFee" /></dd></div>
+      <div data-initial-fees><dt>After hours</dt><dd><Fact k="afterHoursFee" /></dd></div>
+    </dl>
+    <p class="cancel-note"><Fact k="cancellation" /> your visit.</p>
   </details>
 </aside>
