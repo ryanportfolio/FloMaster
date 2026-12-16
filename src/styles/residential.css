@@ -1,11 +1,9 @@
 /* Photos are the default, including for print and forced colors. */
-canvas.press,
-canvas#flow {
+canvas.press {
   display: none;
 }
 @media screen and (forced-colors: none) {
-  main.engraved canvas.press,
-  main.engraved canvas#flow {
+  main.engraved canvas.press {
     display: block;
   }
   main.engraved {
@@ -49,11 +47,6 @@ canvas#flow {
   main.engraved .row :focus-visible,
   main.engraved .row h2 a:focus-visible::after {
     outline-color: #ffb776;
-  }
-  /* Keep the reveal's opacity treatment but anchor the prints to the fixed stroke. */
-  main.engraved .row,
-  main.engraved .cta .pin {
-    translate: none !important;
   }
   main.engraved .row {
     isolation: isolate;
@@ -142,11 +135,5 @@ canvas#flow {
   }
   main.engraved .row-photo canvas {
     mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  }
-  #flow {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 2;
   }
 }

@@ -21,7 +21,7 @@ import { facts } from "../../data/facts";
       <p class="warranty"><Fact k="laborWarranty"><b>1-year</b> labor warranty on the work</Fact></p>
     </WorkOrderSlip>
   </WorkOrderHero>
-  <section class="section">
+  <section class="section" data-reveal="off">
     <div class="wrap list">
       {services.map((s, i) => (
         <article data-service={s.slug} class:list={["row", { flip: i % 2 }]}>
