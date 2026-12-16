@@ -243,7 +243,8 @@ async function run() {
       await p.goto(`${base}/`);
       await p.evaluate(() => document.fonts.ready);
       await p.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
-      await p.waitForSelector('#zoom[data-live]', { timeout: 8000 });
+      step = 'first copper repair frames';
+      await p.waitForFunction(() => document.querySelector('#zoom[data-live] canvas')?.sceneFrames >= 2);
       return p.locator('#zoom').evaluate(el => {
         const plate = el.querySelector('.plate');
         const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(plate).top);
@@ -275,6 +276,20 @@ async function run() {
     await d.keyboard.press('End');
     await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
     check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));
+
+    // A failed first draw used to leave the live controls over a black canvas.
+    step = 'static repair after a failed first draw';
+    // Reproduce a stale overlay selector before the lazy renderer mounts.
+    await d.route('**/_astro/scene.*.js', async route => {
+      await d.locator('#zoom .callout').evaluate(el => el.remove());
+      await route.continue();
+    });
+    await d.goto(`${base}/`);
+    await d.locator('#zoom').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+    await d.waitForFunction(() => document.querySelector('#zoom[data-ready]:not([data-live]) canvas')?.sceneFrames === 0);
+    await d.waitForFunction(() => [...document.querySelectorAll('#zoom img')].filter(img => img.naturalWidth && img.clientWidth).length === 2);
+    check('draw failure shows both photos and the final caption without a pause button',
+      !await d.locator('#zoom .pause').isVisible() && await d.locator('#zoom .step:last-child[data-current]').isVisible());
     await d.close();
 
     // Touch: phone width, real touch input through the DevTools protocol.
