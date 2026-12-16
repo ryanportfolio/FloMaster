@@ -12,4 +12,8 @@ html[data-smooth-scroll] [data-scroll-spacer] {overflow-anchor: none;}
    top. Links and focus still glide: the mount passes behavior 'smooth' itself. */
 html[data-smooth-scroll] {scroll-behavior: auto;}
 
-[data-scroll-layer] {padding: 0; margin: 0; border: 0; will-change: transform;}
+[data-scroll-layer] {padding: 0; margin: 0; border: 0;}
+html[data-smooth-scroll] [data-scroll-layer] {will-change: transform;}
+@media print {
+  html[data-smooth-scroll] [data-scroll-layer] {will-change: auto !important;}
+}

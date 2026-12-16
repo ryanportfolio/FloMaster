@@ -28,6 +28,7 @@ import { facts } from "../data/facts";
     bar.classList.add("is-cold");
     setWaiting(true);
     const scheduleWarm = () => {
+      if (!("inert" in HTMLElement.prototype)) return;
       warmTimer = window.setTimeout(warm, 700);
     };
     if (document.readyState === "complete") scheduleWarm();

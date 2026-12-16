@@ -23,6 +23,8 @@
   z-index: -1;
   pointer-events: none;
   visibility: hidden;
+}
+.press-ready .plate-impression {
   will-change: transform;
 }
 .pressure-print.impressed .plate-impression {
