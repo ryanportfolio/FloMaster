@@ -111,9 +111,9 @@ const listed: Partial<Record<FactKey, string[]>> = {
   ],
   // src/pages/commercial.astro
   commercialOffer: [
-    "Scheduled around you: early mornings, after close or weekends, so customers and staff aren't disturbed.",
+    "Scheduled around you: early mornings, after close or weekends.",
     "Paperwork: a certificate of insurance on request, a written quote before work, and an itemized invoice.",
-    "One contact: you deal with me directly, every time.",
+    "One contact: you deal with me directly.",
   ],
 };
 
