@@ -158,7 +158,12 @@ async function run() {
   check("latest request date is selectable", await page.isDisabled("[data-next]") && date === dates.at(-1));
   await page.tap("[data-continue]");
   await page.fill("#street", street);
+  await page.fill("#zip", "235");
+  check("partial ZIP stays quiet before submission", await page.isHidden("#err-zip"));
+  await page.fill("#zip", "90210");
+  check("unsupported ZIP is flagged immediately", await page.isVisible("#err-zip") && await page.getAttribute("#zip", "aria-invalid") === "true");
   await page.fill("#zip", zip);
+  check("corrected ZIP clears the warning", await page.isHidden("#err-zip") && !(await page.getAttribute("#zip", "aria-invalid")));
   await page.fill("#phone", phone);
   const bookStart = attempts.length;
   check("invalid booking did not send a request", bookStart === 0);

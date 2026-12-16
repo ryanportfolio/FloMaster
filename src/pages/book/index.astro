@@ -75,6 +75,7 @@ import "../../styles/visit.css";
             <div class="field">
               <label for="zip">ZIP code</label>
               <input id="zip" name="zip" maxlength="5" type="text" inputmode="numeric" autocomplete="postal-code" aria-describedby="err-zip" />
+              <span class="error" id="err-zip" role="status"></span>
             </div>
             <div class="field">
               <label for="phone">Mobile number</label>
@@ -82,7 +83,6 @@ import "../../styles/visit.css";
               <span class="error" id="err-phone"></span>
             </div>
           </div>
-          <span class="error" id="err-zip" role="status"></span>
         </section>
       </div>
       <VisitFees />
