@@ -7,17 +7,18 @@ import StepProblem from "../../components/book/StepProblem.astro";
 import StepWhen from "../../components/book/StepWhen.astro";
 import VisitFees from "../../components/book/VisitFees.astro";
 import CallbackForm from "../../components/CallbackForm.astro";
-import { facts } from "../../data/facts";
+import TagSwitch from "../../components/TagSwitch.astro";
+import { facts, isPublicBuild } from "../../data/facts";
 import { problems } from "../../components/book/problems";
 import "../../styles/visit.css";
 ---
 <Base focused title="Request a visit" description="Request a FloMasters plumbing visit. Wait for Antonio to confirm the time by text.">
   <div class="visit">
+    {!isPublicBuild && <TagSwitch />}
     <header class="visit-head" data-reveal="off">
       <a href="/" aria-label="FloMasters home"><Logo class="visit-logo" /></a>
       <a class="call-link" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call Antonio</a>
     </header>
-    <noscript>Please turn on JavaScript to request a visit or call {facts.phone.value}.</noscript>
     <form data-book novalidate method="post" action="/book">
       <aside class="steps" aria-label="Request progress">
         <p>Request a visit</p>
@@ -32,6 +33,7 @@ import "../../styles/visit.css";
         </ol>
       </aside>
       <div class="questions">
+        <noscript>Please turn on JavaScript to request a visit or call {facts.phone.value}.</noscript>
         <div class="visit-nav" data-reveal="off">
           <button class="text-btn" type="button" data-back hidden>Back</button>
           <span class="mobile-count">Step <span data-number>1</span> of 3</span>

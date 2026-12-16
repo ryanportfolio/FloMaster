@@ -15,7 +15,7 @@ const first = month.days[0];
     <div class="dates" id="when-dates" role="radiogroup" aria-labelledby="when-month" aria-describedby="when-guidance">
       {month.cells.map((cell) => cell?.day ? (
         <label class="day">
-          <input type="radio" name="when-day" value={cell.day.iso} checked={cell.day === first} tabindex={cell.day === first ? 0 : -1} aria-label={cell.day.label} />
+          <input type="radio" autocomplete="off" name="when-day" value={cell.day.iso} checked={cell.day === first} tabindex={cell.day === first ? 0 : -1} aria-label={cell.day.label} />
           <span class="day-number" aria-hidden="true">{cell.date}</span>
         </label>
       ) : <span class="unavailable" aria-hidden="true">{cell?.date}</span>)}
@@ -28,7 +28,7 @@ const first = month.days[0];
     <div class="windows" role="radiogroup" aria-labelledby="when-arrival when-selected-day" aria-describedby="err-when" data-windows>
       {first.windows.map((win) => (
         <label class="window">
-          <input type="radio" name="window" value={`${first.label}, ${win.label}`} data-date={first.iso} data-start={win.start} data-end={win.end}
+          <input type="radio" autocomplete="off" name="window" value={`${first.label}, ${win.label}`} data-date={first.iso} data-start={win.start} data-end={win.end}
             data-day-label={first.label} data-win-label={win.label} />
           <span>{win.label}</span>
         </label>
@@ -54,8 +54,7 @@ const first = month.days[0];
   const byISO = new Map(days.map((day) => [day.iso, day]));
   const monthOf = (day: Day) => months.findIndex((month) => month.days.includes(day));
   let monthIndex = 0;
-  const initialDate = windows.querySelector("input")!.dataset.date;
-  let selected = byISO.get(initialDate ?? "") ?? days[0];
+  let selected = days[0];
 
   const emitChange = (input: HTMLInputElement) => input.dispatchEvent(new Event("change", { bubbles: true }));
   function showMonth() {
@@ -173,17 +172,10 @@ const first = month.days[0];
     if (target) activateDay(target, true);
   });
 
-  // Static pages can be older than the current request range.
-  if (initialDate !== days[0].iso) {
-    monthIndex = monthOf(selected);
-    showMonth();
-    showWindows(selected);
-  } else {
-    const restored = windows.querySelector<HTMLInputElement>("input:checked");
-    const restoredDay = dates.querySelector<HTMLInputElement>("input:checked");
-    const day = byISO.get(restored?.dataset.date ?? restoredDay?.value ?? "");
-    if (day) activateDay(day, false);
-  }
+  // Do not reuse browser-restored radio positions: a different day can
+  // occupy the same slot after paging or if the static build is stale.
+  showMonth();
+  showWindows(selected);
   updateMonthButtons();
 </script>
 

@@ -69,7 +69,7 @@ const choices = [
     outline-offset: 2px;
   }
 
-  .problem-choice:active { background-color: var(--sky-100); }
+  .problem-choice[aria-pressed="true"], .problem-choice:active { background-color: var(--sky-100); }
 
   @media (min-width: 900px) {
     .problem-choices {

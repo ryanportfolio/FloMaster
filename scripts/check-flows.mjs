@@ -92,6 +92,9 @@ async function run() {
 
   // 2. Select a street with touch, then keyboard. Editing must leave manual input usable.
   step = "street suggestions";
+  await page.fill("#street", "1200 Ocean View Avenue");
+  await page.getByRole("option", { name: /W Ocean View Ave/ }).waitFor({ state: "visible", timeout });
+  check("omitting a direction offers both streets", await page.getByRole("option", { name: /E Ocean View Ave/ }).count() === 1);
   await page.fill("#street", "1200 Colo");
   const option = page.getByRole("option", { name: /Colonial Ave, Norfolk/ });
   await option.tap();
@@ -111,6 +114,7 @@ async function run() {
   // 3. Phone carries into the callback form (WCAG 3.3.7).
   await page.tap("[data-back]");
   await page.tap("[data-back]");
+  check("current problem marked when editing", await page.getAttribute("button[value=water-heaters]", "aria-pressed") === "true");
   await page.tap(".visit-nav a");
   check("phone number carried into callback form live, no reload", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
   await page.fill("#cb-book-phone", "757 555 0199");
@@ -120,6 +124,13 @@ async function run() {
   await page.reload();
   check("phone number restored after reload", (await page.inputValue("#phone")) === "757 555 0199");
   check("callback link opens the prefilled form", await page.isVisible("#callback") && (await page.inputValue("#cb-book-phone")) === "757 555 0199");
+
+  step = "reload after choosing a later month";
+  await page.goto(`${base}/book?job=drains`);
+  await page.tap("[data-next]");
+  await page.locator(".window").first().tap();
+  await page.reload();
+  check("reload never substitutes a different window", await page.locator("input[name=window]:checked").count() === 0);
 
   // 4. Browse the full request range, including month boundaries, and retry the last day.
   const street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";

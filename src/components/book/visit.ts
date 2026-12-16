@@ -33,6 +33,8 @@ function show(next: number, focus = true) {
   $('[data-other]').hidden = job?.value !== 'other';
   $('[data-number]').textContent = String(step);
   back.hidden = step === 1;
+  back.setAttribute('aria-label', step === 2 ? `Back to problem: ${problem}` : 'Change time');
+  jobs.forEach(choice => choice.setAttribute('aria-pressed', String(choice === job)));
   back.textContent = step === 2 ? `← ${problem}` : '← Change time';
   $('[data-recap-job]').textContent = problem;
   $('[data-recap-time]').textContent = time;
@@ -103,7 +105,7 @@ function validate(focus: boolean) {
   if (focus && errors.length) errors[0][0].focus();
   return !errors.length;
 }
-try { phone.value = sessionStorage.getItem('fm-phone') ?? ''; } catch {}
+try { if (!phone.value) phone.value = sessionStorage.getItem('fm-phone') ?? ''; } catch {}
 streetSuggestions(street, zip);
 zip.addEventListener('input', zipCheck);
 form.addEventListener('input', () => { if (tried) validate(false); });
