@@ -5,8 +5,8 @@ const { lever = false } = Astro.props;
 // Leave a channel for the arrow (r=56 or 62). Spread the faint outer
 // echoes across the tile rather than growing into the instructions.
 const bands = lever
-  ? [[33, 33], [41, 41], [48, 48], [69, 68], [79, 74], [91, 79], [105, 85], [118, 90]]
-  : [[52, 52], [74, 72], [83, 77], [93, 82], [105, 86], [118, 90]];
+  ? [[31, 31], [38, 38], [45, 45], [69, 68], [79, 74], [91, 79], [105, 85], [118, 90]]
+  : [[51, 51], [76, 74], [83, 77], [93, 82], [105, 86], [118, 90]];
 
 function arc(rx: number, ry: number, below = false) {
   // Intersect the ellipse with the clear space around the pipe.
@@ -20,13 +20,13 @@ function arc(rx: number, ry: number, below = false) {
   {bands.map(([rx, ry], i) => (
     <path
       d={arc(rx, ry) + (lever ? '' : arc(rx, Math.min(ry, 52 + i * 3), true))}
-      style={`--band: ${(i / (bands.length - 1)).toFixed(3)}; --ink: ${(0.85 * 0.72 ** i).toFixed(3)}`}
+      style={`--band: ${(i / (bands.length - 1)).toFixed(3)}; --ink: ${(0.52 * 0.75 ** i).toFixed(3)}`}
     />
   ))}
 </g>
 
 <style>
-  /* Share ValveCurrent's registered, non-inheriting travel with the hatches.
+  /* Pass the non-inheriting turn progress to the hatches.
      Reversing mid-turn retraces the wave without starting a second timer. */
   .echo {
     --valve-closed: 0;
@@ -43,7 +43,7 @@ function arc(rx: number, ry: number, below = false) {
     stroke-width: calc(3.5 + 1.5 * var(--crest));
     stroke-dasharray: 1.8 2.8;
     stroke-linecap: butt;
-    opacity: calc(var(--ink) * (1 - var(--release)) + 0.42 * var(--crest));
+    opacity: calc(var(--ink) * (1 - var(--release)) + 0.60 * var(--crest));
   }
   @media print, (forced-colors: active) { .echo { display: none; } }
 </style>

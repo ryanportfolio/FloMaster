@@ -90,6 +90,13 @@ const Title = level === 3 ? "h3" : "h2";
 </script>
 
 <style>
+  /* The handle, current and echoes share one measure of turn progress. */
+  @property --valve-closed {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
+
   /* Colours per surface. Every stroke that carries meaning is 3:1 or better on its tile. */
   .vs--navy {
     --vs-bg: var(--navy-950); --vs-edge: var(--slate); --vs-line: var(--sky); --vs-pipe: var(--slate);
