@@ -1,0 +1,148 @@
+<!-- Decorative only. Without a drawing surface the original navy waves show through. -->
+<canvas data-valve-current aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    z-index: -1; pointer-events: none;
+    color: color-mix(in srgb, var(--sky) 31%, transparent);
+  }
+  canvas[data-drawn] { background: var(--navy); }
+  @media print, (forced-colors: active) {
+    canvas { display: none; }
+  }
+
+  /* Track the same eased travel as the handle, including interrupted turns.
+     A transform matrix alone would lose the wheel's two full revolutions. */
+  @property --valve-closed {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
+  :global(.emerg [data-valve] .vs-move) { transition-property: transform, --valve-closed; --valve-closed: 0; }
+  :global(.emerg [aria-pressed="true"] .vs-move) { --valve-closed: 1; }
+</style>
+
+<script>
+  function engrave(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
+    const section = canvas.parentElement!;
+    const panel = section.querySelector('.vs')!;
+    const handles = Array.from(panel.querySelectorAll('.vs-move'));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const columns = matchMedia('(min-width: 900px)'); // .emerg-steps
+    let visible = false;
+    let frame = 0;
+
+    // Draw from the wheel's inlet up around the panel. Rotate the same construction
+    // half a turn for the lever outlet. Each bank pinches at its own pipe height.
+    function bank(
+      width: number, margin: number, inlet: number, pipe: number,
+      rim: number, travel: number, closed: number,
+    ) {
+      const pressure = 1 - closed;
+      const bow = Math.sin(closed * Math.PI);
+      const spread = 0.22 + pressure * 0.78;
+      const reach = Math.max(38, margin);
+      const turn = Math.min(pipe * 0.48, 240);
+      const crest = width * (0.53 + 0.14 * travel - 0.09 * bow);
+      const compact = !columns.matches;
+      const count = compact ? 9 : 26;
+      const neck = pipe - turn * (0.6 + 0.17 * travel + 0.28 * bow);
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        const gap = (t - 0.5) * spread * turn * 0.6;
+        const side = margin - reach * (0.08 + 0.55 * t * spread + 0.15 * travel + 0.13 * bow);
+        const sweep = rim * (1.12 - t * 0.65 + 0.24 * travel - 0.12 * closed);
+        ctx.beginPath();
+        ctx.moveTo(inlet, pipe + gap * 0.15);
+        ctx.bezierCurveTo(side, pipe + gap, side, neck + turn * 0.35, side, neck);
+        if (compact) {
+          // The gutters are too narrow for the big arc. Unfold the bend in the
+          // band's clear 72px above the headline (below the call when rotated).
+          const lift = Math.min(1, Math.max(0, (travel + 0.86) * 2.4));
+          const x = width * (0.32 + lift * 0.3 - bow * 0.1);
+          const y = 28 + (0.5 - t) * 38 * spread;
+          ctx.bezierCurveTo(side - 32 * lift, neck * 0.65, side, 200, side, 104);
+          ctx.bezierCurveTo(side, y, x * 0.5, y - 20 * lift, x, y + 14 * lift);
+          ctx.bezierCurveTo(x + width * 0.17, y + 24 * lift, width * 0.87, y + 24, width + 10, y - 16);
+        } else {
+          ctx.bezierCurveTo(side, sweep - rim * 0.42, crest * 0.55, sweep - rim * 0.56, crest, sweep);
+          ctx.bezierCurveTo(
+            crest + width * 0.18, sweep + rim * 0.22,
+            width * 0.84, rim * (1.6 - t - travel * 0.4), width + 10, rim * (0.8 - t),
+          );
+        }
+        ctx.lineWidth = i % 6 === 0 ? 1.4 : 1;
+        ctx.globalAlpha = (0.055 + 0.26 * pressure + 0.1 * bow) * (0.55 + 0.45 * t);
+        ctx.stroke();
+      }
+    }
+
+    function draw() {
+      frame = 0;
+      if (!visible) return;
+      const { top, left, right, width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(devicePixelRatio, 2);
+      const w = Math.round(width * scale), h = Math.round(height * scale);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const box = panel.getBoundingClientRect();
+      const margin = Math.max(0, box.left - left);
+      const rim = (box.top - top) * 0.52;
+      const style = getComputedStyle(canvas);
+      const sky = style.getPropertyValue('--sky').trim();
+      ctx.strokeStyle = sky;
+      if (columns.matches) {
+        // Fade behind the second column even on laptops with narrow gutters.
+        const shade = ctx.createLinearGradient(0, 0, width, 0);
+        const edge = Math.min(0.5, margin / width);
+        shade.addColorStop(edge * 0.74, sky);
+        shade.addColorStop(edge, style.color);
+        shade.addColorStop(1 - edge, style.color);
+        shade.addColorStop(1 - edge * 0.74, sky);
+        ctx.strokeStyle = shade;
+      }
+
+      const still = reduced.matches;
+      const travel = still ? 0 : (innerHeight - 2 * top - height) / (innerHeight + height);
+      handles.forEach((handle, i) => {
+        const art = handle.closest('svg')!.getBoundingClientRect();
+        const pipe = art.top - top + art.height * 84 / 150;
+        const closed = still ? 0 : Number(getComputedStyle(handle).getPropertyValue('--valve-closed'));
+        if (i === 0) bank(width, margin, margin + 10, pipe, rim, travel, closed);
+        else {
+          ctx.translate(width, height);
+          ctx.rotate(Math.PI);
+          bank(width, margin, right - box.right + 10, height - pipe, Math.min(rim, height - box.bottom + top), -travel, closed);
+        }
+      });
+      if (!canvas.hasAttribute('data-drawn')) canvas.dataset.drawn = '';
+      if (!still && handles.some(handle => handle.getAnimations().length)) schedule();
+    }
+
+    function schedule() {
+      if (visible && !frame) frame = requestAnimationFrame(draw);
+    }
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      schedule();
+    }, { rootMargin: '160px' }).observe(section);
+    const resize = new ResizeObserver(schedule);
+    resize.observe(section);
+    resize.observe(panel);
+    reduced.addEventListener('change', schedule);
+    panel.addEventListener('transitionrun', schedule);
+    window.addEventListener('scroll', () => { if (!reduced.matches) schedule(); }, { passive: true });
+  }
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-valve-current]');
+  const ctx = canvas?.getContext('2d');
+  if (canvas && ctx && 'registerProperty' in CSS && CSS.supports('color', 'color-mix(in srgb, red, transparent)')) {
+    engrave(canvas, ctx);
+  }
+</script>

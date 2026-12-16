@@ -16,6 +16,7 @@ import Ring from "../components/book/Ring.astro";
 import van from "../assets/photos/van.jpg";
 import drainsTall from "../assets/photos/drains-tall.jpg";
 import ValveStates from "../components/ValveStates.astro";
+import ValveCurrent from "../components/ValveCurrent.astro";
 import CallbackHull from "../components/book/CallbackHull.astro";
 import { facts } from "../data/facts";
 import { services, priceSummary } from "../data/services";
@@ -152,7 +153,8 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
   </section>
 
   <!-- Emergency -->
-  <section class="band band--lg band--navy navy on-navy emerg" aria-labelledby="em-h">
+  <section class="band band--lg band--navy navy on-navy emerg" aria-labelledby="em-h" data-reveal="off">
+    <ValveCurrent />
     <div class="wrap">
       <SectionHead title="Water where it shouldn't be?" id="em-h" split>
         <p class="lead">Three steps in this order, starting with the one that stops the water</p>
@@ -375,6 +377,7 @@ const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
   .meet :global(.meet-photo) { position: relative; border-radius: var(--radius-lg); aspect-ratio: 1; box-shadow: var(--shadow-2); }
 
   /* Emergency */
+  .emerg { isolation: isolate; }
   /* Emergency: the valve panel is step 1 and the centrepiece; steps 2 and 3 and the call button sit beside it. */
   .emerg-steps { list-style: none; padding: 0; margin: 0; counter-reset: em; display: grid; gap: var(--space-3); }
   .emerg-steps > li { counter-increment: em; }
