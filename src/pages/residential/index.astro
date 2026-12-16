@@ -24,6 +24,18 @@ const notes: Record<string,string> = {
     <script is:inline>document.documentElement.classList.add('press-ready');</script>
     <script is:inline type="module" src="/residential-plate/scene.mjs" onerror="document.documentElement.classList.remove('press-ready')"></script>
     <script is:inline>
+      // Keep review questions inside the clipped sheet, even in narrow price cells.
+      function fitQuestion(target) {
+        const tag = target?.closest('.pressure-print .fact-tag');
+        if (!tag) return;
+        const question = tag.querySelector('.fact-q');
+        const {left} = tag.getBoundingClientRect();
+        const room = document.documentElement.clientWidth - question.offsetWidth - 8;
+        question.style.left = `${Math.min(0, room - left)}px`;
+      }
+      document.addEventListener('pointerover', e => fitQuestion(e.target));
+      window.addEventListener('resize', () => fitQuestion(document.activeElement));
+
       // The sticky call bar sits outside the page's scroll layer. Native focus
       // and the spring both need its inset, even if the artwork never starts.
       let jumpAt = -Infinity, tabDuringJump = false, pending;
@@ -36,20 +48,23 @@ const notes: Record<string,string> = {
       for (const type of ['wheel', 'pointerdown', 'touchstart'])
         document.addEventListener(type, reset, {capture:true, passive:true});
       document.addEventListener('keydown', ({key}) => {
+        if (['Shift', 'Control', 'Alt', 'Meta'].includes(key)) return;
         const since = performance.now() - jumpAt;
         reset();
         if (key === 'Home' || key === 'End') jumpAt = performance.now();
         if (key === 'Tab' && since < 800) tabDuringJump = true;
       }, true);
       document.addEventListener('focusin', ({target}) => {
-        if (!target.closest('main,footer') || !target.matches('a:focus-visible,button:focus-visible')) return;
+        fitQuestion(target);
+        if (!target.closest('main,footer') || !target.matches(':focus-visible')) return;
         const inset = () => {
           if (target !== document.activeElement) return;
           const bar = document.querySelector('.sticky-bar')?.getBoundingClientRect();
           const spring = target.closest('[data-scroll-layer]') && window.smoothScroll;
           const r = target.getBoundingClientRect();
           const delta = spring ? -spring.y.get() - scrollY : 0;
-          const foot = innerHeight - (bar?.height || 0) - 10;
+          const tip = target.querySelector('.fact-q')?.offsetHeight || 0;
+          const foot = innerHeight - (bar?.height || 0) - tip - 10;
           const head = (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 10;
           if (r.bottom + delta > foot && r.height < foot-head)
             scrollTo({top:scrollY+r.bottom+delta-foot,behavior:'instant'});
@@ -103,7 +118,7 @@ const notes: Record<string,string> = {
           </div>
           <Photo class="fallback-job" src={s.photo} alt={s.photoAlt} fact="jobs" widths={[480,768,1080]} sizes="(min-width: 900px) 460px, 92vw" shot={s.shot} />
           <div class="account-body"><p class="account-note">{notes[s.slug]}</p>
-            <div class="tariff"><table><caption class="register">Typical prices<span class="visually-hidden"> for {s.title.toLowerCase()}</span></caption><tbody>
+            <div class="tariff"><table><caption class="register"><span aria-hidden="true">Typical prices</span><span class="visually-hidden">Typical prices for {s.title.toLowerCase()}</span></caption><tbody>
               {s.prices.map((p) => (
                 <tr>
                   <th scope="row">{p.job}</th>
@@ -113,7 +128,7 @@ const notes: Record<string,string> = {
                 </tr>
               ))}
             </tbody></table>
-            <a class="coverage" href={`/residential/${s.slug}`}><span>What's covered and how long it takes<span class="visually-hidden">: {s.title}</span></span><Icon name="arrow" /></a></div>
+            <a class="coverage" href={`/residential/${s.slug}`} aria-label={`What's covered and how long it takes: ${s.title}`}><span>What's covered and how long it takes</span><Icon name="arrow" /></a></div>
           </div>
         </article>
       ))}

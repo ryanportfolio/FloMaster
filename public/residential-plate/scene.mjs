@@ -174,7 +174,6 @@ export async function pressPlate(root, spring) {
   returnPlate.setAttribute("aria-hidden", "true");
   returnPlate.setAttribute("focusable", "false");
   returnPlate.classList.add("return-plate");
-  footer.prepend(returnPlate);
 
   function discharge(box, right, shaft) {
     const footerBox = footer.getBoundingClientRect();
@@ -236,15 +235,19 @@ export async function pressPlate(root, spring) {
     returnPlate.innerHTML = `<defs>${defs.join("")}</defs>${paths.join("")}<rect x="0" y="${top - 2.5}" width="100%" height="100%" fill="url(#return-stock)"/>`;
   }
 
+  function sizeViewport() {
+    vh = innerHeight;
+    margin = Math.ceil(vh * 0.17);
+    h = vh + 2 * margin;
+  }
+
   function measure() {
     const box = root.getBoundingClientRect(),
       slot = bed.getBoundingClientRect();
     top = box.top - spring.y.get();
     extent = box.height;
     w = box.width;
-    vh = innerHeight;
-    margin = Math.ceil(vh * 0.17);
-    h = vh + 2 * margin;
+    sizeViewport();
     const mobile = w < 700,
       r = mobile ? clamp(w * 0.081, 22, 44) : clamp(w * 0.059, 45, 102);
     const R = Math.min(w * 0.146, 230),
@@ -263,7 +266,7 @@ export async function pressPlate(root, spring) {
   }
 
   function paint(now, force = false) {
-    if (!w || document.hidden || !visible || contrast.matches) return;
+    if (events.signal.aborted || !w || document.hidden || !visible || contrast.matches) return;
     const y = scroll - top,
       next = Math.floor(clamp(y - margin, 0, Math.max(0, extent - h)));
     const outside =
@@ -322,7 +325,7 @@ export async function pressPlate(root, spring) {
     root.classList.add("impressed");
   }
   function finishOpening() {
-    opening = 1;
+    // Keep the current phase when scrolling interrupts the opening wave.
     stats.opening = false;
     cancelAnimationFrame(raf);
     raf = 0;
@@ -371,12 +374,21 @@ export async function pressPlate(root, spring) {
     options,
   );
   function visibility() {
+    if (contrast.matches) root.classList.remove("impressed");
+    opening = 1;
     finishOpening();
     paint(performance.now(), true);
   }
   const observer = new ResizeObserver(measure);
   [root, hero, repair, fixture, foot, footer].forEach((n) => observer.observe(n));
-  addEventListener("resize", measure, options);
+  // The phone address bar can resize the viewport on every step of a fling.
+  // ResizeObserver handles geometry changes. Don't recut every price for height alone.
+  addEventListener("resize", () => {
+    if (vh === innerHeight && stats.ratio === Math.min(devicePixelRatio || 1, 2) * scale) return;
+    sizeViewport();
+    allocate();
+    paint(performance.now(), true);
+  }, options);
   reduce.addEventListener("change", visibility, options);
   contrast.addEventListener("change", visibility, options);
   document.addEventListener("visibilitychange", visibility, options);
@@ -385,28 +397,59 @@ export async function pressPlate(root, spring) {
     if (!visible) finishOpening();
     else paint(performance.now(), true);
   });
-  io.observe(root);
-  canvas.addEventListener(
-    "webglcontextlost",
-    (e) => {
-      e.preventDefault();
-      cancelAnimationFrame(pending);
-      finishOpening();
-      unsubscribe();
-      events.abort();
-      io.disconnect();
-      observer.disconnect();
-      fallback(root);
-    },
-    { once: true },
-  );
-  measure();
-  if (!reduce.matches && stats.opening) raf = requestAnimationFrame(intro);
-  else finishOpening();
+  function stop() {
+    cancelAnimationFrame(pending);
+    finishOpening();
+    unsubscribe();
+    events.abort();
+    io.disconnect();
+    observer.disconnect();
+    returnPlate.remove();
+    fallback(root);
+  }
+  try {
+    footer.prepend(returnPlate);
+    io.observe(root);
+    canvas.addEventListener("webglcontextlost", stop, { ...options, once: true });
+    if (gl.isContextLost()) return stop();
+    measure();
+    if (!reduce.matches && stats.opening) raf = requestAnimationFrame(intro);
+    else finishOpening();
+  } catch {
+    stop();
+  }
 }
+
 function fallback(root) {
+  // Photos change the height of preceding services. Keep the line being read in
+  // place, including when the GPU context disappears while a tab is in the background.
+  const spring = window.smoothScroll;
+  const header = document.querySelector(".site-header")?.getBoundingClientRect().bottom || 0;
+  const anchor = spring && scrollY > 0 && Array.from(document.querySelectorAll(
+    "[data-service] h2, .account-note, .tariff tr, .coverage, .last-order h2, .order-lines a, .site-footer",
+  )).find(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.bottom > header && rect.top < innerHeight;
+  });
+  const before = anchor ? anchor.getBoundingClientRect().top : 0;
   root.classList.remove("impressed");
   document.documentElement.classList.remove("press-ready");
+  if (!anchor) return;
+  // Wait for the spring's ResizeObserver to extend the spacer before scrolling.
+  const native = scrollY;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (scrollY !== native) return;
+    const y = anchor.getBoundingClientRect().top - spring.y.get() - before;
+    window.scrollTo({ top: y, behavior: "instant" });
+    spring.scrollY.set(scrollY);
+    spring.y.jump(-scrollY);
+  }));
 }
-const root = document.querySelector("[data-pressure-plate]");
-if (root) pressPlate(root, window.smoothScroll).catch(() => fallback(root));
+
+function start() {
+  const root = document.querySelector("[data-pressure-plate]");
+  if (root) pressPlate(root, window.smoothScroll).catch(() => fallback(root));
+}
+// A speculative visit can stay hidden longer than the entire opening gesture.
+if (document.prerendering) document.addEventListener("prerenderingchange", start, { once: true });
+else start();
