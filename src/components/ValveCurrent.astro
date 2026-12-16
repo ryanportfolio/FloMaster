@@ -81,7 +81,8 @@
           const edge = margin * 0.5 - fan;
           const waist = edge + (wheel ? 7 : 11) * bow;
           ctx.bezierCurveTo(edge - (wheel ? 23 : 16) * bow, pipe, waist, fold + 32, waist, fold);
-          const curl = edge - (wheel ? 12 : 17) * bow;
+          // Keep the inner strands on canvas even at the peak of the turn.
+          const curl = edge - 12 * bow;
           ctx.bezierCurveTo(waist, fold - 24, curl, fold - 38, curl, fold - 90);
           // The gutters are too narrow for the big arc. Unfold the bend in the
           // band's clear 72px above the headline (below the call when rotated).
