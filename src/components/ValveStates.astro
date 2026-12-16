@@ -6,6 +6,7 @@
 // press jumps straight to the drawn end state. The valve advice is an open fact
 // (valveTypes) until Antonio confirms it.
 import FactBlock from "./FactBlock.astro";
+import ValveEcho from "./ValveEcho.astro";
 interface Props { tone?: "navy" | "light"; level?: 2 | 3; step?: string; class?: string }
 const { tone = "light", level = 2, step, class: cls } = Astro.props;
 const Title = level === 3 ? "h3" : "h2";
@@ -17,6 +18,7 @@ const Title = level === 3 ? "h3" : "h2";
     <div class="vs-grid">
       <button type="button" class="vs-valve vs-valve--wheel" aria-pressed="false" data-valve>
         <svg class="vs-art" viewBox="0 0 240 150" width="240" height="150" aria-hidden="true" focusable="false">
+          {tone === "navy" && <ValveEcho />}
           <g class="vs-pipe">
             <path d="M14 72H64M14 96H64M176 72H226M176 96H226" />
             <rect x="64" y="66" width="12" height="36" rx="3" />
@@ -45,6 +47,7 @@ const Title = level === 3 ? "h3" : "h2";
       </button>
       <button type="button" class="vs-valve vs-valve--lever" aria-pressed="false" data-valve>
         <svg class="vs-art" viewBox="0 0 240 150" width="240" height="150" aria-hidden="true" focusable="false">
+          {tone === "navy" && <ValveEcho lever />}
           <g class="vs-pipe">
             <path d="M14 72H72M14 96H72M168 72H226M168 96H226" />
             <rect x="72" y="68" width="12" height="32" rx="3" />
@@ -160,7 +163,8 @@ const Title = level === 3 ? "h3" : "h2";
      same end state appears at once. */
   .vs-valve--wheel { --vs-turn: 1.4s; }
   .vs-valve--lever { --vs-turn: 0.6s; }
-  .vs-move { transition: transform var(--vs-turn) cubic-bezier(0.3, 0.6, 0.2, 1); }
+  .vs-valve { --vs-ease: cubic-bezier(0.3, 0.6, 0.2, 1); }
+  .vs-move { transition: transform var(--vs-turn) var(--vs-ease); }
   .vs-water--down, .vs-dir, .vs-ghost { transition: opacity 0.25s; }
   .vs-valve--wheel[aria-pressed="true"] .vs-wheel { transform: rotate(810deg); }
   .vs-valve--lever[aria-pressed="true"] .vs-lever { transform: rotate(90deg); }
