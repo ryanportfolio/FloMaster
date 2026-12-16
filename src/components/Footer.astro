@@ -87,8 +87,10 @@ const links = [
   .f-sub { color: var(--sky-300); font-size: 0.9375rem; letter-spacing: 0.08em; margin: 0.5rem 0 1.5rem; }
   .f-card { font-family: var(--font-slab); font-size: 1.1875rem; line-height: 1.55; border-left: 3px solid var(--sky); padding-left: 1rem; }
 
-  /* Raised plates: a lighter navy lifted off the waves, with a hairline edge and a deep shadow. */
-  .plate { position: relative; height: 100%; padding: 1.25rem 1.25rem 1.4rem; border-radius: var(--radius-lg); background: linear-gradient(180deg, rgb(43 82 128 / 0.75), rgb(27 53 86 / 0.85)); border: 1px solid rgb(169 210 234 / 0.32); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 14px 32px -8px rgb(4 10 20 / 0.6); }
+  /* Raised plates: a lighter navy lifted off the waves, with a hairline edge and a deep shadow.
+     The 1px top highlight is baked into the gradient instead of an inset box-shadow so scrolling
+     into the footer does not trigger a cold rounded-rect analytic-clip raster pipeline stall. */
+  .plate { position: relative; height: 100%; padding: 1.25rem 1.25rem 1.4rem; border-radius: var(--radius-lg); background: linear-gradient(180deg, rgb(60 96 138 / 0.77) 0 1px, rgb(43 82 128 / 0.75) 1px, rgb(27 53 86 / 0.85)); border: 1px solid rgb(169 210 234 / 0.32); box-shadow: 0 14px 32px -8px rgb(4 10 20 / 0.6); }
   .f-h { margin: 0 0 0.75rem; font: 700 var(--step-1)/1.15 var(--font-slab); color: var(--white); }
 
   /* Service area: the chart in a white-edged frame, the ZIP check sitting on its bottom edge. */

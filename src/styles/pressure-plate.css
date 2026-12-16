@@ -23,6 +23,7 @@
   z-index: -1;
   pointer-events: none;
   visibility: hidden;
+  will-change: transform;
 }
 .pressure-print.impressed .plate-impression {
   visibility: visible;
@@ -688,6 +689,7 @@ body:has(.pressure-print.impressed) .return-plate {
   html[data-smooth-scroll]:has(.pressure-print) [data-scroll-layer] {
     position: static !important;
     transform: none !important;
+    will-change: auto !important;
     height: auto !important;
     overflow: visible !important;
   }
