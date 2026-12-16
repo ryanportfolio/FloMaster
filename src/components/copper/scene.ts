@@ -40,7 +40,6 @@ export function mount(root: HTMLElement) {
     pointer = uniform("pointer"),
     clock = uniform("clock");
   const compact = matchMedia("(max-width: 899px)");
-  const title = root.querySelector<HTMLElement>(".caption h2")!;
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const button = root.querySelector<HTMLButtonElement>(".pause")!,
     steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
@@ -58,7 +57,7 @@ export function mount(root: HTMLElement) {
     last = 0,
     prev = 0,
     period = 16.67,
-    lost = false,
+    failed = false,
     slow = 0,
     fast = 0,
     scale = 1,
@@ -84,8 +83,6 @@ export function mount(root: HTMLElement) {
       const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
       return u * u * (3 - 2 * u);
     };
-    // Make room for the lifted piece, including on the reverse pass.
-    title.style.opacity = String(1 - smooth(0.22, 0.29, p) + smooth(0.46, 0.54, p));
     const mob = 1 - smooth(0.64, 1, w / h),
       ang = 0.2 + 0.14 * mob,
       close = smooth(0.44, 0.68, p) * (1 - smooth(0.81, 1, p)),
@@ -161,7 +158,16 @@ export function mount(root: HTMLElement) {
   }
   function draw(time: number) {
     raf = 0;
-    if (lost || !visible || document.hidden) return;
+    if (failed || !visible || document.hidden) return;
+    try {
+      render(time);
+    } catch (error) {
+      // A broken first frame or later update must not leave the canvas over the photos.
+      fallback();
+      console.error("Copper repair animation stopped", error);
+    }
+  }
+  function render(time: number) {
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
@@ -220,7 +226,7 @@ export function mount(root: HTMLElement) {
     if (!paused || dirty) raf = requestAnimationFrame(draw);
   }
   function wake() {
-    if (!raf && visible && !document.hidden && !lost && !motion.matches) {
+    if (!raf && visible && !document.hidden && !failed && !motion.matches) {
       prev = last = 0;
       raf = requestAnimationFrame(draw);
     }
@@ -230,41 +236,38 @@ export function mount(root: HTMLElement) {
     wake();
   }
   function sync() {
-    if (lost || motion.matches) {
-      setStage(4);
-      title.style.removeProperty("opacity");
-    }
-    const activating = !lost && !motion.matches && !root.hasAttribute("data-live");
-    root.toggleAttribute("data-live", !lost && !motion.matches);
+    const live = !failed && !motion.matches;
+    const activating = live && !root.hasAttribute("data-live");
+    if (activating && document.hidden) return;
+    root.toggleAttribute("data-live", live);
+    if (!live) setStage(4);
     checkLayout = true;
     // Paint at the restored scroll offset before exposing an empty canvas.
-    if (activating && !document.hidden) {
+    if (activating) {
       const wasVisible = visible;
       visible = true;
       last = 0;
       draw(performance.now());
       visible = wasVisible;
     }
-    if (lost || !visible || document.hidden || motion.matches) {
+    if (failed || !visible || document.hidden || motion.matches) {
       cancelAnimationFrame(raf);
       raf = 0;
     } else invalidate();
   }
+  function fallback() {
+    failed = true;
+    io.disconnect();
+    ro.disconnect();
+    removeEventListener("scroll", invalidate);
+    document.removeEventListener("visibilitychange", sync);
+    motion.removeEventListener("change", sync);
+    canvas.removeEventListener("webglcontextlost", fallback);
+    sync();
+  }
   motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
-  canvas.addEventListener(
-    "webglcontextlost",
-    () => {
-      lost = true;
-      sync();
-      io.disconnect();
-      ro.disconnect();
-      removeEventListener("scroll", invalidate);
-      document.removeEventListener("visibilitychange", sync);
-      motion.removeEventListener("change", sync);
-    },
-    { once: true },
-  );
+  canvas.addEventListener("webglcontextlost", fallback);
   const io = new IntersectionObserver((entries) => {
     // Tab and immediate reverse scroll can queue exit and re-entry together.
     visible = entries[entries.length - 1].isIntersecting;
