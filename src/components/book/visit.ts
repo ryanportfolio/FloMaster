@@ -39,7 +39,7 @@ function show(next: number, focus = true) {
   $('[data-recap-job]').textContent = problem;
   $('[data-recap-time]').textContent = time;
   $('[data-final-fees]').hidden = step !== 3;
-  $('[data-initial-fees]').hidden = step === 3;
+  form.querySelectorAll<HTMLElement>('[data-initial-fees]').forEach(row => row.hidden = step === 3);
   form.querySelectorAll<HTMLElement>('[data-fees], [data-urgent]').forEach(el => {
     el.hidden = step === 1 || (el.dataset.fees ?? el.dataset.urgent) !== job?.value;
   });

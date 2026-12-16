@@ -1,6 +1,6 @@
 ---
 // After booking: every answer hangs as a stamped tag from the finished logo ring, the arrival
-// window on the largest, and a blank fifth tag stands for Antonio's part, still to come.
+// window on the largest.
 import Base from "../../layouts/Base.astro";
 import Fact from "../../components/Fact.astro";
 import Icon from "../../components/Icon.astro";
@@ -43,9 +43,7 @@ import { facts } from "../../data/facts";
               </li>
               <li><span class="kr-k">3 · Address</span><VTag ans="where-short"><span data-address></span></VTag></li>
               <li><span class="kr-k">4 · Texts go to</span><VTag ans="phone"></VTag></li>
-              <li class="kr-next"><span class="kr-k">Next, my part</span><VTag tone="blank">Check the time</VTag></li>
             </ul>
-            <p class="small kr-otw">I'll text you when I'm on my way, with how long I'll be.</p>
           </div>
 
           <dl class="details">
@@ -129,21 +127,17 @@ import { facts } from "../../data/facts";
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 0 2rem; }
   .actions .btn--ghost { color: var(--navy); }
 
-  /* Every answer on its own stamped tag, all hung from the logo ring, plus a blank fifth tag. */
+  /* Every answer on its own stamped tag, all hung from the logo ring. */
   .kr { margin: 1.5rem 0 1rem; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); }
   .kr-ring { grid-column: 1; width: 5.5rem; }
   .kr-tags { grid-column: 1 / -1; list-style: none; margin: 0 0 0 calc(2.75rem - 1px); padding: 0; }
   /* The chain runs from the ring's bottom coupling down to the last tag's hook. */
   .kr-tags li { position: relative; display: grid; gap: 0.2rem; padding: 0.55rem 0 0.55rem 1.4rem; }
   .kr-tags li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--sky); }
-  .kr-tags li:last-child::after { display: none; }
+  .kr-tags li:last-child::after { bottom: calc(50% - .95rem); }
   .kr-tags :global(.vtag::after) { content: ""; position: absolute; right: 100%; top: 50%; width: calc(1.4rem + 2px); height: 2px; margin-top: -1px; background: var(--sky); }
-  .kr-next :global(.vtag::after) { background: #74869e; }
-  /* The last stretch of chain, from the previous tag down to the blank tag's hook. */
-  .kr-next::before { content: ""; position: absolute; left: 0; top: 0; height: calc(50% + 0.85rem); width: 2px; background: #74869e; }
   .kr-k { font-weight: 700; font-size: var(--step--1); color: var(--ink-soft); }
   .kr-tags :global(.vtag) { justify-self: start; }
   /* The arrival window: the day on one line, the time on the next; an hour never parts from its a.m. or p.m. */
   .kr-when :global(.vtag) { flex-direction: column; align-items: flex-start; }
-  .kr-otw { color: var(--ink-soft); grid-column: 1 / -1; margin: 0.75rem 0 0; }
 </style>

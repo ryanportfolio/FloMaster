@@ -40,7 +40,7 @@ export const facts = {
   diagnosticFee: f("P13", "Diagnostic fee", "None", "Do you charge a separate diagnostic fee?", ["Pricing"]),
   afterHoursFee: f("P14", "After-hours fee", "$100 extra", "", ["Pricing", "Emergency"], "confirmed", "Client feedback"),
   afterHoursWhen: f("P14", "After-hours window", "outside my regular working hours", "", ["Pricing", "Emergency"], "confirmed", "Client feedback"),
-  cancellation: f("P15", "Cancellation terms", "Free to cancel or move up to 2 hours before", "What are your cancellation terms?", ["Pricing", "Confirmation"]),
+  cancellation: f("P15", "Cancellation terms", "Free to cancel or move up to 2 hours before your visit", "What are your cancellation terms?", ["Pricing", "Confirmation"]),
   cardFee: f("P16", "Card fee", "3%", "", ["Pricing", "FAQ"], "confirmed", "Client feedback"),
   priceRanges: f("P17", "Price ranges", "", "Are these typical prices and times on site right for your jobs? Change any you would not stand behind.", ["Service pages", "Pricing", "Book"]),
   pricingModel: f("P18", "How I charge", "A flat price for the job, agreed in writing before I start. No hourly meter running.", "Do you charge a flat price per job, or time and materials?", ["Pricing"]),

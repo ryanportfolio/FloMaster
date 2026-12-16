@@ -173,7 +173,6 @@ The confirmation is where the customer first meets him, so it carries the trust 
 - The owner's photo, his name and "Virginia Master Plumber, Licence [P04]".
 - The arrival window in large type, with the date written out.
 - What happens next. The ideal default is a request the owner confirms: "I'll text you within [1 hour] during working hours to confirm this window." An emergency can take him off his schedule at any moment, so a one-person business promising exact slots instantly risks breaking the promise. If he keeps his calendar tight enough, P30 can switch this to instant confirmation. The prototype can show both versions.
-- "I'll text you when I'm on my way."
 - The fees that apply to this visit and whether they come off the job price (P12-P16).
 - The address and job, with a link to change them.
 - Reschedule and cancel links, and the cancellation terms if any (P15).
