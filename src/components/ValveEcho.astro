@@ -5,8 +5,8 @@ const { lever = false } = Astro.props;
 // Leave a channel for the arrow (r=56 or 62). Spread the faint outer
 // echoes across the tile rather than growing into the instructions.
 const bands = lever
-  ? [[31, 31], [38, 38], [45, 45], [69, 68], [79, 74], [91, 79], [105, 85], [118, 90]]
-  : [[51, 51], [76, 74], [83, 77], [93, 82], [105, 86], [118, 90]];
+  ? [[30, 30], [40, 40], [75, 73], [95, 81], [116, 89]]
+  : [[80, 78], [98, 85], [116, 92]];
 
 function arc(rx: number, ry: number, below = false) {
   // Intersect the ellipse with the clear space around the pipe.
@@ -19,8 +19,8 @@ function arc(rx: number, ry: number, below = false) {
 <g class="echo" transform="translate(120 84)">
   {bands.map(([rx, ry], i) => (
     <path
-      d={arc(rx, ry) + (lever ? '' : arc(rx, Math.min(ry, 52 + i * 3), true))}
-      style={`--band: ${(i / (bands.length - 1)).toFixed(3)}; --ink: ${(0.52 * 0.75 ** i).toFixed(3)}`}
+      d={arc(rx, ry) + (lever ? '' : arc(rx, 57 + i * 6, true))}
+      style={`--band: ${(i / (bands.length - 1)).toFixed(3)}; --ink: ${(0.52 * 0.60 ** i).toFixed(3)}`}
     />
   ))}
 </g>
@@ -36,7 +36,7 @@ function arc(rx: number, ry: number, below = false) {
   :global([aria-pressed="true"]) .echo { --valve-closed: 1; }
   .echo path {
     /* Each band crests halfway through its overlapping release window. */
-    --release: clamp(0, (var(--travel) - var(--band) * 0.72) / 0.28, 1);
+    --release: clamp(0, (var(--travel) - var(--band) * 0.60) / 0.40, 1);
     --crest: min(2 * var(--release), 2 - 2 * var(--release));
     fill: none;
     stroke: var(--sky-300);
