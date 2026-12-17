@@ -4,9 +4,8 @@
 import fs from "node:fs";
 import opentype from "opentype.js";
 
-const font = opentype.parse(
-  fs.readFileSync("node_modules/@fontsource/cinzel/files/cinzel-latin-500-normal.woff").buffer,
-);
+const raw = fs.readFileSync("node_modules/@fontsource/cinzel/files/cinzel-latin-500-normal.woff");
+const font = opentype.parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
 
 const SIZE = 100; // font size in SVG units
 const CAP = font.tables.os2.sCapHeight * (SIZE / font.unitsPerEm);
@@ -14,19 +13,44 @@ const BASE = 100; // baseline y
 
 // Cinzel's "M" has a horizontal segment whose x opentype.js leaves undefined;
 // carry the previous point's x/y forward instead of writing NaN.
+// Emit compact relative commands at 0.1-unit precision (~0.027 CSS px at rendered height).
 function serialize(commands) {
-  let px = 0, py = 0;
-  const n = v => (+v).toFixed(2);
-  return commands.map(c => {
-    const x = Number.isFinite(c.x) ? c.x : px, y = Number.isFinite(c.y) ? c.y : py;
-    let s;
-    if (c.type === "M" || c.type === "L") s = `${c.type}${n(x)} ${n(y)}`;
-    else if (c.type === "Q") s = `Q${n(c.x1)} ${n(c.y1)} ${n(x)} ${n(y)}`;
-    else if (c.type === "C") s = `C${n(c.x1)} ${n(c.y1)} ${n(c.x2)} ${n(c.y2)} ${n(x)} ${n(y)}`;
-    else return "Z";
+  let px = 0, py = 0, sx = 0, sy = 0;
+  let lastCmd = "";
+  const r = (v) => Math.round(Number(v) * 10) / 10;
+  const f = (v) => String(v).replace(/^0\./, ".").replace(/^-0\./, "-.");
+  const pair = (a, b) => (b < 0 ? `${f(a)}${f(b)}` : `${f(a)} ${f(b)}`);
+  const out = [];
+  const emit = (cmd, body) => {
+    const prefix = cmd === lastCmd && cmd !== "m" ? (body.startsWith("-") ? "" : " ") : cmd;
+    out.push(prefix + body);
+    lastCmd = cmd === "m" ? "l" : cmd;
+  };
+  for (const c of commands) {
+    if (c.type === "Z") { out.push("z"); px = sx; py = sy; lastCmd = ""; continue; }
+    const x = r(Number.isFinite(c.x) ? c.x : px);
+    const y = r(Number.isFinite(c.y) ? c.y : py);
+    const dx = r(x - px), dy = r(y - py);
+    if (c.type === "M") {
+      sx = x; sy = y;
+      if (out.length === 0) { out.push(`M${pair(x, y)}`); lastCmd = "L"; }
+      else emit("m", pair(dx, dy));
+    } else if (c.type === "L") {
+      if (dx === 0 && dy === 0) continue;
+      if (dy === 0) emit("h", f(dx));
+      else if (dx === 0) emit("v", f(dy));
+      else emit("l", pair(dx, dy));
+    } else if (c.type === "Q") {
+      const dx1 = r(c.x1 - px), dy1 = r(c.y1 - py);
+      emit("q", `${pair(dx1, dy1)}${dx < 0 ? "" : " "}${pair(dx, dy)}`);
+    } else if (c.type === "C") {
+      const dx1 = r(c.x1 - px), dy1 = r(c.y1 - py);
+      const dx2 = r(c.x2 - px), dy2 = r(c.y2 - py);
+      emit("c", `${pair(dx1, dy1)}${dx2 < 0 ? "" : " "}${pair(dx2, dy2)}${dx < 0 ? "" : " "}${pair(dx, dy)}`);
+    }
     px = x; py = y;
-    return s;
-  }).join("");
+  }
+  return out.join("");
 }
 
 // Letter by letter: whole-string layout runs Cinzel's ligature substitution,

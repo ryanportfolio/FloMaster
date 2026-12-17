@@ -166,7 +166,7 @@
   }
 
   // ---- what to animate -------------------------------------------------------------------
-  const shown = (el) => { const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const shown = (el, cs = getComputedStyle(el)) => { if (cs.display === "none" || cs.visibility === "hidden") return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   // A box that paints itself (a card: fill, border or shadow) arrives whole, never as an empty frame.
   const painted = (cs) => cs.boxShadow !== "none" || cs.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor) || ["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== "none");
   const widget = (el) => [...el.attributes].some((a) => a.name.startsWith("data-") && !a.name.startsWith("data-astro") && a.name !== "data-reveal");
@@ -181,7 +181,7 @@
       if (hero && c.contains(hero)) { blocks(c, out); continue; }
       const cs = getComputedStyle(c);
       if (cs.display === "contents") { blocks(c, out); continue; }
-      if (!shown(c) || cs.position === "fixed" || cs.position === "sticky") continue;
+      if (!shown(c, cs) || cs.position === "fixed" || cs.position === "sticky") continue;
       const text = [...c.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
       const list = c.tagName === "UL" || c.tagName === "OL";
       const box = !LEAF.test(c.tagName) && !text && c.children.length && (c.tagName === "SECTION" || (!widget(c) && !painted(cs) && (!list || /grid|flex/.test(cs.display))));
@@ -308,12 +308,12 @@
         if (--n) return requestAnimationFrame(go);
         reveal.t0 = performance.now();
         performance.mark("fm-reveal-start");
-        // Keep the homepage copy on the same clock as the drawing even if
-        // the compositor takes another frame to acknowledge play().
+        // Keep every reveal animation on reveal.t0 even if the compositor takes
+        // extra frames to acknowledge play() on heavy DPR-3 pages.
         mine.forEach((a) => {
           if (a.playState !== "paused") return;
           a.play();
-          if (reveal.split === "whole") a.startTime = reveal.t0;
+          a.startTime = reveal.t0;
         });
       };
       requestAnimationFrame(go);

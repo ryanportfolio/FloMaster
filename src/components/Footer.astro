@@ -8,9 +8,9 @@ import Fact from "./Fact.astro";
 import Icon from "./Icon.astro";
 import { facts, hoursRows as hours } from "../data/facts";
 import { cities } from "../data/area";
-import { CITIES, REST } from "./zipchart/shapes";
+import { REST } from "./zipchart/shapes";
+import { FOOTER_CITIES } from "./zipchart/footer-shapes";
 import { pins } from "./zipchart/coverage";
-
 
 // The chart's resting frame (zipchart/shapes REST: centre x, centre y, width; height is 0.827 of it).
 const [rx, ry, rw] = REST;
@@ -46,7 +46,7 @@ const links = [
       <p class="visually-hidden">{cities.join(", ")}</p>
       <div class="f-map">
         <svg viewBox={view} aria-hidden="true" focusable="false">
-          {CITIES.map((c) => <path class="f-land" d={c.d} />)}
+          {FOOTER_CITIES.map((d) => <path class="f-land" d={d} />)}
           {pins.map((c) => (
             <g class="f-pin" transform={`translate(${c.label[0]} ${c.label[1]})`}>
               <circle r="9" />

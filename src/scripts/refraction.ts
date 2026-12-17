@@ -33,6 +33,12 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
   const quarter = Math.PI / 2;
   const spacing = Math.min(24, radius / 6);
   const drop = radius * 0.078;
+  const invR2 = 1 / (radius * radius);
+  const waveAmp = spacing * 0.31;
+  const rowLo = -Math.ceil(y / spacing);
+  const rowHi = Math.ceil((h - y) / spacing);
+  const xStart = -x;
+  const xEnd = w - x + 5;
   // Measure distance from impact in lens radii. Both the crest in the
   // linework and the visible rim ride this same expanding wave.
   const draw = (ms: number) => {
@@ -54,20 +60,20 @@ export function refraction(stage: HTMLElement, x: number, y: number, radius: num
     ctx.strokeStyle = lines;
     ctx.lineWidth = 1.35;
     ctx.beginPath();
-    for (let row = -Math.ceil(y / spacing); row <= Math.ceil((h - y) / spacing); row++) {
+    const phase = impact * 0.003;
+    for (let row = rowLo; row <= rowHi; row++) {
       const base = row * spacing;
-      for (let i = -x; i < w - x + 5; i += 5) {
-        const wave = spacing * 0.31 * Math.sin(i * Math.PI / 48 - impact * 0.003);
-        const py = base + wave;
+      for (let i = xStart; i < xEnd; i += 5) {
+        const py = base + waveAmp * Math.sin(i * Math.PI / 48 - phase);
         let px = i, lineY = py;
         // Bend both axes like a water lens, leaving distant waves untouched.
-        const d2 = (i * i + py * py) / (radius * radius);
+        const d2 = (i * i + py * py) * invR2;
         if (d2 < 2.56) {
           const scaleAtPoint = magnification(Math.sqrt(d2));
           px *= scaleAtPoint;
           lineY *= scaleAtPoint;
         }
-        if (i === -x) ctx.moveTo(px, lineY); else ctx.lineTo(px, lineY);
+        if (i === xStart) ctx.moveTo(px, lineY); else ctx.lineTo(px, lineY);
       }
     }
     ctx.stroke();
