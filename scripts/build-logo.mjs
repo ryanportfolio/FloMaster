@@ -15,7 +15,7 @@ const BASE = 100; // baseline y
 // carry the previous point's x/y forward instead of writing NaN.
 // Emit compact relative commands at 0.1-unit precision (~0.027 CSS px at rendered height).
 function serialize(commands) {
-  let px = 0, py = 0;
+  let px = 0, py = 0, sx = 0, sy = 0;
   let lastCmd = "";
   const r = (v) => Math.round(Number(v) * 10) / 10;
   const f = (v) => String(v).replace(/^0\./, ".").replace(/^-0\./, "-.");
@@ -27,11 +27,12 @@ function serialize(commands) {
     lastCmd = cmd === "m" ? "l" : cmd;
   };
   for (const c of commands) {
-    if (c.type === "Z") { out.push("z"); lastCmd = ""; continue; }
+    if (c.type === "Z") { out.push("z"); px = sx; py = sy; lastCmd = ""; continue; }
     const x = r(Number.isFinite(c.x) ? c.x : px);
     const y = r(Number.isFinite(c.y) ? c.y : py);
     const dx = r(x - px), dy = r(y - py);
     if (c.type === "M") {
+      sx = x; sy = y;
       if (out.length === 0) { out.push(`M${pair(x, y)}`); lastCmd = "L"; }
       else emit("m", pair(dx, dy));
     } else if (c.type === "L") {

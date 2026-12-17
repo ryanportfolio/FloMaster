@@ -4,7 +4,7 @@ const init = () => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   type P = [number, number];
   type Box = { l: number; t: number; r: number; b: number };
-  type Scene = { photo: string; ray: string; at: P; label: string; say: string };
+  type Scene = { photo: string; photoW?: string; ray: string; rayW?: string; at: P; label: string; say: string };
   const KEY = "fm-xray-found"; // set when the find starts (or the visitor moves the lens); scripts/check-reveal.mjs reads it
   const SLOP = 6; // px of horizontal travel before a touch drag takes over
   const TAP = 10; // a touch that ends within this many px of where it started is a tap
@@ -32,8 +32,12 @@ const init = () => {
   };
 
   document.querySelectorAll<HTMLElement>("[data-xray]").forEach((root) => {
+    if (root.dataset.xrayInit) return;
+    root.dataset.xrayInit = "1";
     const stage = root.querySelector<HTMLElement>("[data-xray-stage]")!;
     const photo = stage.querySelector<HTMLImageElement>(".xr-photo")!;
+    const photoPic = photo.parentElement?.tagName === "PICTURE" ? photo.parentElement : null;
+    const avifSource = photoPic?.querySelector<HTMLSourceElement>('source[type="image/avif"]') ?? null;
     const lens = root.querySelector<HTMLElement>("[data-xray-lens]")!;
     const ring = root.querySelector<HTMLElement>("[data-xray-ring]")!;
     const mark = root.querySelector<HTMLElement>("[data-xray-mark]")!;
@@ -62,11 +66,18 @@ const init = () => {
       return img;
     };
     let ray: HTMLImageElement | null = null;
-    const firstSet = photo.srcset;
-    const shots = [photo, photo.cloneNode() as HTMLImageElement];
-    shots[1].removeAttribute("fetchpriority");
-    shots[1].decoding = "async";
-    shots[1].classList.add("is-out");
+    let useAvif = true;
+    const firstAvifSet = avifSource?.srcset || photo.srcset;
+    const firstWebpSet = photo.srcset;
+    const photoSetOf = (i: number) => (useAvif ? scenes[i].photo || firstAvifSet : scenes[i].photoW || firstWebpSet);
+    const raySetOf = (i: number) => (useAvif ? scenes[i].ray : scenes[i].rayW || scenes[i].ray);
+    const shot2 = new Image();
+    shot2.alt = "";
+    shot2.className = "xr-photo is-out";
+    shot2.draggable = false;
+    shot2.decoding = "async";
+    shot2.sizes = photo.sizes;
+    const shots = [photo, shot2];
     let shown = 0;
 
     let W = 0, H = 0, R = 0, dw = 0, dh = 0, ox = 0, oy = 0;
@@ -262,10 +273,10 @@ const init = () => {
     const loaded = new Map<number, Promise<HTMLImageElement>>();
     const preload = (i: number) => {
       if (!loaded.has(i)) {
-        const img = makeRay(scenes[i].ray);
+        const img = makeRay(raySetOf(i));
         const pic = new Image();
         pic.sizes = photo.sizes;
-        pic.srcset = scenes[i].photo || firstSet;
+        pic.srcset = photoSetOf(i);
         loaded.set(i, Promise.all([img.decode(), pic.decode()]).then(() => img));
       }
       return loaded.get(i)!;
@@ -275,7 +286,9 @@ const init = () => {
       si = i;
       [LU, LV] = scenes[i].at;
       const inc = shots[1 - shown], out = shots[shown];
-      inc.srcset = scenes[i].photo || firstSet;
+      const nextSet = photoSetOf(i);
+      if (inc === shots[0] && avifSource?.isConnected) avifSource.srcset = nextSet;
+      else inc.srcset = nextSet;
       if (inc === shots[1]) inc.classList.remove("is-out");
       else { inc.classList.remove("is-out"); out.classList.add("is-out"); }
       shown = 1 - shown;
@@ -463,7 +476,7 @@ const init = () => {
       if (!ray) return;
       ready = true;
       lens.append(ray);
-      photo.after(shots[1]);
+      (photoPic ?? photo).after(shots[1]);
       measure();
       const origin = aperture && aperture.width === W && aperture.height === H && room()(...aperture.origin)
         ? aperture.origin : startPose();
@@ -484,7 +497,10 @@ const init = () => {
       photo.addEventListener("error", () => resolve(), { once: true });
     });
     painted.then(() => {
-      ray = makeRay(scenes[0].ray);
+      // Detect whether the browser selected the AVIF <source> or fell back to WebP.
+      useAvif = !avifSource || /\.avif(?:$|\?)/i.test(photo.currentSrc || photo.src);
+      if (!useAvif && avifSource) avifSource.remove();
+      ray = makeRay(raySetOf(0));
       return ray.decode();
     }).then(begin, () => root.classList.add("is-noray"));
   });

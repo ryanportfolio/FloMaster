@@ -1,5 +1,4 @@
 ---
-import { transformSync } from "esbuild";
 import "../styles/font-latin.css";
 import slabUrl from "@fontsource-variable/roboto-slab/files/roboto-slab-latin-wght-normal.woff2?url";
 import "../styles/global.css";
@@ -8,9 +7,12 @@ import Footer from "../components/Footer.astro";
 import StickyBar from "../components/StickyBar.astro";
 import { facts, isPublicBuild } from "../data/facts";
 import revealJs from "../scripts/reveal.js?raw";
+import { minifyInlineJs } from "../scripts/inline-bundle";
 
-const revealMin = transformSync(revealJs, { minify: true, loader: "js" }).code.trim();
-const tagInitMin = transformSync(`(() => {
+interface Props { title: string; description: string; plate?: boolean; focused?: boolean }
+const { title, description, plate = false, focused = false } = Astro.props;
+const revealMin = !plate ? minifyInlineJs("reveal", revealJs) : "";
+const tagInitMin = !isPublicBuild ? minifyInlineJs("tag-init", `(() => {
   const apply = (fromUrl) => {
     try {
       const p = fromUrl ? new URLSearchParams(location.search).get("tags") : null;
@@ -22,10 +24,7 @@ const tagInitMin = transformSync(`(() => {
   apply(true);
   document.addEventListener("prerenderingchange", () => apply(false));
   addEventListener("storage", (e) => { if (e.key === "fm-tags") apply(false); });
-})();`, { minify: true, loader: "js" }).code.trim();
-
-interface Props { title: string; description: string; plate?: boolean; focused?: boolean }
-const { title, description, plate = false, focused = false } = Astro.props;
+})();`) : "";
 const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Hampton Roads` : `${title} | ${facts.shortName.value}`;
 ---
 <!doctype html>

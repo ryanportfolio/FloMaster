@@ -28,6 +28,7 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
   .cbh::after, .cbh--wave::before {
     content: ""; position: absolute; left: 0; right: 0; height: 24px; pointer-events: none;
   }
+  /* Plain SVG backgrounds match --paper (#f6f8fb) and --navy (#1b3556) in src/styles/global.css. */
   .cbh::after {
     bottom: -1px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%23f6f8fb' d='M0 14C12 3.33 36 3.33 48 14S84 24.67 96 14V24H0Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
@@ -35,6 +36,9 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
   .cbh--wave::before {
     top: -1px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%231b3556' d='M0 0H96V10C84 20.67 60 20.67 48 10S12 -0.67 0 10Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
+  }
+  @media (forced-colors: active) {
+    .cbh::after, .cbh--wave::before { display: none; }
   }
   /* The hull number: set so large it runs off the band, faint enough that the text reads over it. */
   .cbh-757 {

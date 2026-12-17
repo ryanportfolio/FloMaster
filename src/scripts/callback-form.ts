@@ -77,13 +77,14 @@ if (!win.__fmCallbackInit) {
           "Callback request sent.",
         );
       });
+      // Enable submit only after the client handler is bound so a fast submit can never trigger a native POST.
+      btn.disabled = false;
     });
   };
 
-  const schedule = () => setTimeout(init, 0);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", schedule, { once: true });
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
-    schedule();
+    init();
   }
 }

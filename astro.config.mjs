@@ -23,7 +23,7 @@ function copperSceneIntegration() {
 
   async function ensureBuilt() {
     if (built) return built;
-    const entry = path.resolve(process.cwd(), "src/components/copper/scene.ts");
+    const entry = fileURLToPath(new URL("./src/components/copper/scene.ts", import.meta.url));
     const result = await esbuild({
       entryPoints: [entry],
       bundle: true,

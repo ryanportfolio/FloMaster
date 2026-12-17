@@ -21,7 +21,7 @@ const callbackScript = await bundleInlineScript("callback-form.ts");
     <label for={`${id}-what`}>What's going on? <span class="muted">(optional)</span></label>
     <textarea id={`${id}-what`} name="what" maxlength="2000" rows="3"></textarea>
   </div>
-  <button class="btn btn--navy btn--block" type="submit" data-label="Call me back" disabled data-needs-js>Call me back</button>
+  <button class="btn btn--navy btn--block" type="submit" data-label="Call me back" disabled>Call me back</button>
   <p class="cbf-when small" data-when></p>
   <p class="cbf-done" role="status" data-done></p>
   <template data-in>I'll call you back <Fact k="callback" />.</template>

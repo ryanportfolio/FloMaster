@@ -60,18 +60,32 @@ const stages = [
       if (!img.getAttribute('src')) img.src = img.dataset.src;
     });
   };
+  if (section) addEventListener('beforeprint', () => showFallback(section), { once: true });
   if (section && 'IntersectionObserver' in window) {
+    let started = false;
     const startMount = () => {
+      if (started) return;
+      started = true;
       const url = section.dataset.scene;
       if (!url) { showFallback(section); section.setAttribute('data-ready', ''); return; }
       import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
     };
+    const vis = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      vis.disconnect();
+      if (!section.hasAttribute('data-live')) showFallback(section);
+    }, { rootMargin: '0px' });
+    vis.observe(section);
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFallback(section); startMount(); return; }
-      if (!scrollY && document.readyState !== 'complete') addEventListener('load', () => setTimeout(startMount, 0), { once: true });
-      else startMount();
+      if (!scrollY && document.readyState !== 'complete') {
+        addEventListener('load', () => setTimeout(startMount, 0), { once: true });
+        addEventListener('scroll', startMount, { once: true, passive: true });
+      } else {
+        startMount();
+      }
     }, { rootMargin: '100% 0px' });
     load.observe(section);
   } else if (section) {
@@ -137,7 +151,7 @@ const stages = [
     .record { grid-column: 1 / -1; }
     .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 1; height: auto; aspect-ratio: 16 / 9; }
   }
-  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]) { display: none; }
+  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]), .fallback-before:has(img:not([src])) span { display: none; }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 

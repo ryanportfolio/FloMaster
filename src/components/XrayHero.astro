@@ -10,7 +10,7 @@
 import { Image, getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Fact from "./Fact.astro";
-import sinkPhoto from "../assets/photos/story-1-problem.jpg";
+import { HERO_AVIF_Q, HERO_PHOTO, HERO_SIZES, HERO_WEBP_Q, HERO_WIDTHS } from "../data/xray-hero";
 import sinkRay from "../assets/photos/story-2-xray.jpg";
 import heaterPhoto from "../assets/photos/xray-heater.jpg";
 import heaterRay from "../assets/photos/xray-heater-ray.jpg";
@@ -28,19 +28,19 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
 interface Props { class?: string }
 const { class: cls } = Astro.props;
 
-const widths = [480, 760, 1080, 1440];
-const sizes = "(min-width: 900px) 70vw, 100vw";
+const widths = HERO_WIDTHS;
+const sizes = HERO_SIZES;
 
 // One scene per service. `at`: where the fault is in the photo, as fractions of its width and
-// height. The price shown is the posted range for that kind of job (P17), not a quote. `q`: WebP
-// quality where the default 70 costs too many bytes (the lawn's fine detail). The first scene is
-// the one on screen at load.
-type SceneSrc = { photo: ImageMetadata; ray: ImageMetadata; at: [number, number]; svc: string; job: number; q?: number; found: string; label: string };
+// height. The price shown is the posted range for that kind of job (P17), not a quote. `q` / `wq`:
+// AVIF / WebP quality overrides where default quality costs too many bytes (the lawn's fine detail).
+// The first scene is the one on screen at load.
+type SceneSrc = { photo: ImageMetadata; ray: ImageMetadata; at: [number, number]; svc: string; job: number; q?: number; wq?: number; found: string; label: string };
 const list: SceneSrc[] = [
-  { photo: sinkPhoto, ray: sinkRay, at: [0.395, 0.615], svc: "leaks-and-pipes", job: 0,
+  { photo: HERO_PHOTO, ray: sinkRay, at: [0.395, 0.615], svc: "leaks-and-pipes", job: 0,
     found: "The steel trap rusted out at the bend. That's where the drip comes from.",
     label: "A leaking kitchen sink cabinet: a rusted steel drain trap drips onto a stained cabinet floor. A round X-ray lens, drawn as an illustration, shows the pipes inside, and the rusted bend at the bottom of the trap glows orange where the water gets out." },
-  { photo: sewerPhoto, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: 40,
+  { photo: sewerPhoto, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: 40, wq: 50,
     found: "Tree roots grew into the sewer line through a joint, right under the soggy patch.",
     label: "A back yard with a soggy patch of lawn between a tree and the house. A round X-ray lens, drawn as an illustration, shows the sewer pipe under the grass, where roots growing into a joint glow orange." },
   { photo: heaterPhoto, ray: heaterRay, at: [0.54, 0.58], svc: "water-heaters", job: 0,
@@ -53,15 +53,30 @@ const list: SceneSrc[] = [
     found: "Hair and soap packed into the trap under the tub. That's why the water sits.",
     label: "A bathtub holding standing grey water that will not drain. A round X-ray lens, drawn as an illustration, shows the pipes under the tub, where a clog in the trap glows orange." },
 ];
+const firstPhotoAvif = await getImage({ src: list[0].photo, widths, sizes, format: "avif", quality: list[0].q ?? HERO_AVIF_Q });
 const scenes = await Promise.all(list.map(async (s, i) => {
   const job = services.find((x) => x.slug === s.svc)!.prices[s.job];
-  const ray = await getImage({ src: s.ray, widths, sizes, format: "avif", quality: s.q ?? 50 });
-  const photo = i ? await getImage({ src: s.photo, widths, sizes, format: "avif", quality: s.q ?? 50 }) : null;
+  const avifQ = s.q ?? HERO_AVIF_Q;
+  const webpQ = s.wq ?? HERO_WEBP_Q;
+  const [ray, rayW, photo, photoW] = await Promise.all([
+    getImage({ src: s.ray, widths, sizes, format: "avif", quality: avifQ }),
+    getImage({ src: s.ray, widths, sizes, format: "webp", quality: webpQ }),
+    i ? getImage({ src: s.photo, widths, sizes, format: "avif", quality: avifQ }) : null,
+    i ? getImage({ src: s.photo, widths, sizes, format: "webp", quality: webpQ }) : null,
+  ]);
   const say = `Found it: ${s.found} ${job.job}, ${job.range}.`;
   return {
     ...s, job,
     say,
-    data: { photo: photo?.srcSet.attribute ?? "", ray: ray.srcSet.attribute, at: s.at, label: s.label, say },
+    data: {
+      photo: photo?.srcSet.attribute ?? "",
+      photoW: photoW?.srcSet.attribute ?? "",
+      ray: ray.srcSet.attribute,
+      rayW: rayW.srcSet.attribute,
+      at: s.at,
+      label: s.label,
+      say,
+    },
   };
 }));
 // Every scene's photo and X-ray share one size, so the lens maps the same way on each.
@@ -79,7 +94,10 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
         }
       } catch {}
     </script>
-    <Image src={first.photo} alt="" class="xr-photo" widths={widths} sizes={sizes} format="avif" quality={first.q ?? 50} loading="eager" fetchpriority="high" decoding="sync" draggable="false" />
+    <picture>
+      <source type="image/avif" srcset={firstPhotoAvif.srcSet.attribute} sizes={sizes} />
+      <Image src={first.photo} alt="" class="xr-photo" widths={widths} sizes={sizes} format="webp" quality={first.wq ?? HERO_WEBP_Q} loading="eager" fetchpriority="high" decoding="sync" draggable="false" />
+    </picture>
     <span class="xr-shade"></span>
     <span class="xr-lens" data-xray-lens></span>
     <span class="xr-mark" data-xray-mark></span>
@@ -126,6 +144,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
   .xr-ink { will-change: opacity; }
   .xr-opening::after { content: ""; background: var(--navy-950); animation: xr-release 0s 1.4s forwards; }
   @keyframes xr-release { to { visibility: hidden; } }
+  .xr-stage picture { display: contents; }
   .xr-stage .xr-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--xr-x) var(--xr-y); pointer-events: none; -webkit-user-drag: none; transition: opacity 0.6s ease; }
   .xr-stage .xr-photo.is-out { opacity: 0; }
   .xr-shade { display: none; }
