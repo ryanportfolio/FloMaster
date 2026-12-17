@@ -10,7 +10,8 @@
 import { Image, getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Fact from "./Fact.astro";
-import { HERO_AVIF_Q, HERO_PHOTO, HERO_SIZES, HERO_WEBP_Q, HERO_WIDTHS } from "../data/xray-hero";
+import { HERO_AVIF_Q, HERO_FIRST_AVIF_Q, HERO_FIRST_WEBP_Q, HERO_PHOTO, HERO_SIZES, HERO_WEBP_Q, HERO_WIDTHS } from "../data/xray-hero";
+import sinkPhoto from "../assets/photos/story-1-problem.jpg";
 import sinkRay from "../assets/photos/story-2-xray.jpg";
 import heaterPhoto from "../assets/photos/xray-heater.jpg";
 import heaterRay from "../assets/photos/xray-heater-ray.jpg";
@@ -18,7 +19,6 @@ import toiletPhoto from "../assets/photos/xray-toilet.jpg";
 import toiletRay from "../assets/photos/xray-toilet-ray.jpg";
 import tubPhoto from "../assets/photos/xray-tub.jpg";
 import tubRay from "../assets/photos/xray-tub-ray.jpg";
-import sewerPhoto from "../assets/photos/xray-sewer.jpg";
 import sewerRay from "../assets/photos/xray-sewer-ray.jpg";
 import { isPublicBuild, photoFacts } from "../data/facts";
 import { services } from "../data/services";
@@ -37,12 +37,12 @@ const sizes = HERO_SIZES;
 // The first scene is the one on screen at load.
 type SceneSrc = { photo: ImageMetadata; ray: ImageMetadata; at: [number, number]; svc: string; job: number; q?: number; wq?: number; found: string; label: string };
 const list: SceneSrc[] = [
-  { photo: HERO_PHOTO, ray: sinkRay, at: [0.395, 0.615], svc: "leaks-and-pipes", job: 0,
-    found: "The steel trap rusted out at the bend. That's where the drip comes from.",
-    label: "A leaking kitchen sink cabinet: a rusted steel drain trap drips onto a stained cabinet floor. A round X-ray lens, drawn as an illustration, shows the pipes inside, and the rusted bend at the bottom of the trap glows orange where the water gets out." },
-  { photo: sewerPhoto, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: 40, wq: 50,
+  { photo: HERO_PHOTO, ray: sewerRay, at: [0.52, 0.79], svc: "sewer-lines", job: 1, q: HERO_FIRST_AVIF_Q, wq: HERO_FIRST_WEBP_Q,
     found: "Tree roots grew into the sewer line through a joint, right under the soggy patch.",
     label: "A back yard with a soggy patch of lawn between a tree and the house. A round X-ray lens, drawn as an illustration, shows the sewer pipe under the grass, where roots growing into a joint glow orange." },
+  { photo: sinkPhoto, ray: sinkRay, at: [0.395, 0.615], svc: "leaks-and-pipes", job: 0,
+    found: "The steel trap rusted out at the bend. That's where the drip comes from.",
+    label: "A leaking kitchen sink cabinet: a rusted steel drain trap drips onto a stained cabinet floor. A round X-ray lens, drawn as an illustration, shows the pipes inside, and the rusted bend at the bottom of the trap glows orange where the water gets out." },
   { photo: heaterPhoto, ray: heaterRay, at: [0.54, 0.58], svc: "water-heaters", job: 0,
     found: "The drain valve at the bottom of the tank is corroded and leaking. Sediment has built up behind it.",
     label: "A water heater in a garage with a puddle spreading from its corroded drain valve. A round X-ray lens, drawn as an illustration, shows inside the tank, where the worn valve glows orange." },

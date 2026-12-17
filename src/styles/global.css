@@ -308,16 +308,17 @@ html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.
     html::-webkit-scrollbar-thumb:active { --water: var(--navy); }
   }
   @supports not selector(::-webkit-scrollbar) {
-    html { scrollbar-color: #116ca8 var(--sky-100); }
+    html { scrollbar-color: #116ca8 var(--sky-100); scrollbar-width: auto; }
     /* Firefox exposes native colors but no track texture. Etch the scale
-       along the page edge, leaving the entire native thumb draggable. */
+       along the page edge, leaving the entire native thumb draggable.
+       Use a fixed 9px width so overlay scrollbars (Windows 11 / macOS,
+       where 100vw - 100% is 0px) do not collapse the rail. */
     @media (min-width: 1000px) {
       html::after {
         content: "";
         position: fixed;
         inset: 0 0 0 auto;
-        /* A fixed box excludes the scrollbar from 100%, but not 100vw. */
-        width: clamp(0px, 100vw - 100%, 9px);
+        width: 9px;
         z-index: 41;
         pointer-events: none;
         background:

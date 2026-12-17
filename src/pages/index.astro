@@ -14,7 +14,7 @@ import SectionHead from "../components/SectionHead.astro";
 import ProofBar from "../components/ProofBar.astro";
 import XrayHero from "../components/XrayHero.astro";
 import Ring from "../components/book/Ring.astro";
-import { HERO_AVIF_Q, HERO_PHOTO, HERO_SIZES, HERO_WIDTHS } from "../data/xray-hero";
+import { HERO_FIRST_AVIF_Q, HERO_PHOTO, HERO_SIZES, HERO_WIDTHS } from "../data/xray-hero";
 import van from "../assets/photos/van.jpg";
 import drainsTall from "../assets/photos/drains-tall.jpg";
 import ValveStates from "../components/ValveStates.astro";
@@ -29,7 +29,7 @@ const quoteText = newest.homeExcerpt ?? newest.text;
 // The newest review's pricing words, marked in the quote (they match the "How I price" promise)
 const qMark = newest.pull && quoteText.includes(newest.pull) ? newest.pull : "";
 const [qBefore, qAfter = ""] = qMark ? quoteText.split(qMark) : [quoteText];
-const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes: HERO_SIZES, format: "avif", quality: HERO_AVIF_Q });
+const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes: HERO_SIZES, format: "avif", quality: HERO_FIRST_AVIF_Q });
 ---
 <Base title="home" description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
   <Fragment slot="head">
