@@ -8,11 +8,24 @@
   const root = document.documentElement;
 
   // Sticky offsets (scroll padding, sticky side panels, the menu's height) follow the real height
-  // of the sticky header, which wraps differently by width.
+  // of the sticky header, which wraps differently by width. Only override --sticky-h when the
+  // measured height differs from the CSS default (--header-h) so DCL never forces a full-page relayout.
   const header = document.querySelector<HTMLElement>(".site-header");
   if (header) {
-    const setSticky = () => root.style.setProperty("--sticky-h", `${header.offsetHeight}px`);
-    setSticky();
+    let applied = "";
+    const setSticky = (entries?: ResizeObserverEntry[]) => {
+      const h = entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? header.offsetHeight;
+      if (!h) return;
+      const next = `${Math.round(h)}px`;
+      if (!applied) {
+        const def = Math.round(parseFloat(getComputedStyle(root).fontSize) * 4.25);
+        if (Math.abs(h - def) <= 1) { applied = next; return; }
+      }
+      if (next !== applied) {
+        applied = next;
+        root.style.setProperty("--sticky-h", next);
+      }
+    };
     new ResizeObserver(setSticky).observe(header);
     // WCAG 2.4.11: the taller sticky area leaves less room, and Chrome does not scroll a focused
     // element that is already partly in view. If focus moved by keyboard lands on one under the

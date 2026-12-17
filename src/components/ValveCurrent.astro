@@ -27,6 +27,26 @@
     const columns = matchMedia('(min-width: 900px)'); // .emerg-steps
     let visible = false;
     let frame = 0;
+    const style = getComputedStyle(canvas);
+    const sky = style.getPropertyValue('--sky').trim();
+    const faint = style.color;
+    let cachedShade: CanvasGradient | null = null;
+    let cachedShadeKey = '';
+    const getStroke = (width: number, margin: number) => {
+      if (!columns.matches) return sky;
+      const key = `${Math.round(width)}:${Math.round(margin)}`;
+      if (cachedShade && cachedShadeKey === key) return cachedShade;
+      // Fade behind the second column even on laptops with narrow gutters.
+      const shade = ctx.createLinearGradient(0, 0, width, 0);
+      const edge = Math.min(0.5, margin / width);
+      shade.addColorStop(edge * 0.74, sky);
+      shade.addColorStop(edge, faint);
+      shade.addColorStop(1 - edge, faint);
+      shade.addColorStop(1 - edge * 0.74, sky);
+      cachedShade = shade;
+      cachedShadeKey = key;
+      return shade;
+    };
 
     // Draw from the wheel's inlet up around the panel. Rotate the same construction
     // half a turn for the lever outlet. Each bank pinches at its own pipe height.
@@ -117,19 +137,7 @@
       const box = panel.getBoundingClientRect();
       const margin = Math.max(0, box.left - left);
       const rim = (box.top - top) * 0.52;
-      const style = getComputedStyle(canvas);
-      const sky = style.getPropertyValue('--sky').trim();
-      ctx.strokeStyle = sky;
-      if (columns.matches) {
-        // Fade behind the second column even on laptops with narrow gutters.
-        const shade = ctx.createLinearGradient(0, 0, width, 0);
-        const edge = Math.min(0.5, margin / width);
-        shade.addColorStop(edge * 0.74, sky);
-        shade.addColorStop(edge, style.color);
-        shade.addColorStop(1 - edge, style.color);
-        shade.addColorStop(1 - edge * 0.74, sky);
-        ctx.strokeStyle = shade;
-      }
+      ctx.strokeStyle = getStroke(width, margin);
 
       const still = reduced.matches;
       const travel = still ? 0 : (innerHeight - 2 * top - height) / (innerHeight + height);

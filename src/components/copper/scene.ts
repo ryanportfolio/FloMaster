@@ -1,12 +1,25 @@
 import fragment from "./copper.frag?raw";
 const vertex = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
-export function mount(root: HTMLElement) {
+export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement) => void) {
+  const revealFallback = () => {
+    if (showFallback) {
+      showFallback(root);
+    } else {
+      root.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
+        if (!img.getAttribute("src")) img.src = img.dataset.src!;
+      });
+    }
+  };
   const canvas = root.querySelector("canvas")!,
     plate = root.querySelector<HTMLElement>(".plate")!,
     motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let frame = 0;
+  // Read-only measurement: counts actual submissions, not requestAnimationFrame callbacks.
+  Object.defineProperty(canvas, "sceneFrames", { get: () => frame, configurable: true });
   if (motion.matches) {
-    motion.addEventListener("change", () => mount(root), { once: true });
+    revealFallback();
+    motion.addEventListener("change", () => { void mount(root, showFallback); }, { once: true });
     return;
   }
   const gl = canvas.getContext("webgl2", {
@@ -16,21 +29,60 @@ export function mount(root: HTMLElement) {
     stencil: false,
     powerPreference: "low-power",
   });
-  if (!gl) return;
-  const prog = gl.createProgram()!;
+  if (!gl) {
+    revealFallback();
+    return;
+  }
+  const prog = gl.createProgram();
+  if (!prog) {
+    revealFallback();
+    return;
+  }
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
-    const s = gl.createShader(type)!;
+    const s = gl.createShader(type);
+    if (!s) {
+      gl.deleteProgram(prog);
+      revealFallback();
+      return;
+    }
     gl.shaderSource(s, source);
     gl.compileShader(s);
     gl.attachShader(prog, s);
     gl.deleteShader(s);
   }
+  const parallel = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+  // Wait for background shader compilation without stalling the main thread during scroll.
+  if (parallel) {
+    const ready = await new Promise<boolean>((resolve) => {
+      let lost = false;
+      const onLost = () => { lost = true; resolve(false); };
+      canvas.addEventListener("webglcontextlost", onLost, { once: true });
+      const poll = () => {
+        if (lost || gl.isContextLost()) {
+          canvas.removeEventListener("webglcontextlost", onLost);
+          return resolve(false);
+        }
+        if (gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+          canvas.removeEventListener("webglcontextlost", onLost);
+          return resolve(true);
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    });
+    if (!ready) {
+      gl.deleteProgram(prog);
+      revealFallback();
+      return;
+    }
+  }
+  if (gl.isContextLost() || !gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     gl.deleteProgram(prog);
+    revealFallback();
     return;
   }
   gl.useProgram(prog);
@@ -43,9 +95,15 @@ export function mount(root: HTMLElement) {
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const button = root.querySelector<HTMLButtonElement>(".pause")!,
     steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
-    ticks = root.querySelectorAll(".rule b");
+    ticks = root.querySelectorAll(".rule b"),
+    countNode = root.querySelector(".count")?.firstChild ?? null,
+    labelEl = root.querySelector(".call-label");
   // The shader and pointer timings describe exactly five repair stages.
-  if (steps.length !== 5) return;
+  if (steps.length !== 5) {
+    gl.deleteProgram(prog);
+    revealFallback();
+    return;
+  }
   let p = 0,
     velocity = 0,
     lastStage = -1,
@@ -64,8 +122,9 @@ export function mount(root: HTMLElement) {
     fast = 0,
     scale = 1,
     t = 0,
-    frame = 0,
-    dirty = true;
+    dirty = true,
+    lastGuideOp = "",
+    lastGuideTf = "";
   let start = 0,
     travel = 1,
     w = 1,
@@ -115,22 +174,31 @@ export function mount(root: HTMLElement) {
     const to = [0.2, 0.35, 0.6, 0.8, 1][stage];
     const enter = stage === 0 ? 1 : smooth(from, from + 0.035, p);
     const exit = stage === 4 ? 0 : smooth(to - 0.035, to, p);
-    guide.style.opacity = String(enter * (1 - exit));
+    const op = String(enter * (1 - exit));
+    if (op !== lastGuideOp) {
+      guide.style.opacity = op;
+      lastGuideOp = op;
+    }
     // Point beside the hole and the moving silver front, not over them.
     const inset = stage === 0 || stage === 3 ? 14 : 0;
     // Keep the entire leader on the label side of the seam, even on phones.
     const clearance = stage >= 3 ? (compact.matches ? -24 : 38) : 0;
-    guide.style.left = `${clearance + (0.56 - 0.06 * mob) * w + k * (Math.cos(ang) * u - Math.sin(ang) * v + x * 0.006)}px`;
-    guide.style.top = `${(1 - (0.48 - 0.02 * mob)) * h + inset - k * (Math.sin(ang) * u + Math.cos(ang) * v + y * 0.006)}px`;
+    const gx = Math.round((clearance + (0.56 - 0.06 * mob) * w + k * (Math.cos(ang) * u - Math.sin(ang) * v + x * 0.006)) * 10) / 10;
+    const gy = Math.round(((1 - (0.48 - 0.02 * mob)) * h + inset - k * (Math.sin(ang) * u + Math.cos(ang) * v + y * 0.006)) * 10) / 10;
+    const tf = compact.matches
+      ? `translate3d(${gx}px, ${gy}px, 0) translateX(-100%) scaleX(-1)`
+      : `translate3d(${gx}px, ${gy}px, 0)`;
+    if (tf !== lastGuideTf) {
+      guide.style.transform = tf;
+      lastGuideTf = tf;
+    }
   }
   function setStage(s: number) {
     if (s !== lastStage) {
       steps.forEach((el, i) => el.toggleAttribute("data-current", i === s));
       ticks.forEach((el, i) => el.toggleAttribute("data-next", i > s));
-      const count = root.querySelector(".count")?.firstChild;
-      const label = root.querySelector(".call-label");
-      if (count) count.textContent = `0${s + 1} `;
-      if (label) label.textContent = steps[s]?.firstElementChild?.textContent ?? "";
+      if (countNode) countNode.textContent = `0${s + 1} `;
+      if (labelEl) labelEl.textContent = steps[s]?.firstElementChild?.textContent ?? "";
       root.toggleAttribute("data-tested", s === steps.length - 1);
       lastStage = s;
     }
@@ -244,7 +312,10 @@ export function mount(root: HTMLElement) {
     const live = !failed && !motion.matches;
     const activating = live && !root.hasAttribute("data-live");
     root.toggleAttribute("data-live", live);
-    if (!live) setStage(steps.length - 1);
+    if (!live) {
+      revealFallback();
+      setStage(steps.length - 1);
+    }
     checkLayout = true;
     // Keep the pinned height even in a background tab. Paint once at the
     // restored offset; the visibility check below suspends subsequent frames.
@@ -306,7 +377,5 @@ export function mount(root: HTMLElement) {
     button.setAttribute("aria-pressed", String(paused));
     invalidate();
   });
-  // Read-only measurement: counts actual submissions, not requestAnimationFrame callbacks.
-  Object.defineProperty(canvas, "sceneFrames", { get: () => frame });
   sync();
 }

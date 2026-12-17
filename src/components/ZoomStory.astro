@@ -1,6 +1,7 @@
 ---
 import Fact from './Fact.astro';
 import { zoomNotes } from '../data/zoom-story';
+import sceneUrl from 'virtual:copper-scene-url';
 
 const stages = [
   ['Failed', 'Pinhole at a corroded joint'],
@@ -11,14 +12,16 @@ const stages = [
 ];
 ---
 
-<section id="zoom" class="copper" aria-label="Sample copper pipe repair" data-reveal="off">
+<section id="zoom" class="copper" aria-label="Sample copper pipe repair" data-reveal="off" data-scene={sceneUrl}>
   <div class="plate">
     <div class="fallback-before" aria-hidden="true">
-      <img src="/zoom/copper-leak.webp" alt="" loading="lazy" width="1600" height="900" />
+      <img data-src="/zoom/copper-leak.webp" alt="" loading="lazy" width="1600" height="900" />
+      <noscript><img src="/zoom/copper-leak.webp" alt="" loading="lazy" width="1600" height="900" /></noscript>
       <span>Failed &nbsp;/&nbsp; Pinhole at a corroded joint</span>
     </div>
     <div class="drawing" aria-hidden="true">
-      <img src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" />
+      <img data-src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" />
+      <noscript><img src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" /></noscript>
       <canvas></canvas>
     </div>
     <button type="button" class="pause" aria-label="Pause scene motion" aria-pressed="false">
@@ -49,20 +52,33 @@ const stages = [
   </div>
 </section>
 
-<script>
-  const section = document.querySelector<HTMLElement>('#zoom');
+<script is:inline>
+(() => {
+  const section = document.querySelector('#zoom');
+  const showFallback = (root) => {
+    root.querySelectorAll('img[data-src]').forEach((img) => {
+      if (!img.getAttribute('src')) img.src = img.dataset.src;
+    });
+  };
   if (section && 'IntersectionObserver' in window) {
+    const startMount = () => {
+      const url = section.dataset.scene;
+      if (!url) { showFallback(section); section.setAttribute('data-ready', ''); return; }
+      import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
+    };
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
-      import('./copper/scene').then(({ mount }) => mount(section)).catch(() => {
-        // Keep the static repair if the module cannot load.
-      }).finally(() => section.setAttribute('data-ready', ''));
-    }, { rootMargin: '200% 0px' });
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFallback(section); startMount(); return; }
+      if (!scrollY && document.readyState !== 'complete') addEventListener('load', () => setTimeout(startMount, 0), { once: true });
+      else startMount();
+    }, { rootMargin: '100% 0px' });
     load.observe(section);
-  } else {
-    section?.setAttribute('data-ready', '');
+  } else if (section) {
+    showFallback(section);
+    section.setAttribute('data-ready', '');
   }
+})();
 </script>
 
 <style>
@@ -121,7 +137,7 @@ const stages = [
     .record { grid-column: 1 / -1; }
     .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 1; height: auto; aspect-ratio: 16 / 9; }
   }
-  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before { display: none; }
+  .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]) { display: none; }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
@@ -209,13 +225,13 @@ const stages = [
     pointer-events: none;
   }
 
-  /* scene.ts positions the dot. The line continues below the lit metal. */
+  /* scene.ts positions the dot with transforms only. The line continues below the lit metal. */
   .callout {
     --rise: clamp(30px, 6cqh, 66px);
     --run: clamp(14px, 2.5cqw, 44px);
     position: absolute;
-    left: 64%;
-    top: 66%;
+    left: 0;
+    top: 0;
     display: none;
     align-items: center;
     gap: .4em;
@@ -223,6 +239,7 @@ const stages = [
     color: #ecf5f4;
     font-weight: 500;
     pointer-events: none;
+    will-change: transform, opacity;
   }
   .copper[data-live] .callout { display: flex; }
   .call-label { background: #101b21eb; padding: .15em .34em; }
@@ -255,7 +272,7 @@ const stages = [
     /* Share the site’s mobile bar allowance; keep hardware insets additive. */
     .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
     .pause { top: clamp(.75rem, 3cqh, 2rem); }
-    .callout { width: max-content; transform: translateX(-100%) scaleX(-1); }
+    .callout { width: max-content; }
     .call-label { transform: scaleX(-1); }
     .copper[data-live] .record { padding-block: 1rem; }
   }
