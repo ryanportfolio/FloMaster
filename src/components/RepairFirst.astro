@@ -1,0 +1,204 @@
+---
+// Scroll-driven copper repair vs. full replacement comparison paired with the "How I price" card.
+// Replaces the prototype review quote with physical plumbing proof (display text holds only live
+// readings, never slogans). Both studio plates sit on pure #FFFFFF and multiply cleanly onto --paper.
+import { Image } from "astro:assets";
+import repairPlate from "../assets/repair/repair-joint.jpg";
+import replacePlate from "../assets/repair/replace-run.jpg";
+---
+<div class="rf" data-repair-first data-mode="repair" data-sealed="false">
+  <div class="rf-stage">
+    <!-- Primary plate: single repaired copper joint + live heat bloom, solder sweep, leak drop & gauge needle -->
+    <figure class="rf-plate rf-plate--repair">
+      <div class="rf-pill rf-pill--top">
+        <span class="rf-pill-name">Repair</span>
+        <span class="rf-sep" aria-hidden="true">·</span>
+        <span class="rf-reading" data-rf-reading>Single joint</span>
+      </div>
+      <div class="rf-art">
+        <Image
+          src={repairPlate}
+          alt="Copper 90-degree elbow joined to a brass tee holding a pressure dial gauge"
+          widths={[480, 768, 1080, 1344]}
+          sizes="(min-width: 900px) 620px, 100vw"
+          format="webp"
+          quality={84}
+          loading="lazy"
+          decoding="async"
+          class="rf-img"
+        />
+        <svg class="rf-overlay" viewBox="0 0 1344 756" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="rf-heat-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f97316" stop-opacity="0.72" />
+              <stop offset="42%" stop-color="#fb923c" stop-opacity="0.34" />
+              <stop offset="72%" stop-color="#60a5fa" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#60a5fa" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="rf-temper-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28" />
+              <stop offset="55%" stop-color="#d97706" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#d97706" stop-opacity="0" />
+            </radialGradient>
+            <filter id="rf-glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Thermal torch heat bloom & cooled temper ring around the elbow-to-tee seam -->
+          <ellipse class="rf-heat" data-rf-heat cx="814" cy="504" rx="68" ry="88" transform="rotate(-14 814 504)" fill="url(#rf-heat-grad)" />
+          <ellipse class="rf-temper" data-rf-temper cx="806" cy="504" rx="46" ry="76" transform="rotate(-14 806 504)" fill="url(#rf-temper-grad)" />
+
+          <!-- Live capillary silver-tin solder sweep along the measured seam -->
+          <path
+            class="rf-solder"
+            data-rf-solder
+            d="M 762 421 C 804 434, 842 486, 833 542 C 829 566, 816 581, 799 587"
+            fill="none"
+            stroke="#e8eef5"
+            stroke-width="6.5"
+            stroke-linecap="round"
+            filter="url(#rf-glow)"
+          />
+          <path
+            class="rf-solder-core"
+            data-rf-solder-core
+            d="M 762 421 C 804 434, 842 486, 833 542 C 829 566, 816 581, 799 587"
+            fill="none"
+            stroke="#ffffff"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
+
+          <!-- Unsealed pinhole moisture bead (retracts & disappears as solder closes the seam) -->
+          <g class="rf-leak" data-rf-leak>
+            <path d="M 821 563 C 825 573, 830 581, 830 587 A 9 9 0 1 1 812 587 C 812 581, 817 573, 821 563 Z" fill="#4f9cd0" opacity="0.82" />
+            <circle cx="818" cy="585" r="2.2" fill="#e4f1f9" opacity="0.9" />
+            <path class="rf-drip" data-rf-drip d="M 821 600 C 823.5 606, 826 610, 826 614 A 5 5 0 1 1 816 614 C 816 610, 818.5 606, 821 600 Z" fill="#4f9cd0" opacity="0.72" />
+          </g>
+
+          <!-- Live brass dial gauge needle centered on exact measured pivot (867, 211) -->
+          <g class="rf-needle-grp" data-rf-needle transform="translate(867 211) rotate(22)">
+            <line x1="0" y1="15" x2="0" y2="-56" stroke="rgb(18 37 63 / 0.22)" stroke-width="4.2" stroke-linecap="round" transform="translate(1.2 1.8)" />
+            <path d="M -2.2 14 L -0.9 -56 L 0.9 -56 L 2.2 14 Z" fill="#13233a" />
+            <circle cx="0" cy="0" r="6.2" fill="#1b3556" stroke="#c8ab66" stroke-width="1.6" />
+            <circle cx="-1.5" cy="-1.5" r="1.4" fill="#9fb6d2" />
+          </g>
+          <!-- Crisp face label beneath the pivot matching mockup -->
+          <text class="rf-dial-status" data-rf-dial-status x="867" y="253" text-anchor="middle" fill="#166534">DRY</text>
+        </svg>
+      </div>
+    </figure>
+
+    <!-- Secondary plate: full replacement pipe run through drywall opening -->
+    <figure class="rf-plate rf-plate--replace">
+      <div class="rf-art">
+        <Image
+          src={replacePlate}
+          alt="Isometric full copper pipe replacement run passing through an opened section of drywall with brass couplings"
+          widths={[480, 768, 1080, 1344]}
+          sizes="(min-width: 900px) 520px, 100vw"
+          format="webp"
+          quality={82}
+          loading="lazy"
+          decoding="async"
+          class="rf-img"
+        />
+      </div>
+      <div class="rf-pill rf-pill--bottom">
+        <span class="rf-pill-name">Replace</span>
+        <span class="rf-sep" aria-hidden="true">·</span>
+        <span>Full run</span>
+      </div>
+    </figure>
+  </div>
+
+  <div class="rf-controls">
+    <div class="rf-toggle" role="group" aria-label="Compare repair and replacement">
+      <button type="button" class="rf-btn" data-rf-btn="repair" aria-pressed="true">Repair</button>
+      <button type="button" class="rf-btn" data-rf-btn="replace" aria-pressed="false">Replace</button>
+    </div>
+    <p class="rf-caption" data-rf-caption>Same visit. You see the written price for both.</p>
+    <span class="visually-hidden" aria-live="polite" data-rf-live></span>
+  </div>
+</div>
+
+<script>
+  import "../scripts/repair-first";
+</script>
+
+<style>
+  .rf { position: relative; display: grid; gap: 1rem; }
+  .rf-stage { position: relative; display: grid; gap: 0.25rem; }
+
+  .rf-plate { position: relative; margin: 0; transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+  .rf-art { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+  .rf-art :global(.rf-img) { width: 100%; height: 100%; object-fit: contain; display: block; mix-blend-mode: multiply; user-select: none; -webkit-user-drag: none; }
+  .rf-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+  /* Subtle floating engineering labels */
+  .rf-pill {
+    position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.34rem 0.78rem; border-radius: 999px;
+    font: 600 0.875rem/1.15 var(--font-body); letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    background: rgb(228 241 249 / 0.88); color: var(--navy-900);
+    border: 1px solid rgb(106 174 214 / 0.35);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 2px 10px -4px rgb(18 37 63 / 0.14);
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, opacity 0.35s ease;
+  }
+  .rf-pill-name { font-family: var(--font-slab); font-weight: 700; }
+  .rf-sep { opacity: 0.5; }
+  .rf-pill--top { top: 8%; left: 10%; }
+  .rf-pill--bottom { bottom: 10%; right: 6%; background: rgb(235 241 247 / 0.86); color: var(--ink-soft); border-color: rgb(91 127 174 / 0.22); }
+
+  /* Initial resting depths: Repair leads, Replace sits quietly beneath for instant comparison */
+  .rf-plate--repair { z-index: 2; }
+  .rf-plate--replace { z-index: 1; width: 84%; margin: -9% auto 0; opacity: 0.62; transform: translateY(0) scale(0.97); }
+
+  /* Mode toggle: Replace pulls the full-run cutaway forward */
+  .rf[data-mode="replace"] .rf-plate--repair { opacity: 0.36; transform: translateY(-6px) scale(0.94); }
+  .rf[data-mode="replace"] .rf-plate--replace { opacity: 1; transform: translateY(-10px) scale(1.06); z-index: 3; }
+  .rf[data-mode="replace"] .rf-pill--top { background: rgb(235 241 247 / 0.85); color: var(--ink-soft); border-color: rgb(91 127 174 / 0.2); }
+  .rf[data-mode="replace"] .rf-pill--bottom { background: var(--navy-900); color: var(--white); border-color: var(--navy-900); }
+
+  /* Overlay effects controlled by JS scroll progress (defaults render clean settled state for no-JS) */
+  .rf-heat { opacity: 0; mix-blend-mode: multiply; }
+  .rf-temper { opacity: 0.28; mix-blend-mode: multiply; }
+  .rf-solder, .rf-solder-core { opacity: 0.9; }
+  .rf-leak { opacity: 0; }
+  .rf-dial-status { font: 800 13px/1 var(--font-body); letter-spacing: 0.08em; opacity: 1; transition: fill 0.25s ease; }
+
+  /* Segmented Repair / Replace toggle */
+  .rf-controls { display: grid; justify-items: center; gap: 0.6rem; margin-top: 0.25rem; }
+  .rf-toggle {
+    display: inline-grid; grid-template-columns: 1fr 1fr; padding: 0.22rem;
+    border-radius: 999px; background: var(--white);
+    border: 1.5px solid var(--slate); box-shadow: 0 2px 10px -4px rgb(18 37 63 / 0.14);
+  }
+  .rf-btn {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    min-width: 7.25rem; min-height: 2.55rem; padding: 0.45rem 1.25rem;
+    border-radius: 999px; color: var(--ink-soft);
+    font: 700 1rem/1 var(--font-slab); transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  .rf-btn:hover { color: var(--navy-900); }
+  .rf-btn[aria-pressed="true"] { background: var(--navy-900); color: var(--white); }
+  .rf-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .rf-caption { margin: 0; font-size: var(--step--1); color: var(--ink-soft); text-align: center; }
+
+  @media (min-width: 900px) {
+    .rf-pill--top { top: 10%; left: 13%; }
+    .rf-plate--replace { width: 82%; margin: -12% 0 0 2%; }
+    .rf-pill--bottom { bottom: 14%; right: 0; }
+    .rf-controls { justify-items: center; padding-right: 6%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rf-plate, .rf-pill, .rf-btn, .rf-dial-status { transition: none; }
+  }
+</style>

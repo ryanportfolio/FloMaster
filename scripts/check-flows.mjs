@@ -274,8 +274,8 @@ async function run() {
     const onVisible = await page.evaluate(() => document.body.innerText.includes("2705-"));
     check(`placeholder contractor licence hidden with tags off, shown with tags on (${p})`, !offVisible && onVisible);
   }
-  await page.goto(`${base}/reviews?tags=off`);
-  check("reviews page makes no 'I don't pick and choose' claim", !(await page.evaluate(() => document.body.innerText.includes("pick and choose"))));
+  // Reviews route is temporarily hidden (src/pages/_reviews.astro).
+  check("hidden /reviews returns 404", (await page.goto(`${base}/reviews`)).status() === 404);
   check("no relative 'days ago' dates anywhere on home", !(await page.goto(`${base}/`).then(() => page.evaluate(() => /days? ago|weeks? ago/.test(document.body.innerText)))));
 
   // 6. Sticky bar waits on the home page, shows on inner pages.
