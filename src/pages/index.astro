@@ -83,7 +83,7 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
         <FactBlock k="quoting"><ol class="steps" role="list">
           <li><strong>You see the price before I start</strong> A written, flat price for the job, no hourly meter</li>
           <li><strong>Every fee is on the website</strong> On-site estimate: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
-          <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path data-rf-arrow d="M4 6 C 40 2, 78 20, 104 64"/><path data-rf-arrowhead d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first</strong> If a repair will do, I'll say so before quoting a replacement</li>
+          <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 180 90" aria-hidden="true"><circle data-rf-dot cx="6" cy="14" r="4" /><path data-rf-arrow d="M10 14 C 66 8, 122 22, 166 62"/><path data-rf-arrowhead d="M153 59 L 168 64 L 168 47"/></svg><strong>Repair first</strong> If a repair will do, I'll say so before quoting a replacement</li>
         </ol></FactBlock>
         <a class="btn btn--navy" href="/pricing">See prices and fees</a>
       </div>
@@ -271,8 +271,9 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
   }
 
   /* Repair vs. replace copper visual and how I price */
-  .proof { display: grid; gap: var(--space-4); }
-  @media (min-width: 900px) { .proof { grid-template-columns: 1.25fr 1fr; align-items: center; gap: var(--space-5); } }
+  .proof { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+  .proof > * { min-width: 0; }
+  @media (min-width: 900px) { .proof { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: var(--space-5); } }
   /* How I price: a navy header band, then the three points; the third illuminates in sync when the
      copper repair seals to 60 PSI dry, with a drawn leader arrow from the seam. */
   .price-promise { position: relative; padding: 0 var(--space-3) var(--space-3); box-shadow: var(--ring), var(--shadow-3); }
@@ -288,7 +289,8 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
   .proof[data-sealed="true"] .steps .step-hl { border-color: var(--sky-300); background: rgb(228 241 249 / 0.78); }
   .hl-arrow { display: none; }
   @media (min-width: 900px) {
-    .hl-arrow { display: block; position: absolute; right: calc(100% + 0.4rem); bottom: 55%; width: calc(var(--space-5) + 1rem); height: auto; overflow: visible; fill: none; stroke: var(--slate); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .hl-arrow { display: block; position: absolute; right: calc(100% + 0.35rem); bottom: 52%; width: calc(var(--space-5) + 4.5rem); height: auto; overflow: visible; fill: none; stroke: var(--slate); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .hl-arrow [data-rf-dot] { fill: var(--slate); stroke: none; transition: opacity 0.25s ease; }
     .hl-arrow [data-rf-arrowhead] { transition: opacity 0.25s ease; }
   }
   .steps li::before { content: counter(step); position: absolute; left: 0.6rem; top: 0.8rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sky-100); color: var(--navy-900); font: 800 1.25rem/2.4rem var(--font-slab); text-align: center; transition: background-color 0.4s ease, box-shadow 0.4s ease; }

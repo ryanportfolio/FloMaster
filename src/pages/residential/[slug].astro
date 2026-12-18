@@ -4,11 +4,9 @@ import ValveTagHero from "../../components/ValveTagHero.astro";
 import ValveStamp from "../../components/ValveStamp.astro";
 import Photo from "../../components/Photo.astro";
 import Fact from "../../components/Fact.astro";
-import ReviewCard from "../../components/ReviewCard.astro";
 import CallToAction from "../../components/CallToAction.astro";
 import Icon from "../../components/Icon.astro";
 import { services, type Service } from "../../data/services";
-import { reviews } from "../../data/reviews";
 import { serviceTags, markOf } from "../../components/valve-tags";
 
 export function getStaticPaths() {
@@ -16,7 +14,6 @@ export function getStaticPaths() {
 }
 const { s } = Astro.props as { s: Service };
 const tags = serviceTags(s);
-const related = reviews.find((r) => r.service.toLowerCase().split(" ")[0] === s.bookLabel.toLowerCase().split(" ")[0]) ?? reviews[0];
 ---
 <Base title={`${s.title} in Hampton Roads`} description={`${s.title} from a Virginia master plumber in Hampton Roads and Williamsburg. ${s.prices.map((p) => `${p.job}: ${p.range}`).join(". ")}.`}>
   <ValveTagHero title={s.title} lead={s.short} crumb={{ href: "/residential", label: "Home services" }} actions tags={tags} cols={2} />
@@ -30,8 +27,6 @@ const related = reviews.find((r) => r.service.toLowerCase().split(" ")[0] === s.
         <ul class="ticks">{s.covers.map((c) => <li>{c}</li>)}</ul>
         <h2>Repair or replace?</h2>
         <p>{s.options}</p>
-        <h2>What a customer said</h2>
-        <ReviewCard review={related} />
       </div>
       <aside class="side">
         <div class="price-card">
