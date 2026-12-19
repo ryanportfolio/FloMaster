@@ -12,11 +12,11 @@ import { bundleInline } from '../../residential-plate/bundle';
 const scrollScript = await bundleInline('scroll-entry.mjs');
 const sceneScript = await bundleInline('scene.mjs');
 const notes: Record<string,string> = {
-  drains: "Sinks, tubs, showers, toilets, laundry and floor drains. I clear the line with a hand or machine snake, then run water to prove it's flowing before I pack up.",
+  drains: "Sinks, tubs, showers, toilets, laundry and floor drains.",
   'water-heaters': "No hot water, a leaking tank, or rust in the water. I'll tell you whether a repair makes sense for a heater of that age. If it doesn't, I'll install a replacement to code with a new expansion tank and shut-off valve.",
   'leaks-and-pipes': "A single leak gets a single repair. I find it and fix that section. I'll only suggest a repipe if the pipe itself is failing, and I'll show you the section I took out.",
   fixtures: "I repair what can be repaired. If you're replacing a fixture, I'll fit the one you chose or recommend a reliable one.",
-  'sewer-lines': "Gurgling drains, sewage smells, or a yard that's wet over the line. I put a camera down the pipe and show you the screen, so you see the problem before I price the repair. You keep the video. If someone has told you the whole line needs replacing, I'm glad to give a second opinion."
+  'sewer-lines': "Gurgling drains, sewage smells, or a yard that's wet over the line. If someone has told you the whole line needs replacing, I'm glad to give a second opinion."
 };
 ---
 <Base plate title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with prices for common jobs.">
