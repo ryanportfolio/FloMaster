@@ -237,6 +237,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     w = Math.max(1, plate.clientWidth);
     h = Math.max(1, plate.clientHeight);
     hold = root.hasAttribute("data-held") ? Math.max(0, root.offsetHeight - h - cover) : 0;
+    // A resize or a release moves the pin, not the reader: it must not count as scrolling.
+    lastPast = scrollY - start - hold;
     checkLayout = false;
   }
   // How much of the extra stretch has to stay once the film has played: enough to keep the next
@@ -252,9 +254,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       root.removeAttribute("data-held");
       root.style.removeProperty("--hold");
     }
-    const before = hold;
     layout();
-    lastPast -= hold - before;
   }
   function setStage(s: number) {
     if (s !== lastStage) {
@@ -403,7 +403,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    if (hold && p >= 1 && (scrollY < start - h || time - scrolled > 250) && spare() < hold - 1) release();
+    if (hold && p >= 1 && (scrollY <= start || time - scrolled > 250) && spare() < hold - 1) release();
     const past = scrollY - start - hold, above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
@@ -429,6 +429,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (playing) {
         p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
         if (aim > p) p += (aim - p) * (1 - Math.exp(-elapsed / 160));
+        // A fling outruns that ease: over the last 30% of the hold the film keeps up with the page.
+        if (hold) p = Math.max(p, aim * clamp01(((past + hold) / hold - 0.7) / 0.3));
         if (p > 0.9995) p = 1;
         touched = time;
       }
