@@ -20,8 +20,12 @@ uniform vec4 uDrip;   // drip origin xy, amount, unused
 uniform vec4 uXray;   // window centre along the pipe, half width, strength, water front
 uniform sampler2D uNoise;
 uniform vec2 uWick;   // angle round the pipe where the wire touches: right, left
+uniform vec4 uWater;  // rising water: surface height and fully opaque depth (canvas px), amount, canvas px per CSS px
+uniform vec4 uWave;   // wave phase, wave height (CSS px), pointer x (CSS px), how hard the pointer stirs
+uniform vec3 uPipe;   // the pipe on screen (CSS px): height at the left edge, slope, half thickness
 
 // Pipe runs along x. Outer radius, bore; coupling outer radius, bore; coupling half length.
+const vec3 NAVY=vec3(.10588,.20784,.33725); // the page's --navy: deep water meets the next band
 const float R0=.135, B0=.122, R1=.159, B1=.136, SOCK=.315, OLDH=.23, STUB=.283, PI=3.14159265;
 
 float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -32,6 +36,7 @@ float gauss(float x){return exp(-x*x);}
 
 vec3 ro, rd, hP, hN, hOff;
 float tHit, hKind, hEnd, hRad, hAux, hEdge, hCount;
+float wet; // 1 under the rising water, where the pipe is seen through like the pressure test
 // One length of tube: the barrel, the cut face that looks at the camera, and the wall seen down the bore.
 void tube(vec3 off,float lo,float hi,float r,float bore,float kind){
   vec3 o=ro-off;
@@ -72,6 +77,8 @@ vec3 env(vec3 d,float ro_){
   c+=vec3(.30,.30,.32)*gauss(el/(.5+w))*.35;
   c+=vec3(.55,.72,.90)*gauss((abs(el)-2.35)/(.13+w))*1.2/(1.+ro_*4.);
   c+=vec3(1.,.52,.24)*gauss((el-.16)/(.07+w))*.45/(1.+ro_*5.);
+  // Light off the rising water ripples on the underside.
+  c+=vec3(.16,.40,.72)*uWater.z*smoothstep(.15,-.75,up)*(.35+1.3*n(vec2(d.x*7.+uWave.x*2.2,d.z*7.-uWave.x*1.3)))/(1.+ro_*2.);
   return c;
 }
 vec3 backdrop(vec3 d){
@@ -84,6 +91,7 @@ vec3 backdrop(vec3 d){
   c+=vec3(.03,.05,.07)*gauss((az-.95)*5.)*(.3+fog);
   c+=vec3(.035,.018,.010)*gauss((az+1.)*5.)*(.3+fog);
   c*=1.-.5*gauss((el+.09)*9.);
+  c+=vec3(.012,.034,.062)*uWater.z*smoothstep(.25,-.5,el)*(.5+fog);
   return c;
 }
 
@@ -285,7 +293,8 @@ vec3 render(vec2 frag){
 
   // Pressure test, seen through the copper: the same radiograph as the loupe above, as a window
   // across the pipe. Water runs through the bore, solder fills both sockets, nothing gets out.
-  if(uXray.z>0.){
+  // The water that rises at the end shows the same view below its surface.
+  if(uXray.z>0.||wet>0.){
     vec3 np=normalize(uFw-vec3(uFw.x,0.,0.));
     float tp=-dot(ro,np)/dot(rd,np);vec3 Q=ro+tp*rd;
     float xw=Q.x,v=dot(Q,cross(np,vec3(1.,0.,0.))),hh=abs(v);
@@ -293,7 +302,7 @@ vec3 render(vec2 frag){
     float vo=v+.13*(1.-open);
     vec2 bq=abs(vec2(xw-uXray.x,vo))-vec2(uXray.y,.27*open)+cr;
     float e1=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-cr;
-    float inside=1.-smoothstep(-px,px,e1);
+    float inside=max((1.-smoothstep(-px,px,e1))*smoothstep(0.,.25,uXray.z),wet);
     if(inside>0.){
       vec3 film=vec3(.035,.075,.14)*(1.-.25*smoothstep(.2,.9,hh));
       vec2 g=fract(vec2(xw,v)*10.);
@@ -314,9 +323,10 @@ vec3 render(vec2 frag){
       float bub=(1.-smoothstep(.10,.16,length(fract(bc)-.5-.25*(vec2(hash(bi),hash(bi+7.))-.5))))*step(.82,hash(bi+3.));
       lum+=inb*behind*bub*.22;
       lum+=inb*gauss((xw-uXray.w)*9.)*(.35+.55*n(vec2(v*60.,uClock*9.)))*round_;
+      lum*=1.+.3*wet;
       vec3 xr=mix(film,vec3(.42,.68,.86),clamp(lum*1.2,0.,1.));
       xr=mix(xr,vec3(.93,.97,1.),smoothstep(.8,1.08,lum));
-      col=mix(col,xr,inside*smoothstep(0.,.25,uXray.z));
+      col=mix(col,xr,inside);
     }
     // Window edges, with ruler marks like the loupe rim.
     float line=1.-smoothstep(.4*px,1.7*px,abs(e1));
@@ -328,9 +338,45 @@ vec3 render(vec2 frag){
 }
 
 void main(){
-  vec3 col=render(gl_FragCoord.xy);
-  vec2 uv=gl_FragCoord.xy/uRes;
+  vec2 f=gl_FragCoord.xy;
+  // Water rises up the picture ahead of the next band. near and far are CSS px below the near and
+  // far edge of its surface; the strip between them is the surface seen from just above.
+  float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-1.,far=-1.,deep=1.,body=0.;
+  if(uWater.z>0.){
+    near=(uWater.x-f.y)/k+uWave.y*(.62*sin(wx*.021+ph)+.38*sin(wx*.047-ph*1.7));
+    // A pointer dragged across the picture sends ripples out along the surface.
+    near+=uWave.w*9.*cos(abs(wx-uWave.z)*.075-ph*7.)*gauss((wx-uWave.z)/130.);
+    far=near+9.+uWave.y*(1.+.7*sin(wx*.013-ph*.6)+.3*sin(wx*.034+ph*1.3));
+    deep=uWater.y/k;
+    if(near>=deep){pixel=vec4(NAVY,1.);return;}
+    body=smoothstep(-1.,1.,near);
+  }
+  wet=body;
+  // Under water the picture is bent: lifted at the surface, then swaying.
+  vec2 bend=body*k*vec2(2.5*sin(wy*.05+ph*1.6),5.+near*.12+min(near*.15,1.)*(3.*sin(wx*.045+ph*2.1)+2.*sin(wx*.1-ph*2.9)));
+  vec3 col=render(f-bend);
+  vec2 uv=f/uRes;
   col*=1.-.2*min(1.,length(uv-.5)*1.6);
-  col+=(hash(gl_FragCoord.xy)-.5)*.014;
+  col+=(hash(f)-.5)*.014;
+  if(far>-1.){
+    float sink=smoothstep(0.,deep,near);
+    // Shafts of light through the surface, and a few bubbles on their way up.
+    float sl=wx+wy*.42;
+    float net=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
+    net=net*net*3.2;
+    vec2 bc=vec2(wx*.03,wy*.03-ph*1.3),bi=floor(bc);
+    float br=hash(bi);
+    vec2 bo=fract(bc)-.5-.5*(vec2(hash(bi+5.),hash(bi+9.))-.5)-vec2(.07*sin(ph*4.+br*40.),0.);
+    float rad=.05+.09*br,bub=step(.7,br)*(1.-smoothstep(.0,.03,abs(length(bo)-rad)))*(.5+.5*smoothstep(-rad,rad,bo.y));
+    float shallow=body*(1.-sink)*(1.-sink);
+    col+=vec3(.14,.30,.44)*net*shallow+vec3(.55,.78,.95)*bub*shallow*smoothstep(4.,26.,near);
+    col=mix(col,mix(vec3(.10,.26,.44),NAVY,smoothstep(0.,.7,sink)),body*(.06+.94*sink*sink*sink));
+    float top=smoothstep(-1.,1.,far)*(1.-body);
+    col=mix(col,vec3(.40,.62,.82)+.10*sin(wx*.03+ph*2.3),top*(.42+.2*sin(wx*.017-ph)));
+    // Where the surface crosses the copper it glints, and lights the metal just above it.
+    float onPipe=1.-smoothstep(uPipe.z*.82,uPipe.z*1.04,abs(wy-uPipe.x-uPipe.y*wx));
+    col+=vec3(.10,.27,.44)*onPipe*step(near,0.)*exp(near/18.)*(.7+.3*sin(wx*.09+ph*5.));
+    col+=vec3(.72,.88,1.)*(.5*gauss(near*.55)*(1.+1.5*onPipe)+.16*gauss(far*.7));
+  }
   pixel=vec4(col,1.);
 }

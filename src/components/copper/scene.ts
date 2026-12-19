@@ -155,7 +155,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     res: U("uRes"), cam: U("uCam"), rt: U("uRt"), up: U("uUp"), fw: U("uFw"), tru: U("uTrue"), view: U("uView"),
     clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), work: U("uWork"), joint: U("uJoint"),
     hot: U("uHot"), flame: U("uFlame"), wire: U("uWire"), torch: U("uTorch"), spray: U("uSpray"), sprayK: U("uSprayK"),
-    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"),
+    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"), water: U("uWater"), wave: U("uWave"), pipe: U("uPipe"),
   };
   // 256 x 256 random bytes, smoothed by the sampler: the shader's noise.
   const grain = new Uint8Array(65536);
@@ -173,6 +173,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   const steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     bar = root.querySelector<HTMLElement>(".rule b"),
     tail = root.querySelector<HTMLElement>(".tail"),
+    record = root.querySelector<HTMLElement>(".record"),
+    // What the next band holds floats up a little behind the band's own edge.
+    cargo = root.nextElementSibling?.nextElementSibling?.querySelector<HTMLElement>(":scope > .wrap") ?? null,
     countNode = root.querySelector(".count")?.firstChild ?? null;
   // The shader and camera timings describe exactly five repair stages.
   if (steps.length !== 5) {
@@ -203,14 +206,27 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     dirty = true,
     lastGuideOp = "",
     lastGuideTf = "",
-    lastBar = "";
+    lastBar = "",
+    lastRecord = "",
+    lastCargo = "";
+  // The water that rises ahead of the next band: how far in it is (0 to 1), the band's own height
+  // up the picture (px), the camera's pull-back, how hard the page is being scrolled, wave phase.
+  let water = 0,
+    band = 0,
+    pull = 0,
+    energy = 0,
+    phase = 0,
+    stir = 0,
+    lastPast = 0;
   let start = 0,
+    cover = 0,
     w = 1,
     h = 1,
     checkLayout = true;
   function layout() {
     const rect = root.getBoundingClientRect();
     start = scrollY + rect.top - (parseFloat(getComputedStyle(plate).top) || 0);
+    cover = tail?.offsetHeight ?? 0;
     w = Math.max(1, plate.clientWidth);
     h = Math.max(1, plate.clientHeight);
     checkLayout = false;
@@ -235,8 +251,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       return [c * Math.sin(yaw) * level[0] + Math.sin(pitch) * up[0], c * Math.sin(yaw) * level[1] + Math.sin(pitch) * up[1], c * Math.cos(yaw)];
     };
     const near = shot[0](p);
-    const size = near * mix(1, 1.5 * Math.max(1, 0.557 / asp), mob) + 0.3 * mob * sm(0.95, 0.74, near) + 0.3 * intro;
-    const back = view(shot[1](p) + 12 * intro + 3.2 * x, shot[2](p) - 2.2 * y);
+    const size = near * mix(1, 1.5 * Math.max(1, 0.557 / asp), mob) + 0.3 * mob * sm(0.95, 0.74, near) + 0.3 * intro + 0.12 * pull;
+    const back = view(shot[1](p) + 12 * intro + 3.2 * x - 5 * pull, shot[2](p) - 2.2 * y);
     const aim: V3 = along([shot[3](p) - 0.15 * intro, 0, 0], up, shot[4](p));
     const cam = along(aim, back, size / (2 * TAN));
     const fw: V3 = [-back[0], -back[1], -back[2]], rt = norm(cross(up, back)), top = cross(back, rt);
@@ -311,6 +327,25 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     gl!.uniform4f(u.drip, drop[0], drop[1], dripping, 0);
     gl!.uniform4f(u.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
     gl!.uniform2f(u.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
+    // The surface runs ahead of the band by up to 0.44 of the picture height, and is solid navy
+    // well before the band's own edge, so a frame of scroll lag never shows a seam.
+    const swell = 6 + 12 * energy, lead = 0.44 * h * water, hidden = 3 * swell + 12, k = height / h;
+    gl!.uniform4f(u.water, (band + lead - hidden) * k, Math.max(8, lead - hidden - swell - 65) * k, water > 0.002 ? water : 0, k);
+    gl!.uniform4f(u.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
+    const pa = project([-1, 0, 0]), pb = project([1, 0, 0]);
+    const ax = w / 2 + (pa[0] + shift[0]) * h / 2, ay = h / 2 + (pa[1] + shift[1]) * h / 2;
+    const tilt = (h / 2 + (pb[1] + shift[1]) * h / 2 - ay) / ((pb[0] - pa[0]) * h / 2 || 1);
+    gl!.uniform3f(u.pipe, ay - tilt * ax, tilt, (R1 / ((pa[2] + pb[2]) / 2 * TAN)) * (h / 2) * Math.hypot(1, tilt));
+    const sunk = String(Math.round((1 - sm(0.08, 0.5, water)) * 100) / 100);
+    if (record && sunk !== lastRecord) {
+      record.style.opacity = sunk;
+      lastRecord = sunk;
+    }
+    const float = pull > 0.998 ? "" : `translate3d(0, ${Math.round(56 * (1 - pull) * (1 - pull) * 10) / 10}px, 0)`;
+    if (cargo && float !== lastCargo) {
+      cargo.style.transform = float;
+      lastCargo = float;
+    }
 
     // The ring: on the pinhole while it leaks, back on the same spot once the joint is dry.
     const mark = p < 0.5 ? s0 : project(HOLE);
@@ -324,7 +359,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       guide.style.transform = tf;
       lastGuideTf = tf;
     }
-    return pressure > 0 || dripping > 0 || flame > 0 || windowOpen > 0;
+    return pressure > 0 || dripping > 0 || flame > 0 || windowOpen > 0 || water > 0.002;
   }
   function draw(time: number) {
     raf = 0;
@@ -355,6 +390,17 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
         touched = time;
       }
+      // The band itself scrolls with the page; everything the water adds eases after it.
+      const rising = cover ? sm(0, 0.28 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
+      // After a rest or a spell off screen the page may be anywhere: start from where it is.
+      const fresh = !last;
+      const speed = fresh ? 0 : Math.abs(past - lastPast) / elapsed;
+      lastPast = past;
+      band = covered * cover;
+      water += (rising - water) * (fresh ? 1 : 1 - Math.exp(-elapsed / 240));
+      pull += (covered - pull) * (fresh ? 1 : 1 - Math.exp(-elapsed / 300));
+      const push = rising > 0 ? Math.min(1, speed / 2.2) : 0;
+      energy = fresh ? 0 : energy + (push - energy) * (1 - Math.exp(-elapsed / (push > energy ? 90 : 520)));
       const approach = clamp01(above / h);
       intro += (approach - intro) * (last ? 1 - Math.exp(-elapsed / 160) : 1);
       last = time;
@@ -362,6 +408,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       // last input, then ease to a stop.
       const calm = clamp01((4800 - (time - touched)) / 1000);
       t += Math.min(elapsed, 50) * 0.001 * calm;
+      stir *= Math.exp(-elapsed / 650);
+      phase += Math.min(elapsed, 50) * 0.001 * (0.6 * calm + 2.4 * energy + 0.9 * stir);
       if (elapsed > 34) {
         slow++;
         fast = 0;
@@ -406,7 +454,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       frame++;
       dirty = false;
       const settling = Math.abs(approach - intro) > 0.002;
-      const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002;
+      const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002 || Math.abs(rising - water) > 0.002 || Math.abs(covered - pull) > 0.002 || energy > 0.01 || (stir > 0.01 && water > 0.002);
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
       moving = playing || settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
@@ -433,7 +481,13 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       setStage(steps.length - 1);
       // The photos show the finished repair: fill the line to match.
       if (bar) bar.style.transform = "";
-      lastBar = "";
+      if (record) record.style.opacity = "";
+      lastBar = lastRecord = "";
+    }
+    // Never leave the next band's content offset while the picture is not drawing.
+    if (cargo && (!live || !visible)) {
+      cargo.style.transform = "";
+      lastCargo = "";
     }
     checkLayout = true;
     // Keep the pinned height even in a background tab. Paint once at the
@@ -494,8 +548,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       const r = plate.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const axis = (v: number) => Math.max(-1, Math.min(1, 2 * v - 1));
-      px = axis((e.clientX - r.left) / r.width);
-      py = axis((e.clientY - r.top) / r.height);
+      const nx = axis((e.clientX - r.left) / r.width), ny = axis((e.clientY - r.top) / r.height);
+      stir = Math.min(1, stir + Math.hypot(nx - px, ny - py) * 1.6);
+      px = nx;
+      py = ny;
       touched = performance.now();
       wake();
     }
