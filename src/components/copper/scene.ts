@@ -391,7 +391,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         touched = time;
       }
       // The band itself scrolls with the page; everything the water adds eases after it.
-      const rising = cover ? sm(0, 0.28 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
+      const rising = cover ? sm(0, 0.16 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
       // After a rest or a spell off screen the page may be anywhere: start from where it is.
       const fresh = !last;
       const speed = fresh ? 0 : Math.abs(past - lastPast) / elapsed;

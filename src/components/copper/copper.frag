@@ -78,7 +78,7 @@ vec3 env(vec3 d,float ro_){
   c+=vec3(.55,.72,.90)*gauss((abs(el)-2.35)/(.13+w))*1.2/(1.+ro_*4.);
   c+=vec3(1.,.52,.24)*gauss((el-.16)/(.07+w))*.45/(1.+ro_*5.);
   // Light off the rising water ripples on the underside.
-  c+=vec3(.16,.40,.72)*uWater.z*smoothstep(.15,-.75,up)*(.35+1.3*n(vec2(d.x*7.+uWave.x*2.2,d.z*7.-uWave.x*1.3)))/(1.+ro_*2.);
+  c+=vec3(.16,.40,.72)*uWater.z*(1.-smoothstep(-.75,.15,up))*(.35+1.3*n(vec2(d.x*7.+uWave.x*2.2,d.z*7.-uWave.x*1.3)))/(1.+ro_*2.);
   return c;
 }
 vec3 backdrop(vec3 d){
@@ -91,7 +91,7 @@ vec3 backdrop(vec3 d){
   c+=vec3(.03,.05,.07)*gauss((az-.95)*5.)*(.3+fog);
   c+=vec3(.035,.018,.010)*gauss((az+1.)*5.)*(.3+fog);
   c*=1.-.5*gauss((el+.09)*9.);
-  c+=vec3(.012,.034,.062)*uWater.z*smoothstep(.25,-.5,el)*(.5+fog);
+  c+=vec3(.012,.034,.062)*uWater.z*(1.-smoothstep(-.5,.25,el))*(.5+fog);
   return c;
 }
 
@@ -310,11 +310,13 @@ vec3 render(vec2 frag){
       float lum=0.;
       float lw=px*1.3;
       if(abs(xw)>stopX)lum+=chord(R0,B0,hh)*.6+.3*gauss((hh-R0)/lw)+.2*gauss((hh-B0)/lw);
-      if(abs(xw)<SOCK)lum+=chord(R1,B1,hh)*.6+.34*gauss((hh-R1)/lw)+.2*gauss((hh-B1)/lw)+.3*gauss((abs(xw)-SOCK)/lw)*step(hh,R1);
+      // Under water mid-repair the gap can be empty: show a fitting only while one sits on the pipe.
+      float fit=max(uParts.z*(1.-smoothstep(0.,.05,length(uNew))),uParts.y*(1.-smoothstep(0.,.05,length(uOld))));
+      if(abs(xw)<SOCK)lum+=fit*(chord(R1,B1,hh)*.6+.34*gauss((hh-R1)/lw)+.2*gauss((hh-B1)/lw)+.3*gauss((abs(xw)-SOCK)/lw)*step(hh,R1));
       float fill=xw>0.?uJoint.x:uJoint.y;
       lum+=step(stopX,abs(xw))*step(abs(xw),SOCK+.010)*fill*chord(.1405,R0,hh)*1.15;
       float bore=abs(xw)<stopX?B1:B0;
-      float inb=1.-smoothstep(bore-px*2.,bore,hh);
+      float inb=(1.-smoothstep(bore-px*2.,bore,hh))*(abs(xw)<stopX?fit:1.);
       float behind=1.-smoothstep(-.05,.03,xw-uXray.w);
       float flow=n(vec2(xw*26.-uClock*7.,v*90.))*.5+n(vec2(xw*9.-uClock*4.,v*30.+4.))*.5;
       float round_=sqrt(max(1.-hh*hh/(bore*bore),0.));
