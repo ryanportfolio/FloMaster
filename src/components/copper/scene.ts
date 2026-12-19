@@ -427,7 +427,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       aim = Math.max(aim, p);
       const playing = started && p < 1 && past < h;
       if (playing) {
-        p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
+        // Count up to 100 ms a frame, so a device drawing at 10 fps still ends the film in the
+        // stated time.
+        p = Math.min(1, p + Math.min(elapsed, 100) / 1000 / FILM);
         if (aim > p) p += (aim - p) * (1 - Math.exp(-elapsed / 160));
         // A fling outruns that ease: over the last 30% of the hold the film keeps up with the page.
         if (hold) p = Math.max(p, aim * clamp01(((past + hold) / hold - 0.7) / 0.3));

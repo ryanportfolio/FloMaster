@@ -287,7 +287,7 @@ async function run() {
   await page.goto(`${base}/faq`);
   check("sticky bar shows from load on FAQ", await page.evaluate(() => !document.querySelector("[data-sticky]").classList.contains("is-waiting")));
 
-  // 7. The sample repair plays by itself as a film; the page scrolls freely the whole time.
+  // 7. The sample repair plays by itself as a film; scrolling on runs it forward before the next band comes.
   {
     const enter = async (p) => {
       await p.goto(`${base}/`);
