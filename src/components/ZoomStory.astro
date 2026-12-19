@@ -28,11 +28,11 @@ const stages = [
       </svg>
     </button>
     <div class="callout" aria-hidden="true">
-      <span class="leader"></span><span class="call-label">Tested</span>
+      <svg viewBox="-50 -50 100 100"><circle r="34" /><circle class="ticks" r="41" pathLength="120" /><path d="M-48 0h9m78 0h9M0-48v9m0 78v9" /></svg>
     </div>
     <div class="record">
       <div class="readout" aria-hidden="true">
-        <div class="index"><span>Work order</span><span class="count">05 <i>/</i> 05</span></div>
+        <div class="index"><span class="count">05 <i>/</i> 05</span></div>
         <div class="steps">
           {stages.map(([label, title], i) => (
             <div class="step" data-current={i === 4 ? '' : undefined}>
@@ -40,10 +40,10 @@ const stages = [
             </div>
           ))}
         </div>
-        <div class="rule">{stages.map(() => <b></b>)}</div>
+        <div class="rule"><b></b></div>
       </div>
     </div>
-    <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. Heat draws solder into the joint. With the water back on, the seam stays dry under pressure.</p>
+    <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. A torch heats each end of the new coupling and solder runs round both joints. With the water back on, an X-ray view shows water running through the joint while the outside stays dry.</p>
   </div>
 </section>
 
@@ -105,7 +105,7 @@ const stages = [
     background: #0b1721;
     color: #f4f3ef;
   }
-  @media (pointer: coarse) { .copper { --travel: max(3200px, 550svh); } }
+  @media (pointer: coarse) { .copper { --travel: max(3000px, 400svh); } }
   .plate {
     position: relative;
     overflow: hidden;
@@ -152,7 +152,7 @@ const stages = [
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
-  .index, .callout, .step span {
+  .index, .step span {
     font: 600 clamp(.875rem, .8vw, 1rem)/1.2 var(--font-body);
     letter-spacing: .045em;
   }
@@ -202,81 +202,64 @@ const stages = [
     display: block;
     grid-area: 1 / 1;
     opacity: 0;
-    transition: opacity 90ms linear;
+    transform: translateY(.45em);
+    transition: opacity 110ms linear, transform 0s 110ms;
   }
-  .copper[data-live] .step[data-current] { opacity: 1; }
+  /* The next name rises into place as the last one fades. */
+  .copper[data-live] .step[data-current] {
+    opacity: 1;
+    transform: none;
+    transition: opacity 300ms cubic-bezier(.2, .7, .2, 1) 120ms, transform 460ms cubic-bezier(.2, .7, .2, 1) 120ms;
+  }
   .step strong {
     font: 550 clamp(1.5rem, 3.05vw, 3.8rem)/1.08 var(--font-slab);
     letter-spacing: -.037em;
     display: block;
     margin: .25em 0 .4em;
     color: #f6f1e9;
+    text-wrap: balance;
   }
-  .rule { display: flex; gap: 4px; width: min(100%, 19rem); }
-  .rule b { flex: 1; height: 2px; background: #dca579; }
-  .rule b[data-next] { background: #66777e; }
+  /* One hairline that fills with the repair. */
+  .rule { width: min(100%, 19rem); height: 2px; background: #66777e; }
+  .rule b { display: block; height: 100%; background: #dca579; transform-origin: 0 50%; }
 
-  /* scene.ts positions the dot with transforms only. The line continues below the lit metal. */
+  /* A ring in the X-ray loupe's line marks the pinhole, and the same spot once it is dry.
+     scene.ts moves it with transforms only. */
   .callout {
-    --rise: clamp(30px, 6cqh, 66px);
-    --run: clamp(14px, 2.5cqw, 44px);
     position: absolute;
     left: 0;
     top: 0;
     display: none;
-    align-items: center;
-    gap: .4em;
-    padding-top: var(--rise);
-    color: #ecf5f4;
-    font-weight: 500;
     pointer-events: none;
     will-change: transform, opacity;
   }
-  .copper[data-live] .callout { display: flex; }
-  .call-label { background: #101b21eb; padding: .15em .34em; }
-  .leader {
-    position: relative;
-    margin-left: var(--run);
-    width: clamp(24px, 1.5cqw, 32px);
-    height: 1px;
-    background: currentColor;
+  .copper[data-live] .callout { display: block; }
+  .callout svg {
+    display: block;
+    width: clamp(64px, 9cqh, 104px);
+    margin: -50% 0 0 -50%;
+    fill: none;
+    stroke: #e4f1f9;
+    stroke-width: 1.1;
+    overflow: visible;
   }
-  .leader::before, .leader::after { content: ''; position: absolute; }
-  .leader::before {
-    left: calc(-1 * var(--run));
-    bottom: 0;
-    width: var(--run);
-    height: calc(var(--rise) + .75em);
-    background: linear-gradient(to top right, transparent calc(50% - .7px), currentColor 50%, transparent calc(50% + .7px));
-  }
-  .leader::after {
-    left: calc(-1 * var(--run) - 3px);
-    bottom: calc(var(--rise) + .75em - 3px);
-    width: 6px;
-    height: 6px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    background: #15232880;
-  }
+  .callout .ticks { stroke: #a9d2ea; stroke-width: 5; stroke-dasharray: .35 1.65; }
+  .callout path { stroke: #a9d2ea; }
 
   @media (max-width: 899px) {
     /* Share the site’s mobile bar allowance; keep hardware insets additive. */
     .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
     .pause { top: clamp(.75rem, 3cqh, 2rem); }
-    .callout { width: max-content; }
-    .call-label { transform: scaleX(-1); }
     .copper[data-live] .record { padding-block: 1rem; }
   }
   @media (max-width: 600px) and (orientation: portrait) {
     .record { display: grid; gap: .55rem; }
     .readout { width: 100%; }
-    .callout { --rise: clamp(38px, 7cqh, 56px); --run: 12px; gap: .12em; }
   }
   @media (max-height: 580px) and (orientation: landscape) {
     .pause { top: .5rem; }
     .copper[data-live] .record { padding-block: .6rem 1rem; }
     .readout { width: 53%; }
     .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }
-    .callout { --rise: 16px; }
   }
 </style>

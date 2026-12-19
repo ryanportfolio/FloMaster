@@ -1,6 +1,69 @@
 import fragment from "./copper.frag?raw";
 const vertex = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
+
+type V3 = [number, number, number];
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const sm = (a: number, b: number, v: number) => {
+  const u = clamp01((v - a) / (b - a));
+  return u * u * (3 - 2 * u);
+};
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const along = (a: V3, b: V3, k: number): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+
+// A smooth curve through keys of [progress, value] that never overshoots a key and rests where
+// two neighbouring keys hold the same value.
+function track(keys: number[][]) {
+  const n = keys.length, d: number[] = [], m: number[] = [];
+  for (let i = 0; i < n - 1; i++) d[i] = (keys[i + 1][1] - keys[i][1]) / (keys[i + 1][0] - keys[i][0]);
+  m[0] = m[n - 1] = 0;
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (!d[i]) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+    if (s > 9) { const k = 3 / Math.sqrt(s); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; }
+  }
+  return (p: number) => {
+    if (p <= keys[0][0]) return keys[0][1];
+    if (p >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 0;
+    while (p > keys[i + 1][0]) i++;
+    const h = keys[i + 1][0] - keys[i][0], t = (p - keys[i][0]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * keys[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * keys[i + 1][1] + (t3 - t2) * h * m[i + 1];
+  };
+}
+
+// Camera by progress: [progress, view height in scene units, turn round the pipe (degrees),
+// look-down (degrees), aim along the pipe, aim above it]. The last shot returns to the first
+// framing, so the dry joint sits where the leak was.
+const SHOTS = [
+  [0, 1.12, 14, 7, 0.1, 0.03],
+  [0.1, 1, 5, 7, 0.1, 0.03],
+  [0.19, 0.9, 0, 7, 0.1, 0.03],
+  [0.27, 1.16, 24, 9, 0, 0.1],
+  [0.4, 1.16, 20, 8, 0, 0.02],
+  [0.5, 1.08, 10, 6, 0, -0.02],
+  [0.57, 1, -8, 6, 0, 0],
+  [0.615, 0.74, -30, 10, -0.315, 0],
+  [0.668, 0.74, -30, 10, -0.315, 0],
+  [0.75, 0.74, 30, 10, 0.315, 0],
+  [0.795, 0.74, 30, 10, 0.315, 0],
+  [0.87, 1, 5, 7, 0.1, 0.03],
+  [1, 1, 5, 7, 0.1, 0.03],
+];
+const shot = [1, 2, 3, 4, 5].map((c) => track(SHOTS.map((k) => [k[0], k[c]])));
+const TAN = Math.tan((10 * Math.PI) / 180);
+const RAD = Math.PI / 180;
+const SOCK = 0.315, R1 = 0.159;
+// The pinhole on the old joint; the same spot on the new coupling once the repair is done.
+const HOLE: V3 = [0.202, 0.159 * Math.sin(0.97), 0.159 * Math.cos(0.97)];
+
 export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement) => void) {
   const revealFallback = () => {
     if (showFallback) {
@@ -14,9 +77,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   const canvas = root.querySelector("canvas")!,
     plate = root.querySelector<HTMLElement>(".plate")!,
     motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let frame = 0;
-  // Read-only measurement: counts actual submissions, not requestAnimationFrame callbacks.
+  let frame = 0, p = 0;
+  // Read-only measurements: frames actually submitted, and the eased story position.
   Object.defineProperty(canvas, "sceneFrames", { get: () => frame, configurable: true });
+  Object.defineProperty(canvas, "sceneP", { get: () => p, configurable: true });
   if (motion.matches) {
     revealFallback();
     motion.addEventListener("change", () => { void mount(root, showFallback); }, { once: true });
@@ -86,33 +150,47 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     return;
   }
   gl.useProgram(prog);
-  const uniform = (n: string) => gl.getUniformLocation(prog, n),
-    size = uniform("size"),
-    progress = uniform("progress"),
-    pointer = uniform("pointer"),
-    clock = uniform("clock");
-  const compact = matchMedia("(max-width: 899px)");
+  const U = (name: string) => gl.getUniformLocation(prog, name);
+  const u = {
+    res: U("uRes"), cam: U("uCam"), rt: U("uRt"), up: U("uUp"), fw: U("uFw"), tru: U("uTrue"), view: U("uView"),
+    clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), work: U("uWork"), joint: U("uJoint"),
+    hot: U("uHot"), flame: U("uFlame"), wire: U("uWire"), torch: U("uTorch"), spray: U("uSpray"), sprayK: U("uSprayK"),
+    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"),
+  };
+  // 256 x 256 random bytes, smoothed by the sampler: the shader's noise.
+  const grain = new Uint8Array(65536);
+  for (let i = 0, seed = 0x2f6e2b1; i < grain.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    grain[i] = seed >>> 24;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, grain);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.uniform1i(U("uNoise"), 0);
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const button = root.querySelector<HTMLButtonElement>(".pause")!,
     steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
-    ticks = root.querySelectorAll(".rule b"),
-    countNode = root.querySelector(".count")?.firstChild ?? null,
-    labelEl = root.querySelector(".call-label");
-  // The shader and pointer timings describe exactly five repair stages.
+    bar = root.querySelector<HTMLElement>(".rule b"),
+    countNode = root.querySelector(".count")?.firstChild ?? null;
+  // The shader and camera timings describe exactly five repair stages.
   if (steps.length !== 5) {
     gl.deleteProgram(prog);
     revealFallback();
     return;
   }
-  let p = 0,
-    velocity = 0,
+  let velocity = 0,
+    edge = 0,
     lastStage = -1,
     px = 0,
     py = 0,
     x = 0,
     y = 0,
+    intro = 0,
     paused = false,
     visible = false,
+    snap = true,
     raf = 0,
     last = 0,
     prev = 0,
@@ -122,9 +200,11 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     fast = 0,
     scale = 1,
     t = 0,
+    touched = 0,
     dirty = true,
     lastGuideOp = "",
-    lastGuideTf = "";
+    lastGuideTf = "",
+    lastBar = "";
   let start = 0,
     travel = 1,
     w = 1,
@@ -138,77 +218,123 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     h = Math.max(1, plate.clientHeight);
     checkLayout = false;
   }
-  // Project the same local feature as the orthographic drawing into the overlay.
-  function mark(stage: number) {
-    const smooth = (a: number, b: number, v: number) => {
-      const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
-      return u * u * (3 - 2 * u);
-    };
-    const mob = 1 - smooth(0.64, 1, w / h),
-      ang = 0.2 + 0.14 * mob,
-      close = smooth(0.44, 0.68, p) * (1 - smooth(0.81, 1, p)),
-      k = (1 - 0.34 * mob) * (1 + 0.21 * close) * h;
-    const a =
-      stage === 0
-        ? 0.97
-        : stage === 3
-          ? Math.max(
-              -1.57,
-              Math.min(1.57, -1.7 + 3.53 * smooth(0.6, 0.8, p)),
-            )
-          : 0.48;
-    const r = stage === 0 ? 0.159 : 0.143;
-    let u = (stage === 0 ? 0.202 : 0.322) * 0.8660254 - 0.5 * r * Math.cos(a),
-      v = r * Math.sin(a);
-    if (stage === 1) {
-      const lift = smooth(0.265, 0.37, p),
-        away = smooth(0.355, 0.465, p);
-      u = -0.095 * away;
-      v = 0.37 * lift + (0.55 + 0.30 * mob) * away;
+  function setStage(s: number) {
+    if (s !== lastStage) {
+      steps.forEach((el, i) => el.toggleAttribute("data-current", i === s));
+      if (countNode) countNode.textContent = `0${s + 1} `;
+      root.toggleAttribute("data-tested", s === steps.length - 1);
+      lastStage = s;
     }
-    if (stage === 2) v -= (1 - smooth(0.315, 0.49, p)) * (0.78 + 0.27 * mob);
-    u -= 0.12 * close;
-    v -= 0.018 * close;
-    // Fade out before switching the point of interest, in either direction.
-    const from = [0, 0.2, 0.49, 0.6, 0.8][stage];
-    const to = [0.2, 0.35, 0.6, 0.8, 1][stage];
-    const enter = stage === 0 ? 1 : smooth(from, from + 0.035, p);
-    const exit = stage === 4 ? 0 : smooth(to - 0.035, to, p);
-    const op = String(enter * (1 - exit));
+  }
+  // Work out the whole picture for one story position, hand it to the shader, and place the ring
+  // that marks the pinhole. Returns true while something on screen moves by itself (water, flame).
+  function pose(width: number, height: number) {
+    const asp = width / height, mob = 1 - sm(0.64, 1, asp);
+    const roll = mix(0.2, 0.56, mob);
+    const up: V3 = [Math.sin(roll), Math.cos(roll), 0], level: V3 = [Math.cos(roll), -Math.sin(roll), 0];
+    const shift = [mix(0.16, 0, mob), mix(0.1, 0.08, mob)];
+    const view = (yawDeg: number, pitchDeg: number): V3 => {
+      const yaw = yawDeg * RAD, pitch = pitchDeg * RAD, c = Math.cos(pitch);
+      return [c * Math.sin(yaw) * level[0] + Math.sin(pitch) * up[0], c * Math.sin(yaw) * level[1] + Math.sin(pitch) * up[1], c * Math.cos(yaw)];
+    };
+    const near = shot[0](p);
+    const size = near * mix(1, 1.5, mob) + 0.3 * mob * sm(0.95, 0.74, near) + 0.3 * intro;
+    const back = view(shot[1](p) + 12 * intro + 3.2 * x, shot[2](p) - 2.2 * y);
+    const aim: V3 = along([shot[3](p) - 0.15 * intro, 0, 0], up, shot[4](p));
+    const cam = along(aim, back, size / (2 * TAN));
+    const fw: V3 = [-back[0], -back[1], -back[2]], rt = norm(cross(up, back)), top = cross(back, rt);
+    // Screen position (units of half the picture height, before the picture-centre shift) and depth.
+    const project = (pt: V3) => {
+      const v: V3 = [pt[0] - cam[0], pt[1] - cam[1], pt[2] - cam[2]], z = dot(v, fw);
+      return [dot(v, rt) / (z * TAN), dot(v, top) / (z * TAN), z];
+    };
+
+    const pressure = 1 - sm(0.17, 0.212, p);
+    const cut = sm(0.212, 0.262, p);
+    const spread = sm(0.25, 0.305, p) * (1 - sm(0.505, 0.585, p));
+    const lift = sm(0.275, 0.365, p), away = sm(0.345, 0.44, p);
+    const old: V3 = along(along([-0.095 * away, 0, 0.3 * away], up, 0.37 * lift + mix(0.6, 0.9, mob) * away), up, 0);
+    const oldOn = p < 0.44;
+    const rise = sm(0.36, 0.5, p);
+    // The new coupling comes down from the top right as the old joint leaves top left.
+    const fresh: V3 = along([(1 - rise) * 0.5, 0, 0], up, (1 - rise) * mix(0.8, 1.15, mob));
+    const clean = sm(0.33, 0.41, p);
+    // Left socket first, then the camera comes round for the right one.
+    const flameL = sm(0.608, 0.624, p) * (1 - sm(0.664, 0.678, p)), flameR = sm(0.742, 0.757, p) * (1 - sm(0.787, 0.8, p));
+    const hotL = sm(0.612, 0.64, p) * (1 - sm(0.668, 0.76, p)), hotR = sm(0.746, 0.77, p) * (1 - sm(0.79, 0.86, p));
+    const tintL = sm(0.614, 0.66, p) * (1 - 0.25 * sm(0.8, 0.9, p)), tintR = sm(0.748, 0.785, p) * (1 - 0.25 * sm(0.82, 0.92, p));
+    const wireL = sm(0.627, 0.637, p) * (1 - sm(0.662, 0.67, p)), wireR = sm(0.757, 0.765, p) * (1 - sm(0.784, 0.791, p));
+    const solderL = sm(0.635, 0.666, p), solderR = sm(0.763, 0.789, p);
+    const windowOpen = sm(0.805, 0.885, p) * (1 - sm(0.945, 0.99, p));
+    const front = mix(-1.3, 1.5, clamp01((p - 0.85) / 0.09));
+
+    // Torch and wire for the socket being worked, placed from the camera that works it.
+    const side = p < 0.71 ? -1 : 1, flame = side < 0 ? flameL : flameR, wire = side < 0 ? wireL : wireR;
+    const around = (yawDeg: number) => {
+      const d = view(yawDeg, 10), l = Math.hypot(d[1], d[2]) || 1;
+      return [d[1] / l, d[2] / l];
+    };
+    const touch = (yawDeg: number) => { const c = around(yawDeg); return norm([0, c[0] * 0.5 + 0.87, c[1] * 0.5]); };
+    const wickL = touch(-30), wickR = touch(30), wick = side < 0 ? wickL : wickR;
+    const c = around(side * 30), under = norm([0, c[0] * 0.8 - 0.6, c[1] * 0.8]);
+    const heat: V3 = [side * (SOCK - 0.075), R1 * under[1], R1 * under[2]];
+    const hs = project(heat), unit = 1 / (hs[2] * TAN);
+    const slope = [0.5, -0.866], reachOut = 0.3 * unit + (1 - flame) * 1.2;
+    const mouth = [hs[0] + slope[0] * reachOut, hs[1] + slope[1] * reachOut];
+    const ws = project([side * (SOCK + 0.005), 0.141 * wick[1], 0.141 * wick[2]]);
+    const lean = [-0.18, 0.98], hold = (1 - wire) * 0.35;
+
+    const hole = along(HOLE, old, 1);
+    const s0 = project(hole), sUnit = 1 / (s0[2] * TAN);
+    const jet = norm([0.9, Math.sin(0.97), Math.cos(0.97)]);
+    const s1 = project(along(hole, jet, 0.1)), s2 = project(along(hole, up, -0.1));
+    const jl = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) || 1, gl2 = Math.hypot(s2[0] - s0[0], s2[1] - s0[1]) || 1;
+    const drop = project(along([0.19, -0.159, 0.02], old, 1));
+    const dripping = oldOn ? (1 - sm(0.215, 0.27, p)) * (1 - sm(0, 0.12, lift)) : 0;
+
+    gl!.uniform2f(u.res, width, height);
+    gl!.uniform3fv(u.cam, cam);
+    gl!.uniform3fv(u.rt, rt);
+    gl!.uniform3fv(u.up, top);
+    gl!.uniform3fv(u.fw, fw);
+    gl!.uniform3fv(u.tru, up);
+    gl!.uniform4f(u.view, TAN, shift[0], shift[1], 0);
+    gl!.uniform1f(u.clock, t);
+    gl!.uniform4f(u.parts, mix(0.283, 0.52, spread), oldOn ? 1 : 0, p > 0.36 ? 1 : 0, cut);
+    gl!.uniform3fv(u.old, old);
+    gl!.uniform3fv(u.fresh, fresh);
+    gl!.uniform4f(u.work, clean, pressure, x, y);
+    gl!.uniform4f(u.joint, solderR, solderL, tintR, tintL);
+    gl!.uniform4f(u.hot, hotR, hotL, flame, wire);
+    gl!.uniform4f(u.flame, mouth[0], mouth[1], mouth[0] - slope[0] * 0.3 * unit, mouth[1] - slope[1] * 0.3 * unit);
+    gl!.uniform4f(u.wire, ws[0] + lean[0] * 2.5, ws[1] + lean[1] * 2.5, ws[0] + lean[0] * hold, ws[1] + lean[1] * hold);
+    gl!.uniform4f(u.torch, heat[0], heat[1] + under[1] * 0.03, heat[2] + under[2] * 0.03, unit);
+    gl!.uniform4f(u.spray, s0[0], s0[1], (s1[0] - s0[0]) / jl, (s1[1] - s0[1]) / jl);
+    gl!.uniform4f(u.sprayK, sUnit, jl / (0.1 * sUnit), (s2[0] - s0[0]) / gl2, (s2[1] - s0[1]) / gl2);
+    gl!.uniform4f(u.drip, drop[0], drop[1], dripping, 0);
+    gl!.uniform4f(u.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
+    gl!.uniform2f(u.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
+
+    // The ring: on the pinhole while it leaks, back on the same spot once the joint is dry.
+    const mark = p < 0.5 ? s0 : project(HOLE);
+    const op = String(Math.round((p < 0.5 ? 1 - sm(0.2, 0.25, p) : sm(0.865, 0.905, p) * (1 - sm(0.955, 0.99, p))) * (1 - sm(0.2, 0.6, intro)) * 1000) / 1000);
     if (op !== lastGuideOp) {
       guide.style.opacity = op;
       lastGuideOp = op;
     }
-    // Point beside the hole and the moving silver front, not over them.
-    const inset = stage === 0 || stage === 3 ? 14 : 0;
-    // Keep the entire leader on the label side of the seam, even on phones.
-    const clearance = stage >= 3 ? (compact.matches ? -24 : 38) : 0;
-    const gx = Math.round((clearance + (0.56 - 0.06 * mob) * w + k * (Math.cos(ang) * u - Math.sin(ang) * v + x * 0.006)) * 10) / 10;
-    const gy = Math.round(((1 - (0.48 - 0.02 * mob)) * h + inset - k * (Math.sin(ang) * u + Math.cos(ang) * v + y * 0.006)) * 10) / 10;
-    const tf = compact.matches
-      ? `translate3d(${gx}px, ${gy}px, 0) translateX(-100%) scaleX(-1)`
-      : `translate3d(${gx}px, ${gy}px, 0)`;
+    const tf = `translate3d(${Math.round((w / 2 + (mark[0] + shift[0]) * h / 2) * 10) / 10}px, ${Math.round((h / 2 - (mark[1] + shift[1]) * h / 2) * 10) / 10}px, 0)`;
     if (tf !== lastGuideTf) {
       guide.style.transform = tf;
       lastGuideTf = tf;
     }
-  }
-  function setStage(s: number) {
-    if (s !== lastStage) {
-      steps.forEach((el, i) => el.toggleAttribute("data-current", i === s));
-      ticks.forEach((el, i) => el.toggleAttribute("data-next", i > s));
-      if (countNode) countNode.textContent = `0${s + 1} `;
-      if (labelEl) labelEl.textContent = steps[s]?.firstElementChild?.textContent ?? "";
-      root.toggleAttribute("data-tested", s === steps.length - 1);
-      lastStage = s;
-    }
+    return pressure > 0 || dripping > 0 || flame > 0 || windowOpen > 0;
   }
   // Follow actual page position, not wheel units or input-event frequency.
   // Exact critically damped step, with a bounded lead for big wheel notches
   // and PageDown. Never queue gestures or carry momentum past a reversal.
   function follow(target: number, ms: number) {
     const gap = target - p;
-    if (paused || !last || Math.abs(gap) < 0.0002) {
+    if (paused || snap || Math.abs(gap) < 0.0002) {
       p = target;
       velocity = 0;
       return;
@@ -242,17 +368,30 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    const target = Math.max(0, Math.min(1, (scrollY - start) / travel));
+    const target = clamp01((scrollY - start) / travel);
+    const past = scrollY - start - travel, above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
     prev = time;
     if (dt > 3 && dt < 55) period = period * 0.89 + dt * 0.11;
     const every = Math.max(1, Math.ceil((1000 / 60 - 0.35) / period));
+    let moving = true;
     if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
       follow(target, elapsed);
+      // A visitor who scrolls on past gets the rest of the repair while the plate is still mostly
+      // in view, tied to how far it has left; the same in reverse above the start.
+      if (past > 0) p = Math.max(p, edge + (1 - edge) * sm(0, 0.33 * h, past));
+      else if (above > 0) p = Math.min(p, edge * (1 - sm(0, 0.33 * h, above)));
+      else edge = p;
+      const approach = clamp01(above / h);
+      const ease = snap ? 1 : 1 - Math.exp(-elapsed / 160);
+      intro += (approach - intro) * ease;
+      snap = false;
       last = time;
-      if (!paused) t += Math.min(elapsed, 50) * 0.001;
+      // Water and flame run for a few seconds after the last input, then ease to a stop.
+      const calm = paused ? 0 : clamp01((6200 - (time - touched)) / 1200);
+      t += Math.min(elapsed, 50) * 0.001 * calm;
       if (elapsed > 34) {
         slow++;
         fast = 0;
@@ -268,7 +407,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         scale = Math.min(1, scale + 0.06);
         fast = 0;
       }
-      const d = Math.min(devicePixelRatio, 2) * scale;
+      // Low-density screens draw at 1.5x and let the browser scale down, which smooths the edges
+      // without a second pass in the shader (a second pass multiplied Firefox's compile time).
+      const ratio = Math.max(1.5, Math.min(devicePixelRatio, 2));
+      const d = ratio * scale;
       const width = Math.max(1, Math.round(w * d)),
         height = Math.max(1, Math.round(h * d));
       if (canvas.width !== width || canvas.height !== height) {
@@ -276,27 +418,32 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         canvas.height = height;
         gl!.viewport(0, 0, width, height);
       }
-      const s = Math.min(steps.length - 1, Math.floor(p * steps.length));
-      setStage(s);
+      setStage(Math.min(steps.length - 1, Math.floor(p * steps.length)));
       // Marks a fast native exit, so the repair is never skipped to Tested.
-      root.toggleAttribute("data-exiting", scrollY > start + travel);
+      root.toggleAttribute("data-exiting", past > 0);
       if (!paused) {
-        const mix = 1 - Math.exp(-elapsed / 110);
-        x += (px - x) * mix;
-        y += (py - y) * mix;
+        const blend = 1 - Math.exp(-elapsed / 110);
+        x += (px - x) * blend;
+        y += (py - y) * blend;
       }
-      mark(s);
-      gl!.uniform2f(size, width, height);
-      gl!.uniform2f(pointer, x, y);
-      gl!.uniform1f(progress, p);
-      gl!.uniform1f(clock, t);
+      const fill = `scaleX(${p.toFixed(3)})`;
+      if (bar && fill !== lastBar) {
+        bar.style.transform = fill;
+        lastBar = fill;
+      }
+      const alive = pose(width, height);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       // WebGL can report a failed draw without throwing. Only synchronize on startup.
       if (!frame && gl!.getError() !== gl!.NO_ERROR) return fallback();
       frame++;
       dirty = false;
+      const settling = Math.abs(target - p) > 0.0002 || Math.abs(approach - intro) > 0.002 || (past > 0 && p < 1) || (above > 0 && p > 0);
+      const leaning = !paused && (Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002);
+      // Hold the cadence through the slow tail of a fling instead of stopping between its events.
+      moving = settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
-    if (!paused || dirty) raf = requestAnimationFrame(draw);
+    // No frame is requested once the picture is at rest.
+    if (moving || dirty) raf = requestAnimationFrame(draw);
   }
   function wake() {
     if (!raf && visible && !document.hidden && !failed && !motion.matches) {
@@ -306,6 +453,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   }
   function invalidate() {
     dirty = true;
+    touched = performance.now();
     wake();
   }
   function sync() {
@@ -315,6 +463,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     if (!live) {
       revealFallback();
       setStage(steps.length - 1);
+      // The photos show the finished repair: fill the line to match.
+      if (bar) bar.style.transform = "";
+      lastBar = "";
     }
     checkLayout = true;
     // Keep the pinned height even in a background tab. Paint once at the
@@ -329,6 +480,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     if (failed || !visible || document.hidden || motion.matches) {
       cancelAnimationFrame(raf);
       raf = 0;
+      // Off screen the page can jump anywhere; start from the right place when it returns.
+      snap = true;
     } else invalidate();
   }
   function fallback() {
@@ -360,17 +513,21 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   ro.observe(plate);
   ro.observe(document.body);
   addEventListener("scroll", invalidate, { passive: true });
+  // The pointer leans the camera and slides the work light along the copper.
   plate.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "touch") {
+    if (e.pointerType !== "touch" && !paused) {
       const r = plate.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const axis = (v: number) => Math.max(-1, Math.min(1, 2 * v - 1));
       px = axis((e.clientX - r.left) / r.width);
       py = axis((e.clientY - r.top) / r.height);
+      touched = performance.now();
+      wake();
     }
   });
   plate.addEventListener("pointerleave", () => {
     px = py = 0;
+    wake();
   });
   button.addEventListener("click", () => {
     paused = !paused;
