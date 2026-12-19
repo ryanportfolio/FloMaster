@@ -88,7 +88,7 @@ export const services: Service[] = [
     topOfRange: "Seized or corroded shut-offs, damaged flanges, or a new fixture that needs pipe changes.",
     topTags: ["Seized or corroded shut-offs", "Damaged flanges", "New fixture needs pipe changes"],
     timeOnSite: "1 to 2 hours",
-    options: "Most toilets and faucets can be repaired for far less than replacing them. I'll tell you which yours is.",
+    options: "Most toilets and faucets can be repaired for far less than replacing them.",
   },
   {
     slug: "sewer-lines",
