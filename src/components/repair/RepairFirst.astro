@@ -127,6 +127,9 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
     border: 1px solid rgb(169 210 234 / 0.6); border-radius: 50%; background: var(--navy-900); color: var(--white); cursor: pointer;
   }
   .rf-pause[hidden] { display: none; }
+  /* No button over the drawing while it plays: a click or tap on the drawing pauses it. The button
+     shows for keyboard focus, and as the play button while the drawing is paused. */
+  .rf-pause:not(:focus-visible, [aria-pressed="true"]) { opacity: 0; pointer-events: none; }
   .rf-pause svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
   .rf-pause .play, .rf-pause[aria-pressed="true"] .bars { display: none; }
   .rf-pause[aria-pressed="true"] .play { display: block; }

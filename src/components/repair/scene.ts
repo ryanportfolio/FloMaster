@@ -342,7 +342,9 @@ export async function mount(root: HTMLElement, fail: () => void) {
   motion.addEventListener("change", wake);
   stage.addEventListener("pointermove", onMove);
   stage.addEventListener("pointerleave", onLeave);
-  pauseBtn?.addEventListener("click", onPause);
+  // A click or tap anywhere on the drawing pauses or resumes it while it plays; the button's own
+  // click (keyboard, or the play button shown while paused) arrives here too.
+  stage.addEventListener("click", () => { if (pauseBtn && !pauseBtn.hidden) onPause(); });
   // Draw the opening frame now, even off screen, so the drawing is already there when a visitor arrives.
   try { render(performance.now()); } catch { stop(); }
 }
