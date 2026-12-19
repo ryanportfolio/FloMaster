@@ -94,7 +94,8 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* The repair plays by itself as a film; the plate pins only while the next band rises over it. */
+    /* The repair plays by itself as a film; the plate pins until it ends, then while the next band
+       rises over it. */
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     --cover: calc(.7 * var(--stage));
     position: relative;
@@ -114,7 +115,9 @@ const stages = [
     .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--cover)); }
     .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
-  .copper[data-live] { height: calc(var(--stage) + var(--cover)); }
+  /* scene.ts sets --hold while the film is unfinished: extra pinned height, so the next band
+     cannot rise before the film ends. */
+  .copper[data-live] { height: calc(var(--stage) + var(--cover) + var(--hold, 0px)); }
   /* scene.ts reads the cover distance from this. */
   .tail { position: absolute; left: 0; bottom: 0; width: 0; height: var(--cover); visibility: hidden; }
   /* The next band rises over the pinned plate like a water line, with a wave for its leading edge
@@ -187,6 +190,11 @@ const stages = [
     .copper:not([data-live]) :is(.drawing, .fallback-before) { width: 100%; grid-row: 1; height: auto; aspect-ratio: 16 / 9; }
   }
   .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]), .fallback-before:has(img:not([src])) span { display: none; }
+  /* While the scene is on its way, hold its opening picture across the whole plate, so the film
+     starts from what is already on screen instead of replacing the two stills. */
+  .copper[data-pending]:not([data-ready], [data-live]) .plate { display: block; height: var(--stage); }
+  .copper[data-pending]:not([data-ready], [data-live]) .fallback-before { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; }
+  .copper[data-pending]:not([data-ready], [data-live]) :is(.drawing, .record, .fallback-before span) { display: none; }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
