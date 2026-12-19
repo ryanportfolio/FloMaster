@@ -45,7 +45,6 @@ export const facts = {
   priceRanges: f("P17", "Price ranges", "", "Are these typical prices and times on site right for your jobs? Change any you would not stand behind.", ["Service pages", "Pricing", "Book"]),
   pricingModel: f("P18", "How I charge", "A flat price for the job, agreed in writing before I start. No hourly meter running.", "Do you charge a flat price per job, or time and materials?", ["Pricing"]),
   laborWarranty: f("P19", "Labor warranty", "1-year labor warranty", "How long do you guarantee your labor?", ["Pricing", "Trust strip", "Done update"]),
-  warrantyExclusions: f("P19", "Warranty exclusions", "damage from freezing, misuse, or work someone else does on the same fixture after me", "What does your guarantee not cover? Are the full terms printed on your invoices?", ["Pricing"]),
   partsWarranty: f("P20", "Parts warranty", "Manufacturer's warranty on parts, and I handle the claim for you", "What warranty do parts carry, and who handles claims?", ["Pricing"]),
   reviewSource: f("P21", "Review source", "Google", "Where are your reviews (Google, Yelp, Nextdoor, Angi)?", ["Homepage reviews", "Reviews"]),
   rating: f("P22", "Rating", "4.9", "What is your current star rating?", ["Hero", "Reviews"]),

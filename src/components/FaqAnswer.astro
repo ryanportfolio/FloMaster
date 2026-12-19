@@ -22,5 +22,4 @@ const { id } = Astro.props;
 {id === "q-afterhours" && <p>Visits cost <Fact k="afterHoursFee" /> <Fact k="afterHoursWhen" />. The <a href="/pricing">price page</a> lists it with every other fee.</p>}
 
 {id === "q-fail" && <p><Fact k="laborWarranty" />: I come back and fix it at no charge. Parts carry the <Fact k="partsWarranty" text="manufacturer's warranty, and I handle the claim" />. <a href="/pricing#guarantee">Full guarantee</a></p>}
-{id === "q-exclusions" && <p>It doesn't cover <Fact k="warrantyExclusions" />.</p>}
 {id === "q-licensed" && <p>Yes. Virginia Master Plumber; check it on the <a href={dpor} rel="noopener">Virginia DPOR license lookup</a>. <Fact k="bonded" /> and <Fact k="insurance" text="insured" />.</p>}
