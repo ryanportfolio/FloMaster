@@ -324,7 +324,7 @@ vec3 render(vec2 frag){
       vec2 bc=vec2(xw*14.-uClock*5.,v*14.);vec2 bi=floor(bc);
       float bub=(1.-smoothstep(.10,.16,length(fract(bc)-.5-.25*(vec2(hash(bi),hash(bi+7.))-.5))))*step(.82,hash(bi+3.));
       lum+=inb*behind*bub*.22;
-      lum+=inb*gauss((xw-uXray.w)*9.)*(.35+.55*n(vec2(v*60.,uClock*9.)))*round_;
+      lum+=inb*gauss((xw-uXray.w)*9.)*(.35+.55*n(vec2(v*60.,uClock*9.)))*round_*min(1.,uXray.z*8.);
       lum*=1.+.3*wet;
       vec3 xr=mix(film,vec3(.42,.68,.86),clamp(lum*1.2,0.,1.));
       xr=mix(xr,vec3(.93,.97,1.),smoothstep(.8,1.08,lum));
@@ -343,7 +343,7 @@ void main(){
   vec2 f=gl_FragCoord.xy;
   // Water rises up the picture ahead of the next band. near and far are CSS px below the near and
   // far edge of its surface; the strip between them is the surface seen from just above.
-  float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-1.,far=-1.,deep=1.,body=0.;
+  float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-99.,far=-99.,deep=1.,body=0.;
   if(uWater.z>0.){
     near=(uWater.x-f.y)/k+uWave.y*(.62*sin(wx*.021+ph)+.38*sin(wx*.047-ph*1.7));
     // A pointer dragged across the picture sends ripples out along the surface.
@@ -360,7 +360,7 @@ void main(){
   vec2 uv=f/uRes;
   col*=1.-.2*min(1.,length(uv-.5)*1.6);
   col+=(hash(f)-.5)*.014;
-  if(far>-1.){
+  if(far>-70.){
     float sink=smoothstep(0.,deep,near);
     // Shafts of light through the surface, and a few bubbles on their way up.
     float sl=wx+wy*.42;

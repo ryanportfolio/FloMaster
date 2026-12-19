@@ -137,8 +137,9 @@ const stages = [
   }
   /* The band's wave pattern fades in below its edge, so the water drawn in the scene and the band
      meet in plain navy. */
-  .copper:is([data-live], :not([data-ready])) + :global(script) + :global(section)::after {
+  .copper:is([data-live], [data-pending]:not([data-ready])) + :global(script) + :global(section)::after {
     content: '';
+    pointer-events: none;
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
@@ -153,7 +154,7 @@ const stages = [
     .copper + :global(script) + :global(section)::before, .copper + :global(script) + :global(section)::after { content: none !important; }
   }
   @media (forced-colors: active) {
-    .copper + :global(script) + :global(section)::before { content: none !important; }
+    .copper + :global(script) + :global(section)::before, .copper + :global(script) + :global(section)::after { content: none !important; }
   }
   .copper[data-live] .plate {
     position: sticky;

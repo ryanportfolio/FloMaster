@@ -217,7 +217,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     energy = 0,
     phase = 0,
     stir = 0,
-    lastPast = 0;
+    lastPast = 0,
+    adrift = true;
   let start = 0,
     cover = 0,
     w = 1,
@@ -328,9 +329,11 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     gl!.uniform4f(u.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
     gl!.uniform2f(u.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
     // The surface runs ahead of the band by up to 0.44 of the picture height, and is solid navy
-    // well before the band's own edge, so a frame of scroll lag never shows a seam.
-    const swell = 6 + 12 * energy, lead = 0.44 * h * water, hidden = 3 * swell + 12, k = height / h;
-    gl!.uniform4f(u.water, (band + lead - hidden) * k, Math.max(8, lead - hidden - swell - 65) * k, water > 0.002 ? water : 0, k);
+    // well before the band's own edge, so a frame of scroll lag never shows a seam. It starts
+    // below the picture; that offset goes as it rises, so bigger waves do not pull the level down.
+    const swell = 6 + 12 * energy, lead = 0.44 * h * water, hidden = (3 * swell + 12) * (1 - water), k = height / h;
+    const margin = Math.min(65, Math.max(26, 0.14 * h));
+    gl!.uniform4f(u.water, (band + lead - hidden) * k, Math.max(8, lead - hidden - swell - margin) * k, water > 0.002 ? water : 0, k);
     gl!.uniform4f(u.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
     const pa = project([-1, 0, 0]), pb = project([1, 0, 0]);
     const ax = w / 2 + (pa[0] + shift[0]) * h / 2, ay = h / 2 + (pa[1] + shift[1]) * h / 2;
@@ -349,7 +352,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
 
     // The ring: on the pinhole while it leaks, back on the same spot once the joint is dry.
     const mark = p < 0.5 ? s0 : project(HOLE);
-    const op = String(Math.round((p < 0.5 ? 1 - sm(0.2, 0.25, p) : sm(0.865, 0.905, p) * (1 - sm(0.955, 0.99, p))) * (1 - sm(0.2, 0.6, intro)) * 1000) / 1000);
+    const op = String(Math.round((p < 0.5 ? 1 - sm(0.2, 0.25, p) : sm(0.865, 0.905, p) * (1 - sm(0.955, 0.99, p))) * (1 - sm(0.2, 0.6, intro)) * (1 - sm(0.08, 0.5, water)) * 1000) / 1000);
     if (op !== lastGuideOp) {
       guide.style.opacity = op;
       lastGuideOp = op;
@@ -392,8 +395,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       }
       // The band itself scrolls with the page; everything the water adds eases after it.
       const rising = cover ? sm(0, 0.16 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
-      // After a rest or a spell off screen the page may be anywhere: start from where it is.
-      const fresh = !last;
+      // After a spell off screen the page may be anywhere: start from where it is. A scroll after
+      // a rest still eases.
+      const fresh = adrift;
+      adrift = false;
       const speed = fresh ? 0 : Math.abs(past - lastPast) / elapsed;
       lastPast = past;
       band = covered * cover;
@@ -484,11 +489,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (record) record.style.opacity = "";
       lastBar = lastRecord = "";
     }
-    // Never leave the next band's content offset while the picture is not drawing.
-    if (cargo && (!live || !visible)) {
-      cargo.style.transform = "";
-      lastCargo = "";
-    }
     checkLayout = true;
     // Keep the pinned height even in a background tab. Paint once at the
     // restored offset; the visibility check below suspends subsequent frames.
@@ -499,9 +499,15 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       draw(performance.now());
       visible = wasVisible;
     }
+    // Never leave the next band's content offset while the picture is not drawing.
+    if (cargo && (!live || !visible)) {
+      cargo.style.transform = "";
+      lastCargo = "";
+    }
     if (failed || !visible || document.hidden || motion.matches) {
       cancelAnimationFrame(raf);
       raf = 0;
+      adrift = true;
     } else invalidate();
   }
   function fallback() {
@@ -549,7 +555,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (!r.width || !r.height) return;
       const axis = (v: number) => Math.max(-1, Math.min(1, 2 * v - 1));
       const nx = axis((e.clientX - r.left) / r.width), ny = axis((e.clientY - r.top) / r.height);
-      stir = Math.min(1, stir + Math.hypot(nx - px, ny - py) * 1.6);
+      stir = water > 0.002 ? Math.min(1, stir + Math.hypot(nx - px, ny - py) * 1.6) : 0;
       px = nx;
       py = ny;
       touched = performance.now();
