@@ -91,10 +91,10 @@ export const allFacts: Fact[] = (() => {
 
 export { workingHours } from "./requestRules.js";
 export const hoursRows = [
-  { d: "Mon, Tue", t: "Noon to 5 p.m." },
-  { d: "Wed", t: "8 a.m. to 5 p.m." },
-  { d: "Thu, Fri", t: "Noon to 5 p.m." },
-  { d: "Sat, Sun", t: "8 a.m. to 5 p.m." },
+  { d: "Mon, Tue", t: "12PM - 5PM" },
+  { d: "Wed", t: "8AM - 5PM" },
+  { d: "Thu, Fri", t: "12PM - 5PM" },
+  { d: "Sat, Sun", t: "8AM - 5PM" },
 ];
 
 export const isPublicBuild = import.meta.env.PUBLIC_BUILD === "1";

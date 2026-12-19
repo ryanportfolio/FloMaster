@@ -301,6 +301,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
     motion.removeEventListener("change", wake);
     stage.removeEventListener("pointermove", onMove);
     stage.removeEventListener("pointerleave", onLeave);
+    stage.removeEventListener("click", onStageClick);
     root.removeAttribute("data-live");
     fail();
   }
@@ -315,6 +316,13 @@ export async function mount(root: HTMLElement, fail: () => void) {
     wake();
   }
   function onLeave() { hover = false; wake(); }
+  function onStageClick(ev: MouseEvent) {
+    if (!pauseBtn || pauseBtn.hidden) return;
+    onPause();
+    // A mouse or touch click leaves no focus on the button, so it hides again once the drawing plays
+    // (a keyboard click has detail 0 and keeps its focus).
+    if (ev.detail > 0) pauseBtn.blur();
+  }
   function onPause() {
     paused = !paused;
     pauseBtn!.setAttribute("aria-pressed", String(paused));
@@ -344,7 +352,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
   stage.addEventListener("pointerleave", onLeave);
   // A click or tap anywhere on the drawing pauses or resumes it while it plays; the button's own
   // click (keyboard, or the play button shown while paused) arrives here too.
-  stage.addEventListener("click", () => { if (pauseBtn && !pauseBtn.hidden) onPause(); });
+  stage.addEventListener("click", onStageClick);
   // Draw the opening frame now, even off screen, so the drawing is already there when a visitor arrives.
   try { render(performance.now()); } catch { stop(); }
 }

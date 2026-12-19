@@ -1,8 +1,9 @@
 ---
-// Site footer. On the left, the business card's details. Beside it three raised plates: the service
+// Site footer. On the left, the business card's details, then the after-hours reply time as a block
+// in the one orange. Beside it three raised plates of one height: the service
 // area as a framed chart of the service area (the Census city shapes the service-area chart uses, drawn
-// still, no script) with "Check your ZIP" on its frame; the hours, with the after-hours reply time in
-// the one orange; and the help links as rows with arrows.
+// still, no script) with "Check your ZIP" on its frame; the hours; and the help links as rows with
+// arrows.
 import Logo from "./Logo.astro";
 import Fact from "./Fact.astro";
 import Icon from "./Icon.astro";
@@ -39,6 +40,7 @@ const links = [
       </p>
       <p class="small"><Fact k="contractorLicense" onlyWithTags /></p>
       <p class="small">Licensed, <Fact k="bonded" text="bonded" /> and <Fact k="insurance" text="insured" /></p>
+      <p class="f-247"><b>Call anytime</b>After hours, I reply <Fact k="callbackAfterHours" /></p>
     </div>
 
     <section class="plate f-area" aria-labelledby="f-area-h">
@@ -63,7 +65,6 @@ const links = [
       <dl class="f-times">
         {hours.map((h) => <div><dt>{h.d}</dt><dd>{h.t}</dd></div>)}
       </dl>
-      <p class="f-247"><b>Call anytime</b>After hours, I reply <Fact k="callbackAfterHours" />.</p>
     </section>
 
     <nav class="plate f-help" aria-labelledby="f-help-h">
@@ -112,16 +113,15 @@ const links = [
   .f-zip:hover, .f-area:hover .f-zip { background: var(--white); }
   .f-zip :global(svg) { width: 1.1rem; height: 1.1rem; }
 
-  /* Hours: the times large, then the emergency line as a block in the one orange. */
-  .f-hours { display: flex; flex-direction: column; padding-bottom: 0; }
+  /* Hours: the times large. */
   .f-pricing { color: inherit; text-decoration: none; }
   .f-pricing:hover { text-decoration: underline; }
-  .f-times { margin: 0 0 1rem; }
+  .f-times { margin: 0; }
   .f-times div + div { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgb(169 210 234 / 0.25); }
   .f-times dt { font-size: 0.9375rem; color: var(--sky-300); }
   .f-times dd { margin: 0; font: 700 1.25rem/1.25 var(--font-slab); color: var(--white); white-space: nowrap; }
-  /* Rounded to the plate's own corners (the plate does not clip, so a review tag's question can overflow it). */
-  .f-247 { margin: auto -1.25rem 0; padding: 1rem 1.25rem 1.2rem; border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); background: var(--signal); color: var(--white); font-size: 1rem; line-height: 1.35; }
+  /* The after-hours line, under the business card's details: a block in the one orange. */
+  .f-247 { max-width: 19rem; margin: 1.5rem 0 0; padding: 1rem 1.25rem 1.2rem; border-radius: var(--radius-lg); box-shadow: 0 14px 32px -8px rgb(4 10 20 / 0.6); background: var(--signal); color: var(--white); font-size: 1rem; line-height: 1.35; text-wrap: balance; }
   .f-247 b { display: block; font: 800 1.65rem/1 var(--font-slab); letter-spacing: -0.02em; margin-bottom: 0.3rem; }
 
   /* Help: each link a full-width row with an arrow, a hairline between rows. */
