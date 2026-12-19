@@ -170,9 +170,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform1i(U("uNoise"), 0);
   const guide = root.querySelector<HTMLElement>(".callout")!;
-  const button = root.querySelector<HTMLButtonElement>(".pause")!,
-    steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
+  const steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     bar = root.querySelector<HTMLElement>(".rule b"),
+    tail = root.querySelector<HTMLElement>(".tail"),
     countNode = root.querySelector(".count")?.firstChild ?? null;
   // The shader and camera timings describe exactly five repair stages.
   if (steps.length !== 5) {
@@ -181,14 +181,12 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     return;
   }
   let velocity = 0,
-    edge = 0,
     lastStage = -1,
     px = 0,
     py = 0,
     x = 0,
     y = 0,
     intro = 0,
-    paused = false,
     visible = false,
     snap = true,
     raf = 0,
@@ -213,7 +211,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   function layout() {
     const rect = root.getBoundingClientRect();
     start = scrollY + rect.top - (parseFloat(getComputedStyle(plate).top) || 0);
-    travel = Math.max(1, root.offsetHeight - plate.offsetHeight);
+    // The last stretch of the section belongs to the next band rising over the pinned plate.
+    travel = Math.max(1, root.offsetHeight - plate.offsetHeight - (tail?.offsetHeight ?? 0));
     w = Math.max(1, plate.clientWidth);
     h = Math.max(1, plate.clientHeight);
     checkLayout = false;
@@ -334,7 +333,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   // and PageDown. Never queue gestures or carry momentum past a reversal.
   function follow(target: number, ms: number) {
     const gap = target - p;
-    if (paused || snap || Math.abs(gap) < 0.0002) {
+    if (snap || Math.abs(gap) < 0.0002) {
       p = target;
       velocity = 0;
       return;
@@ -379,18 +378,14 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
       follow(target, elapsed);
-      // A visitor who scrolls on past gets the rest of the repair while the plate is still mostly
-      // in view, tied to how far it has left; the same in reverse above the start.
-      if (past > 0) p = Math.max(p, edge + (1 - edge) * sm(0, 0.4 * h, past));
-      else if (above > 0) p = Math.min(p, edge * (1 - sm(0, 0.4 * h, above)));
-      else edge = p;
       const approach = clamp01(above / h);
       const ease = snap ? 1 : 1 - Math.exp(-elapsed / 160);
       intro += (approach - intro) * ease;
       snap = false;
       last = time;
-      // Water and flame run for a few seconds after the last input, then ease to a stop.
-      const calm = paused ? 0 : clamp01((6200 - (time - touched)) / 1200);
+      // Water and flame run for under five seconds after the last input, then ease to a stop,
+      // so nothing that moves by itself needs a pause control.
+      const calm = clamp01((4800 - (time - touched)) / 1000);
       t += Math.min(elapsed, 50) * 0.001 * calm;
       if (elapsed > 34) {
         slow++;
@@ -421,11 +416,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       setStage(Math.min(steps.length - 1, Math.floor(p * steps.length)));
       // Marks a fast native exit, so the repair is never skipped to Tested.
       root.toggleAttribute("data-exiting", past > 0);
-      if (!paused) {
-        const blend = 1 - Math.exp(-elapsed / 110);
-        x += (px - x) * blend;
-        y += (py - y) * blend;
-      }
+      const blend = 1 - Math.exp(-elapsed / 110);
+      x += (px - x) * blend;
+      y += (py - y) * blend;
       const fill = `scaleX(${p.toFixed(3)})`;
       if (bar && fill !== lastBar) {
         bar.style.transform = fill;
@@ -438,7 +431,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       frame++;
       dirty = false;
       const settling = Math.abs(target - p) > 0.0002 || Math.abs(approach - intro) > 0.002 || (past > 0 && p < 1) || (above > 0 && p > 0);
-      const leaning = !paused && (Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002);
+      const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002;
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
       moving = settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
@@ -486,7 +479,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   }
   function fallback() {
     // Collapsing the pinned travel mid-repair would leave the photos far above the viewport.
-    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + travel;
+    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + travel + (tail?.offsetHeight ?? 0);
     failed = true;
     io.disconnect();
     ro.disconnect();
@@ -515,7 +508,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   addEventListener("scroll", invalidate, { passive: true });
   // The pointer leans the camera and slides the work light along the copper.
   plate.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "touch" && !paused) {
+    if (e.pointerType !== "touch") {
       const r = plate.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const axis = (v: number) => Math.max(-1, Math.min(1, 2 * v - 1));
@@ -527,12 +520,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   });
   plate.addEventListener("pointerleave", () => {
     px = py = 0;
-    if (!paused) wake();
-  });
-  button.addEventListener("click", () => {
-    paused = !paused;
-    button.setAttribute("aria-pressed", String(paused));
-    invalidate();
+    wake();
   });
   sync();
 }

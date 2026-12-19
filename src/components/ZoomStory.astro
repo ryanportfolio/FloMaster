@@ -22,11 +22,6 @@ const stages = [
       <noscript><img src="/zoom/copper-dry.webp" alt="" width="1600" height="900" loading="lazy" decoding="async" /></noscript>
       <canvas></canvas>
     </div>
-    <button type="button" class="pause" aria-label="Pause scene motion" aria-pressed="false">
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <path class="bars" d="M7 5v10m6-10v10" /><path class="play" d="m7 4 8 6-8 6z" />
-      </svg>
-    </button>
     <div class="callout" aria-hidden="true">
       <svg viewBox="-50 -50 100 100"><circle r="34" /><circle class="ticks" r="41" pathLength="120" /><path d="M-48 0h9m78 0h9M0-48v9m0 78v9" /></svg>
     </div>
@@ -43,6 +38,7 @@ const stages = [
         <div class="rule"><b></b></div>
       </div>
     </div>
+    <i class="tail" aria-hidden="true"></i>
     <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. A torch heats each end of the new coupling and solder runs round both joints. With the water back on, an X-ray view shows water running through the joint while the outside stays dry.</p>
   </div>
 </section>
@@ -96,9 +92,10 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* Five equal stages, at least 960px each on desktop. */
-    --travel: max(4800px, 550svh);
+    /* Five equal stages, then a stretch where the next band rises over the pinned plate. */
+    --travel: max(4400px, 510svh);
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
+    --cover: calc(.7 * var(--stage));
     position: relative;
     isolation: isolate;
     scroll-margin-top: var(--sticky-h);
@@ -114,10 +111,36 @@ const stages = [
   }
   /* Reserve the travel while the lazy scene downloads, not after a fast scroll. */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel)); }
+    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel) + var(--cover)); }
     .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
-  .copper[data-live] { height: calc(var(--stage) + var(--travel)); }
+  .copper[data-live] { height: calc(var(--stage) + var(--travel) + var(--cover)); }
+  /* scene.ts reads the cover distance from this. */
+  .tail { position: absolute; left: 0; bottom: 0; width: 0; height: var(--cover); visibility: hidden; }
+  /* The next band rises over the pinned plate like a water line, with a wave for its leading edge
+     (one period of the band's own wave pattern). */
+  .copper:is([data-live], :not([data-ready])) + :global(script) + :global(section) {
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-.7 * (100svh - var(--sticky-h)));
+  }
+  .copper:is([data-live], :not([data-ready])) + :global(script) + :global(section)::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 calc(100% - 1px);
+    height: 25px;
+    background: var(--navy);
+    -webkit-mask: var(--crest) 0 0 / 96px 25px repeat-x;
+    mask: var(--crest) 0 0 / 96px 25px repeat-x;
+    --crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='25' viewBox='0 0 96 25'%3E%3Cpath d='M0 12 C 12 0, 36 0, 48 12 S 84 24, 96 12 V25 H0 Z'/%3E%3C/svg%3E");
+  }
+  @media (max-width: 899px) {
+    .copper:is([data-live], :not([data-ready])) + :global(script) + :global(section) { margin-top: calc(-.7 * (100svh - var(--sticky-h) - var(--bar-h) - env(safe-area-inset-bottom, 0px))); }
+  }
+  @media (prefers-reduced-motion: reduce), (scripting: none) {
+    .copper + :global(script) + :global(section) { margin-top: 0 !important; }
+    .copper + :global(script) + :global(section)::before { content: none !important; }
+  }
   .copper[data-live] .plate {
     position: sticky;
     display: block;
@@ -158,25 +181,6 @@ const stages = [
   }
   .index { display: flex; gap: .8em; align-items: center; flex-wrap: wrap; }
   .index i { font-style: normal; color: #b6c8ce; }
-  .pause {
-    position: absolute;
-    inset: 6% var(--pad) auto auto;
-    height: 44px;
-    width: 44px;
-    border: 1px solid #9caaaf;
-    border-radius: 50%;
-    color: #eff4f4;
-    background: #101b21;
-    cursor: pointer;
-    display: none;
-    place-items: center;
-    z-index: 3;
-  }
-  .pause:focus-visible { outline: 3px solid #fff1cd; outline-offset: 3px; }
-  .pause svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; }
-  .pause .play, .pause[aria-pressed=true] .bars { display: none; }
-  .pause[aria-pressed=true] .play { display: block; }
-  .copper[data-live] .pause { display: grid; }
 
   .record {
     grid-row: 3;
@@ -249,7 +253,6 @@ const stages = [
   @media (max-width: 899px) {
     /* Share the site’s mobile bar allowance; keep hardware insets additive. */
     .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
-    .pause { top: clamp(.75rem, 3cqh, 2rem); }
     .copper[data-live] .record { padding-block: 1rem; }
   }
   @media (max-width: 600px) and (orientation: portrait) {
@@ -257,7 +260,6 @@ const stages = [
     .readout { width: 100%; }
   }
   @media (max-height: 580px) and (orientation: landscape) {
-    .pause { top: .5rem; }
     .copper[data-live] .record { padding-block: .6rem 1rem; }
     .readout { width: 53%; }
     .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }
