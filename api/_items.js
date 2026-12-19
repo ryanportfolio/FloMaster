@@ -12,7 +12,7 @@ const facts = [
   // Hours, arrival, emergencies
   "hours", "emergency247", "valveTypes", "callback", "callbackAfterHours", "windows", "bookingConfirm", "textConsent",
   // Promises and warranty
-  "laborWarranty", "warrantyExclusions", "partsWarranty", "workPromises", "quoting", "repairRule", "startsOnYes", "commercialOffer",
+  "laborWarranty", "partsWarranty", "workPromises", "quoting", "repairRule", "startsOnYes", "commercialOffer",
   // Payment
   "payment", "cardFee",
   // Reviews
@@ -30,7 +30,7 @@ const shots = [1, 2, 3, 4, 5, 7, 8, 9, 10].map((n) => `shot.${n}`);
 
 // The /review page's answer boxes, one per open fact it lists, by the fact's code and label
 // (src/pages/review.astro fails the build if its rows and this list differ).
-const review = ["p05-insurance", "p06-bonding", "p13-diagnostic-fee", "p15-cancellation-terms", "p17-price-ranges", "p18-how-i-charge", "p19-labor-warranty", "p19-warranty-exclusions", "p20-parts-warranty", "p28-before-and-after", "p29-arrival-windows", "p30-booking-confirmation", "p32-service-pages", "p32-service-area-zip-codes", "p33-commercial-offer", "p34-quoting-promises", "p34-repair-first-rule", "p34-nothing-starts-until-yes", "p35-payment-methods", "p36-permits"].map((k) => `rv.${k}`);
+const review = ["p05-insurance", "p06-bonding", "p13-diagnostic-fee", "p15-cancellation-terms", "p17-price-ranges", "p18-how-i-charge", "p19-labor-warranty", "p20-parts-warranty", "p28-before-and-after", "p29-arrival-windows", "p30-booking-confirmation", "p32-service-pages", "p32-service-area-zip-codes", "p33-commercial-offer", "p34-quoting-promises", "p34-repair-first-rule", "p34-nothing-starts-until-yes", "p35-payment-methods", "p36-permits"].map((k) => `rv.${k}`);
 
 /** @type {Record<string, "fact" | "question" | "shot" | "review">} */
 export const ITEMS = Object.fromEntries([
