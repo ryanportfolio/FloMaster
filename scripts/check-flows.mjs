@@ -287,7 +287,7 @@ async function run() {
   await page.goto(`${base}/faq`);
   check("sticky bar shows from load on FAQ", await page.evaluate(() => !document.querySelector("[data-sticky]").classList.contains("is-waiting")));
 
-  // 7. The sample repair plays by itself as a film; the picture holds until the film has ended.
+  // 7. The sample repair plays by itself as a film; scrolling on runs it forward before the next band comes.
   {
     const enter = async (p) => {
       await p.goto(`${base}/`);
@@ -313,24 +313,40 @@ async function run() {
       await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 8000 });
     }
     check('the film takes at least 12 seconds to reach the pressure test', Date.now() - began >= 12000);
-    // Scrolling on mid-film moves the page but cannot bring the next band up early.
-    await d.mouse.move(640, 430);
-    for (let i = 0; i < 12; i++) { await d.mouse.wheel(0, 400); await d.waitForTimeout(80); }
-    check('scrolling on cannot start the next band before the film ends', await d.locator('#zoom').evaluate((el, start) =>
-      scrollY > start + 1000 && el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
-      && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30, start));
+    check('the page never locks while the film plays', Math.abs(await d.evaluate(() => scrollY) - start) < 5);
     await d.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 8000 });
-    check('the hold is gone once the film ends', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2
-      && Math.abs(await d.evaluate(() => scrollY) - start) < 5);
     await d.waitForTimeout(6000);
     const restAt = await frames();
     await d.waitForTimeout(1000);
     check('nothing is drawn once the film has finished', await frames() === restAt);
+    check('the played repair pins for less than two screens', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2);
     await d.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), start + 60);
     await d.waitForFunction(() => document.querySelector('#zoom').hasAttribute('data-exiting'), null, { timeout: 2000 });
     await d.keyboard.press('End');
     await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
     check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));
+
+    // Scrolling on does not skip the film: the plate stays pinned and the film runs forward.
+    step = 'copper repair film under a steady scroll';
+    const s = withTimeouts(await browser.newPage({ viewport: { width: 1280, height: 860 } }));
+    const pin = (await enter(s)).start;
+    const tall = await s.locator('#zoom').evaluate(el => el.offsetHeight);
+    let covered = false, least = 0;
+    for (let y = 80; y <= tall - 860 * 1.6; y += 80) {
+      await s.evaluate(top => scrollTo({ top, behavior: 'instant' }), pin + y);
+      await s.waitForTimeout(40);
+      if (await s.locator('#zoom').evaluate(el => el.hasAttribute('data-exiting'))) { covered = true; break; }
+      least = await s.evaluate(() => document.querySelector('#zoom canvas').sceneP);
+    }
+    check('the next band waits while a steady scroll plays the film', !covered && least > 0.5);
+    await s.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 3000 });
+    const rest = await s.evaluate(() => scrollY);
+    // What is left of the extra stretch below the reader goes; the picture and the page stay put.
+    check('the unplayed repair pins for an extra stretch', tall > 860 * 2);
+    await s.waitForFunction(() => { const top = document.querySelector('#zoom').nextElementSibling.nextElementSibling.getBoundingClientRect().top - innerHeight; return top >= 24 && top <= 30; }, null, { timeout: 3000 });
+    check('the rest of the extra stretch is given back without moving the picture',
+      await s.locator('#zoom').evaluate(el => Math.abs(el.querySelector('.plate').getBoundingClientRect().top - parseFloat(getComputedStyle(el.querySelector('.plate')).top)) < 2) && await s.evaluate(() => scrollY) === rest);
+    await s.close();
 
     // A failed first draw used to leave the live controls over a black canvas.
     step = 'static repair after a failed first draw';
