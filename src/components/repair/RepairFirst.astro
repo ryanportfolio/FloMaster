@@ -6,12 +6,19 @@
 import FactBlock from "../FactBlock.astro";
 import Icon from "../Icon.astro";
 import sceneUrl from "virtual:repair-scene-url";
+import { facts } from "../../data/facts";
+
+// The marked words are highlighted only while the rule still contains them.
+const MARKED = "give you the price for both";
+const rule = facts.repairRule.value.replace(/'/g, "’");
+const at = rule.indexOf(MARKED);
+const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MARKED, rule.slice(at + MARKED.length)];
 ---
 <div class="rf-col" data-reveal="off">
   <FactBlock k="repairRule">
     <blockquote class="rf-quote">
       <span class="rf-qm" aria-hidden="true">“</span>
-      <p>“If a repair will fix it, I’ll tell you first. If it’s time to replace, I’ll show you why — and <mark>give you the price for both</mark>.”</p>
+      <p>“{before}{marked && <mark>{marked}</mark>}{after}”</p>
     </blockquote>
   </FactBlock>
   <p class="rf-who"><strong>Antonio Spence</strong>, Virginia Master Plumber</p>
@@ -21,6 +28,9 @@ import sceneUrl from "virtual:repair-scene-url";
       <img class="rf-poster" data-src="/repair/repair.webp" alt="" width="1330" height="888" decoding="async" />
       <noscript><img class="rf-poster rf-poster--static" src="/repair/repair.webp" alt="" width="1330" height="888" loading="lazy" decoding="async" /></noscript>
       <canvas aria-hidden="true"></canvas>
+      <button type="button" class="rf-pause" aria-label="Pause the drawing" aria-pressed="false" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M7 5v10m6-10v10" /><path class="play" d="m7 4 8 6-8 6z" /></svg>
+      </button>
     </div>
     <figcaption class="visually-hidden">Drawing: an old copper pipe run on a wall. An X-ray loupe scans along it, finds the one leaking joint, and shows new solder sealing it; the rest of the run stays as it is.</figcaption>
   </figure>
@@ -36,7 +46,10 @@ import sceneUrl from "virtual:repair-scene-url";
   const showPoster = () => {
     if (!root.hasAttribute("data-live") && !poster.getAttribute("src")) poster.src = poster.dataset.src;
   };
-  addEventListener("beforeprint", showPoster);
+  addEventListener("beforeprint", () => {
+    if (!poster.getAttribute("src")) poster.src = poster.dataset.src;
+    quote?.removeAttribute("data-pending");
+  });
   if (!("IntersectionObserver" in window)) { showPoster(); return; }
   // The highlighter stroke draws across the marked words once the quote is well on screen.
   if (quote) {
@@ -66,12 +79,9 @@ import sceneUrl from "virtual:repair-scene-url";
   const near = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     near.disconnect();
-    if (!scrollY && document.readyState !== "complete") {
-      addEventListener("load", () => setTimeout(start, 0), { once: true });
-      addEventListener("scroll", start, { once: true, passive: true });
-    } else start();
+    start();
   }, { rootMargin: "100% 0px" });
-  near.observe(root);
+  addEventListener("scroll", () => near.observe(root), { once: true, passive: true });
 })();
 </script>
 
@@ -97,15 +107,14 @@ import sceneUrl from "virtual:repair-scene-url";
     -webkit-box-decoration-break: clone; box-decoration-break: clone;
     transition: background-size 0.75s cubic-bezier(0.6, 0.05, 0.25, 1) 0.15s;
   }
-  /* One unbroken stroke where the line is wide enough to hold it. */
-  @media (min-width: 600px) { .rf-quote mark { white-space: nowrap; } }
   .rf-quote[data-pending] mark { background-size: 0% calc(100% - 0.24em); }
   .rf-who { margin: 1.25rem 0 0; color: var(--ink-soft); font-size: var(--step--1); line-height: 1.45; }
   .rf-who strong { color: var(--navy-900); }
 
   /* The drawing: no frame, the copper run sits straight on the paper. */
   .rf { position: relative; margin: clamp(1.5rem, 1rem + 2vw, 2.5rem) 0 0; }
-  .rf-stage { position: relative; aspect-ratio: 3 / 2; margin-inline: -3rem -0.5rem; }
+  .rf-stage { position: relative; aspect-ratio: 3 / 2; margin-inline: -1.25rem -0.5rem; }
+  @media (min-width: 1280px) { .rf-stage { margin-inline: -3rem -0.5rem; } }
   .rf-stage canvas, .rf-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
   .rf-poster { object-fit: contain; }
   /* The drawing fades in when its first frame is ready, as if it had always been there. */
@@ -113,6 +122,18 @@ import sceneUrl from "virtual:repair-scene-url";
   .rf[data-live] .rf-stage canvas { opacity: 1; }
   .rf-poster:not([src]), .rf[data-live] .rf-poster { display: none; }
 
+  .rf-pause {
+    position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid rgb(169 210 234 / 0.6); border-radius: 50%; background: var(--navy-900); color: var(--white); cursor: pointer;
+  }
+  .rf-pause[hidden] { display: none; }
+  .rf-pause svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .rf-pause .play, .rf-pause[aria-pressed="true"] .bars { display: none; }
+  .rf-pause[aria-pressed="true"] .play { display: block; }
+  @media print {
+    .rf-stage canvas, .rf-pause { display: none !important; }
+    .rf[data-live] .rf-poster[src] { display: block !important; }
+  }
   .rf-more { margin: 1.25rem 0 0; font-size: var(--step--1); }
   .rf-more a { font-weight: 600; }
 

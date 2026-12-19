@@ -101,6 +101,7 @@ function workerMain(vs: string, fs: string) {
 export async function mount(root: HTMLElement, fail: () => void) {
   const canvas = root.querySelector("canvas")!,
     stage = root.querySelector<HTMLElement>(".rf-stage")!,
+    pauseBtn = root.querySelector<HTMLButtonElement>(".rf-pause"),
     motion = matchMedia("(prefers-reduced-motion: reduce)"),
     fine = matchMedia("(pointer: fine)");
   if (typeof Worker === "undefined" || !("transferControlToOffscreen" in canvas)) return fail();
@@ -136,23 +137,22 @@ export async function mount(root: HTMLElement, fail: () => void) {
     // The loupe: where it is (CSS px in the stage), how open, and where the pointer wants it.
     lx = 0, ly = 0, lo = 0, hx = 0, hy = 0, hover = false, placed = false,
     // Intro time only advances while the drawing is on screen, so scrolling away does not use it up.
-    clock = 0, fx = 0, fy = 0;
+    clock = 0, fx = 0, fy = 0, paused = false, watchdog = 0;
   let pending: Record<string, unknown> | null = null;
 
   // Backpressure: one frame in flight; while the worker draws, only the newest state waits.
   function submit(msg: Record<string, unknown>) {
-    if (busy) {
-      pending = msg;
-      if (performance.now() - sentAt > 2500) stop();
-      return;
-    }
+    if (busy) { pending = msg; return; }
     busy = true;
     sentAt = performance.now();
+    clearTimeout(watchdog);
+    watchdog = window.setTimeout(stop, 2500);
     w.postMessage(msg);
     frames++;
   }
   w.onmessage = (e) => {
     if (e.data?.type !== "drawn") return stop();
+    clearTimeout(watchdog);
     busy = false;
     // Lower the internal resolution while frames take too long; raise it again when they are quick.
     const took = typeof e.data.ms === "number" ? e.data.ms : performance.now() - sentAt;
@@ -232,7 +232,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
       const still = motion.matches;
       // The intro: the loupe opens on the riser and glides down it, through the elbow, joint by joint; holds
       // on the leak while it glows, watches the gap fill with solder, then closes on a dry joint.
-      if (start && !still) clock += elapsed;
+      if (start && !still && !paused) clock += elapsed;
       const k = still ? T.end : clock;
       const intro = !still && start > 0 && k < T.end;
       let open = 0, pulse = 1;
@@ -265,7 +265,8 @@ export async function mount(root: HTMLElement, fail: () => void) {
         if (Math.abs(lo - want) < 0.02) lo = want;
         open = lo;
         moving = (hover && lo > 0 && (lx !== tx || ly !== ty || fx !== hx || fy !== hy)) || lo !== want;
-      } else moving = true;
+      } else moving = !paused;
+      if (pauseBtn && pauseBtn.hidden === intro) pauseBtn.hidden = !intro;
       // 2 device pixels per CSS pixel, never more: 1x screens get their edges supersampled.
       const cw = Math.max(1, Math.round(w * 2 * scale)), ch = Math.max(1, Math.round(h * 2 * scale)), sx = cw / w, sy = ch / h;
       const radius = loupeR(w, h, intro) * sx;
@@ -289,7 +290,9 @@ export async function mount(root: HTMLElement, fail: () => void) {
   function stop() {
     if (failed) return;
     failed = true;
+    clearTimeout(watchdog);
     cancelAnimationFrame(raf);
+    if (pauseBtn) pauseBtn.hidden = true;
     w.terminate();
     io.disconnect();
     inView.disconnect();
@@ -312,6 +315,12 @@ export async function mount(root: HTMLElement, fail: () => void) {
     wake();
   }
   function onLeave() { hover = false; wake(); }
+  function onPause() {
+    paused = !paused;
+    pauseBtn!.setAttribute("aria-pressed", String(paused));
+    pauseBtn!.setAttribute("aria-label", paused ? "Play the drawing" : "Pause the drawing");
+    wake();
+  }
   const io = new IntersectionObserver((entries) => {
     visible = entries[entries.length - 1].isIntersecting;
     if (visible) wake();
@@ -320,11 +329,12 @@ export async function mount(root: HTMLElement, fail: () => void) {
   // Start the repair once most of the drawing is on screen (above the phone's sticky Call / Book bar).
   const inView = new IntersectionObserver((entries) => {
     const e = entries[entries.length - 1];
-    if (start || e.intersectionRatio < 0.7) return;
+    const fills = e.rootBounds ? e.intersectionRect.height >= e.rootBounds.height * 0.7 : false;
+    if (start || (e.intersectionRatio < 0.7 && !fills)) return;
     start = performance.now();
     inView.disconnect();
     wake();
-  }, { threshold: [0.7], rootMargin: `0px 0px ${innerWidth < 900 ? -96 : 0}px 0px` });
+  }, { threshold: [0.25, 0.4, 0.55, 0.7, 0.85, 1], rootMargin: `0px 0px ${innerWidth < 900 ? -96 : 0}px 0px` });
   inView.observe(stage);
   const ro = new ResizeObserver(wake);
   ro.observe(stage);
@@ -332,6 +342,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
   motion.addEventListener("change", wake);
   stage.addEventListener("pointermove", onMove);
   stage.addEventListener("pointerleave", onLeave);
+  pauseBtn?.addEventListener("click", onPause);
   // Draw the opening frame now, even off screen, so the drawing is already there when a visitor arrives.
   try { render(performance.now()); } catch { stop(); }
 }

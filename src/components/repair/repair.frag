@@ -201,7 +201,7 @@ void main(){
   vec3 f=normalize(uTarget-uCam),rt=normalize(cross(f,vec3(0,1,0))),up=cross(rt,f);
   vec2 fc=gl_FragCoord.xy;
   float lr=uLens.w>.02?uLens.z*uLens.w:0.,ld=length(fc-uLens.xy);
-  gCut=uLens.w>.3&&ld<lr;
+  gCut=lr>1.&&ld<lr;
   if(gCut)fc=uFocus+(fc-uLens.xy)/uMag;
   vec2 uv=(fc-.5*uRes)/(.5*uRes.y);
   vec3 ro=uCam,rd=normalize(f+(uv.x*rt+uv.y*up)*uTan);
@@ -234,7 +234,7 @@ void main(){
     }
   }
   res=clamp(res,0.,1.);
-  if(gCut){pixel=xray(hit,p,n,v,kind,part,uLens.w,ld/max(lr,1.));pixel=rim(pixel,ld,lr);return;}
+  if(gCut){vec4 xr=xray(hit,p,n,v,kind,part,uLens.w,ld/max(lr,1.));float on=smoothstep(.12,.32,uLens.w);pixel=rim(vec4(xr.rgb*on,on),ld,lr);return;}
   float sh=phase>=2?res*res*(3.-2.*res):1.,oc=phase==3?clamp(1.-occ*4.2,0.,1.):1.;
   if(!hit){
     float lk=leak(),dx=p.x-(XC+HUB+.03);
