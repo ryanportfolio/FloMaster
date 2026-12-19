@@ -186,6 +186,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   // The whole repair plays once in this many seconds, at one pace for everyone.
   const FILM = 20;
   let started = false,
+    cued = false,
     lastStage = -1,
     px = 0,
     py = 0,
@@ -388,7 +389,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     let moving = true;
     if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
-      const playing = started && p < 1;
+      // The next band can cover the plate while it still counts as on screen (a jump straight to
+      // Services does): start only once over half is clear of it, and wait while none of it is.
+      if (cued && past < 0.45 * h) started = true;
+      const playing = started && p < 1 && past < h;
       if (playing) {
         p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
         touched = time;
@@ -535,10 +539,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   io.observe(plate);
   // The film starts once most of the plate is on screen, and waits while it is off screen.
   const cue = new IntersectionObserver((entries) => {
-    if (entries[entries.length - 1].intersectionRatio < 0.55) return;
-    started = true;
-    cue.disconnect();
-    wake();
+    cued = entries[entries.length - 1].intersectionRatio >= 0.55;
+    if (cued) invalidate();
   }, { threshold: 0.55 });
   cue.observe(plate);
   const ro = new ResizeObserver(() => {
