@@ -266,7 +266,7 @@ vec3 render(vec2 frag){
       float cyl=dp/.026;
       vec3 brass=vec3(.50,.36,.14)*(.2+1.5*gauss((cyl+.35)*2.2))+vec3(.5,.6,.8)*gauss((cyl-.8)*5.)*.2;
       brass+=vec3(.10,.25,.6)*uHot.z*smoothstep(-.25,0.,u)*.6;
-      col=mix(col,brass,smoothstep(.026,.0235,abs(dp)));
+      col=mix(col,brass,1.-smoothstep(.0235,.026,abs(dp)));
     }
   }
   // Solder wire.
@@ -277,7 +277,7 @@ vec3 render(vec2 frag){
       float cyl=dp/.0062;
       vec3 wire=vec3(.16,.17,.18)+vec3(.8,.84,.86)*gauss((cyl+.3)*2.4);
       wire+=vec3(1.,.7,.4)*smoothstep(.9,1.,u)*.8;
-      col=mix(col,wire,smoothstep(.0062,.0048,abs(dp))*uHot.w);
+      col=mix(col,wire,(1.-smoothstep(.0048,.0062,abs(dp)))*uHot.w);
     }
   }
   col=1.-exp(-col*1.25);
@@ -311,7 +311,7 @@ vec3 render(vec2 frag){
       float round_=sqrt(max(1.-hh*hh/(bore*bore),0.));
       lum+=inb*behind*(.09+.22*flow*round_);
       vec2 bc=vec2(xw*14.-uClock*5.,v*14.);vec2 bi=floor(bc);
-      float bub=smoothstep(.16,.10,length(fract(bc)-.5-.25*(vec2(hash(bi),hash(bi+7.))-.5)))*step(.82,hash(bi+3.));
+      float bub=(1.-smoothstep(.10,.16,length(fract(bc)-.5-.25*(vec2(hash(bi),hash(bi+7.))-.5))))*step(.82,hash(bi+3.));
       lum+=inb*behind*bub*.22;
       lum+=inb*gauss((xw-uXray.w)*9.)*(.35+.55*n(vec2(v*60.,uClock*9.)))*round_;
       vec3 xr=mix(film,vec3(.42,.68,.86),clamp(lum*1.2,0.,1.));
@@ -319,7 +319,7 @@ vec3 render(vec2 frag){
       col=mix(col,xr,inside*smoothstep(0.,.25,uXray.z));
     }
     // Window edges, with ruler marks like the loupe rim.
-    float line=smoothstep(1.7*px,.4*px,abs(e1));
+    float line=1.-smoothstep(.4*px,1.7*px,abs(e1));
     float mark=fract(v*20.),long_=step(abs(fract(v*4.+.5)-.5),.06);
     float tick=(1.-smoothstep(.06,.12,min(mark,1.-mark)))*step(e1,0.)*step(-mix(.010,.020,long_),e1)*step(abs(vo),.27*open-cr);
     col=mix(col,vec3(.89,.95,.99),max(line,tick*.75)*smoothstep(.02,.3,uXray.z)*.9);

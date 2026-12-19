@@ -238,7 +238,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       return [c * Math.sin(yaw) * level[0] + Math.sin(pitch) * up[0], c * Math.sin(yaw) * level[1] + Math.sin(pitch) * up[1], c * Math.cos(yaw)];
     };
     const near = shot[0](p);
-    const size = near * mix(1, 1.5, mob) + 0.3 * mob * sm(0.95, 0.74, near) + 0.3 * intro;
+    const size = near * mix(1, 1.5 * Math.max(1, 0.557 / asp), mob) + 0.3 * mob * sm(0.95, 0.74, near) + 0.3 * intro;
     const back = view(shot[1](p) + 12 * intro + 3.2 * x, shot[2](p) - 2.2 * y);
     const aim: V3 = along([shot[3](p) - 0.15 * intro, 0, 0], up, shot[4](p));
     const cam = along(aim, back, size / (2 * TAN));
@@ -253,7 +253,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const cut = sm(0.212, 0.262, p);
     const spread = sm(0.25, 0.305, p) * (1 - sm(0.505, 0.585, p));
     const lift = sm(0.275, 0.365, p), away = sm(0.345, 0.44, p);
-    const old: V3 = along(along([-0.095 * away, 0, 0.3 * away], up, 0.37 * lift + mix(0.6, 0.9, mob) * away), up, 0);
+    const old: V3 = along([-0.095 * away, 0, 0.3 * away], up, 0.37 * lift + mix(0.6, 0.9, mob) * away);
     const oldOn = p < 0.44;
     const rise = sm(0.36, 0.5, p);
     // The new coupling comes down from the top right as the old joint leaves top left.
@@ -381,8 +381,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       follow(target, elapsed);
       // A visitor who scrolls on past gets the rest of the repair while the plate is still mostly
       // in view, tied to how far it has left; the same in reverse above the start.
-      if (past > 0) p = Math.max(p, edge + (1 - edge) * sm(0, 0.33 * h, past));
-      else if (above > 0) p = Math.min(p, edge * (1 - sm(0, 0.33 * h, above)));
+      if (past > 0) p = Math.max(p, edge + (1 - edge) * sm(0, 0.4 * h, past));
+      else if (above > 0) p = Math.min(p, edge * (1 - sm(0, 0.4 * h, above)));
       else edge = p;
       const approach = clamp01(above / h);
       const ease = snap ? 1 : 1 - Math.exp(-elapsed / 160);
@@ -527,7 +527,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   });
   plate.addEventListener("pointerleave", () => {
     px = py = 0;
-    wake();
+    if (!paused) wake();
   });
   button.addEventListener("click", () => {
     paused = !paused;
