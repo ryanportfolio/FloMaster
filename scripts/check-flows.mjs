@@ -316,9 +316,9 @@ async function run() {
     // Scrolling on mid-film moves the page but cannot bring the next band up early.
     await d.mouse.move(640, 430);
     for (let i = 0; i < 12; i++) { await d.mouse.wheel(0, 400); await d.waitForTimeout(80); }
-    check('scrolling on cannot start the next band before the film ends', await d.locator('#zoom').evaluate(el =>
-      el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
-      && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30));
+    check('scrolling on cannot start the next band before the film ends', await d.locator('#zoom').evaluate((el, start) =>
+      scrollY > start + 1000 && el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
+      && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30, start));
     await d.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 8000 });
     check('the hold is gone once the film ends', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2
       && Math.abs(await d.evaluate(() => scrollY) - start) < 5);

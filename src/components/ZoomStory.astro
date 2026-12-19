@@ -192,9 +192,11 @@ const stages = [
   .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]), .fallback-before:has(img:not([src])) span { display: none; }
   /* While the scene is on its way, hold its opening picture across the whole plate, so the film
      starts from what is already on screen instead of replacing the two stills. */
-  .copper[data-pending]:not([data-ready], [data-live]) .plate { display: block; height: var(--stage); }
-  .copper[data-pending]:not([data-ready], [data-live]) .fallback-before { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; }
-  .copper[data-pending]:not([data-ready], [data-live]) :is(.drawing, .record, .fallback-before span) { display: none; }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .copper[data-pending]:not([data-ready], [data-live]) .plate { display: block; height: var(--stage); }
+    .copper[data-pending]:not([data-ready], [data-live]) .fallback-before { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; }
+    .copper[data-pending]:not([data-ready], [data-live]) :is(.drawing, .record, .fallback-before span) { display: none; }
+  }
   .copper[data-live] canvas { display: block; }
   .copper[data-live] .drawing { position: absolute; inset: 0; height: auto; }
 
