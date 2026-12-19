@@ -158,6 +158,7 @@ async function run() {
   check("latest request date is selectable", await page.isDisabled("[data-next]") && date === dates.at(-1));
   await page.tap("[data-continue]");
   await page.fill("#street", street);
+  await page.fill("#unit", "Apt 2B");
   await page.fill("#zip", "235");
   check("partial ZIP stays quiet before submission", await page.isHidden("#err-zip"));
   await page.fill("#zip", "90210");
@@ -178,10 +179,10 @@ async function run() {
   step = "booking retry: waiting for confirmation";
   await page.waitForURL("**/book/confirmed**", { timeout });
   check("confirmation URL carries no personal data", page.url() === `${base}/book/confirmed`);
-  checkPosts("booking", bookStart, { type: "booking", job: "other", note, date, start: Number(start), street, zip, phone });
+  checkPosts("booking", bookStart, { type: "booking", job: "other", note, date, start: Number(start), street, unit: "Apt 2B", zip, phone });
   await page.locator("[data-address]").waitFor({ state: "visible", timeout });
   const addr = await page.textContent("[data-address]");
-  check("confirmation shows the entered address", addr?.includes("1200 Colonial Ave") && addr.includes("Norfolk") || false, addr?.trim());
+  check("confirmation shows the entered address", addr?.includes("1200 Colonial Ave, Apt 2B") && addr.includes("Norfolk") || false, addr?.trim());
   check("confirmation reports Request sent", (await page.textContent("[data-status]"))?.trim() === "Request sent");
   check("real receipt never shows a sample-booking note", await page.locator("[data-sample], .demo-note").count() === 0);
   const ics = await page.locator("[data-ics]").evaluate(async (link, ms) => {

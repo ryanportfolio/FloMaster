@@ -3,6 +3,8 @@ import { Redis } from "@upstash/redis";
 import { createHash, createHmac } from "node:crypto";
 import { zips, sometimes } from "../src/data/coverage.js";
 import { jobs, phoneDigits, requestDates, windowHours, workingHours } from "../src/data/requestRules.js";
+import { prices, summary } from "../src/data/prices.js";
+import { calendarUrl, day, hours, mapsUrl, prettyPhone, smsUrl, telUrl, workOrder } from "./_email.js";
 
 const json = (status) => Response.json({ ok: status === 200 }, {
   status, headers: { "Cache-Control": "no-store", ...(status === 405 && { Allow: "POST" }) },
@@ -26,25 +28,60 @@ function clean(value) {
 function email(data) {
   const phone = phoneDigits(data?.phone);
   if (!phone) return;
-  const { type, what = "", biz, addr, need, job, note = "", date, start, street, zip } = data;
+  const { type, what = "", biz, addr, need, job, note = "", date, start, street, unit = "", zip } = data;
+  const reach = [{ label: "Call", href: telUrl(phone) }, { label: "Text", href: smsUrl(phone) }];
+  const phoneRow = { k: "Phone", lines: [prettyPhone(phone)] };
   if (type === "callback" && only(data, ["type", "phone", "what"]) && message(what, 0)) {
-    return { subject: "FloMasters callback request", text: `Phone: ${phone}\nMessage: ${what.trim() || "None"}` };
+    return {
+      subject: `Callback request: ${prettyPhone(phone)}`,
+      text: `Phone: ${phone}\nMessage: ${what.trim() || "None"}`,
+      html: workOrder({ status: "Callback request", title: prettyPhone(phone), rows: [{ k: "Message", text: what.trim() || "None" }], main: reach }),
+    };
   }
   if (type === "commercial" && only(data, ["type", "phone", "biz", "addr", "need"]) &&
       line(biz, 2, 150) && line(addr, 5, 250) && message(need, 3)) {
-    return { subject: "FloMasters commercial visit request", text: `Phone: ${phone}\nBusiness: ${biz.trim()}\nSite: ${addr.trim()}\nWork requested: ${need.trim()}` };
+    return {
+      subject: `Commercial visit request: ${prettyPhone(phone)}`,
+      text: `Phone: ${phone}\nBusiness: ${biz.trim()}\nSite: ${addr.trim()}\nWork requested: ${need.trim()}`,
+      html: workOrder({
+        status: "Commercial visit request", title: biz.trim(),
+        rows: [{ k: "Site", lines: [addr.trim()] }, { k: "Work", text: need.trim() }, phoneRow],
+        main: reach, more: [{ label: "Open in Maps", href: mapsUrl(addr.trim()) }],
+      }),
+    };
   }
-  if (type !== "booking" || !only(data, ["type", "phone", "job", "note", "date", "start", "street", "zip"]) ||
+  if (type !== "booking" || !only(data, ["type", "phone", "job", "note", "date", "start", "street", "unit", "zip"]) ||
       typeof job !== "string" || !Object.hasOwn(jobs, job) || !line(note, 0, 500) || (job !== "other" && note) ||
-      !line(street, 4, 200) || typeof zip !== "string" || !Object.hasOwn(zips, zip) || !validWindow(date, start)) return;
+      !line(street, 4, 200) || !line(unit, 0, 50) || typeof zip !== "string" || !Object.hasOwn(zips, zip) || !validWindow(date, start)) return;
+  const city = zips[zip], check = sometimes.includes(zip);
+  const where = `${street.trim()}${unit.trim() ? `, ${unit.trim()}` : ""}`;
+  const when = `${day(date)}, ${hours(start, windowHours)}`;
+  const problem = `${jobs[job]}${note.trim() ? `: ${note.trim()}` : ""}`;
+  const shown = prices[job];
   return {
-    subject: "FloMasters visit request (not scheduled)",
+    subject: `Visit request (not scheduled): ${jobs[job]}, ${day(date)} ${hours(start, windowHours).split(" ")[0]}, ${city}`,
     text: [
       `Phone: ${phone}`,
       `Requested: ${date}, ${start}:00 to ${start + windowHours}:00 Virginia time (not confirmed)`,
-      `Address: ${street.trim()}, ${zips[zip]} VA ${zip}${sometimes.includes(zip) ? " (check coverage)" : ""}`,
-      `Problem: ${jobs[job]}${note.trim() ? `: ${note.trim()}` : ""}`,
+      `Address: ${where}, ${city} VA ${zip}${check ? " (check coverage)" : ""}`,
+      `Problem: ${problem}`,
     ].join("\n"),
+    html: workOrder({
+      status: "Visit request · not scheduled yet", title: jobs[job],
+      rows: [
+        ...(note.trim() ? [{ k: "Details", text: note.trim() }] : []),
+        { k: "When", lines: [day(date), hours(start, windowHours)] },
+        { k: "Where", lines: [where, `${city}, VA ${zip}`], ...(check && { warn: "Check coverage for this ZIP" }) },
+        phoneRow,
+        // One flat price is exactly what the customer saw; a service with several rows gets its lowest.
+        ...(shown ? [shown.length === 1 ? { k: "They saw", text: `${shown[0].job} ${shown[0].range}` } : { k: "Prices", text: `Typical prices ${summary(shown).toLowerCase()}` }] : []),
+      ],
+      main: [reach[0], { label: "Text to confirm", href: smsUrl(phone, `Hi, this is FloMasters Plumbing. I can come ${when}. Reply YES to confirm.`) }],
+      more: [
+        { label: "Open in Maps", href: mapsUrl(`${street.trim()}, ${city}, VA ${zip}`) },
+        { label: "Add to calendar", href: calendarUrl({ title: `${jobs[job]} (${prettyPhone(phone)})`, date, start, length: windowHours, location: `${where}, ${city}, VA ${zip}`, details: `${problem}\nPhone: ${prettyPhone(phone)}` }) },
+      ],
+    }),
   };
 }
 

@@ -7,6 +7,7 @@ import { streetSuggestions } from './streetSuggestions';
 const form = document.querySelector<HTMLFormElement>('[data-book]')!;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => form.querySelector<T>(selector)!;
 const street = $<HTMLInputElement>('#street');
+const unit = $<HTMLInputElement>('#unit');
 const zip = $<HTMLInputElement>('#zip');
 const phone = $<HTMLInputElement>('#phone');
 const note = $<HTMLInputElement>('#other-note');
@@ -130,11 +131,11 @@ form.addEventListener('submit', async e => {
     job: comment || job.dataset.label, jobId: job.value,
     window: win.value, windowDay: win.dataset.dayLabel, windowLabel: win.dataset.winLabel,
     windowDate: win.dataset.date, windowStart: Number(win.dataset.start), windowEnd: Number(win.dataset.end),
-    street: street.value.trim(), zip: zip.value.trim(), city: zips[zip.value.trim()], phone: phone.value.trim(),
+    street: [street.value.trim(), unit.value.trim()].filter(Boolean).join(', '), zip: zip.value.trim(), city: zips[zip.value.trim()], phone: phone.value.trim(),
   };
   const sent = await send({
     type: 'booking', job: b.jobId, date: b.windowDate, start: b.windowStart,
-    street: b.street, zip: b.zip, phone: b.phone, note: comment,
+    street: street.value.trim(), unit: unit.value.trim(), zip: b.zip, phone: b.phone, note: comment,
   }, 'Request sent. Your time isn’t booked until I confirm it by text.');
   if (!sent) return;
   // With storage blocked, leave the locked form and inline receipt in place.
