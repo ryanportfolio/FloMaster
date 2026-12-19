@@ -94,11 +94,10 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* The repair plays by itself as a film. The plate pins while the next band rises over it, and
-       for an extra stretch before that until the film has played (scene.ts drops data-held then). */
+    /* The repair plays by itself as a film; the plate pins until it ends, then while the next band
+       rises over it. */
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     --cover: calc(.7 * var(--stage));
-    --hold: calc(1.5 * var(--stage));
     position: relative;
     isolation: isolate;
     scroll-margin-top: var(--sticky-h);
@@ -113,11 +112,12 @@ const stages = [
   }
   /* Reserve the height while the lazy scene downloads, not after a fast scroll. */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--hold) + var(--cover)); }
+    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--cover)); }
     .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
-  .copper[data-live] { height: calc(var(--stage) + var(--cover)); }
-  .copper[data-live][data-held] { height: calc(var(--stage) + var(--hold) + var(--cover)); }
+  /* scene.ts sets --hold while the film is unfinished: extra pinned height, so the next band
+     cannot rise before the film ends. */
+  .copper[data-live] { height: calc(var(--stage) + var(--cover) + var(--hold, 0px)); }
   /* scene.ts reads the cover distance from this. */
   .tail { position: absolute; left: 0; bottom: 0; width: 0; height: var(--cover); visibility: hidden; }
   /* The next band rises over the pinned plate like a water line, with a wave for its leading edge
