@@ -307,7 +307,6 @@ async function run() {
     step = 'copper repair film';
     const began = Date.now();
     const frames = () => d.evaluate(() => document.querySelector('#zoom canvas').sceneFrames);
-    check('the repair pins for less than two screens', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2);
     // It plays by itself, at one pace, through every caption in order.
     await d.waitForFunction(() => document.querySelectorAll('#zoom .step')[1].hasAttribute('data-current'), null, { timeout: 8000 });
     for (let i = 2; i < 5; i++) {
@@ -320,11 +319,31 @@ async function run() {
     const restAt = await frames();
     await d.waitForTimeout(1000);
     check('nothing is drawn once the film has finished', await frames() === restAt);
+    check('the played repair pins for less than two screens', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2);
     await d.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), start + 60);
     await d.waitForFunction(() => document.querySelector('#zoom').hasAttribute('data-exiting'), null, { timeout: 2000 });
     await d.keyboard.press('End');
     await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
     check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));
+
+    // Scrolling on does not skip the film: the plate stays pinned and the film runs forward.
+    step = 'copper repair film under a steady scroll';
+    const s = withTimeouts(await browser.newPage({ viewport: { width: 1280, height: 860 } }));
+    const pin = (await enter(s)).start;
+    const tall = await s.locator('#zoom').evaluate(el => el.offsetHeight);
+    let covered = false, least = 1;
+    for (let y = 80; y <= tall - 860 * 1.6; y += 80) {
+      await s.evaluate(top => scrollTo({ top, behavior: 'instant' }), pin + y);
+      await s.waitForTimeout(40);
+      if (await s.locator('#zoom').evaluate(el => el.hasAttribute('data-exiting'))) { covered = true; break; }
+      least = await s.evaluate(() => document.querySelector('#zoom canvas').sceneP);
+    }
+    check('the next band waits while a steady scroll plays the film', !covered && least > 0.5);
+    await s.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 3000 });
+    await s.waitForFunction(() => !document.querySelector('#zoom').hasAttribute('data-held'), null, { timeout: 3000 });
+    check('the extra pinned stretch is given back without moving the picture',
+      await s.locator('#zoom').evaluate(el => el.offsetHeight < 860 * 2 && Math.abs(el.querySelector('.plate').getBoundingClientRect().top - parseFloat(getComputedStyle(el.querySelector('.plate')).top)) < 2) && Math.abs(await s.evaluate(() => scrollY) - pin) < 3);
+    await s.close();
 
     // A failed first draw used to leave the live controls over a black canvas.
     step = 'static repair after a failed first draw';
