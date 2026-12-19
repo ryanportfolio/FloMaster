@@ -1,0 +1,142 @@
+---
+// "Repair first": Antonio's rule in his words, then a drawing that shows it without words. An X-ray
+// loupe scans an old copper run, finds the one leaking joint, and watches new solder seal it; the
+// rest of the run stays as it is. The WebGL scene preloads after the page has loaded; a poster
+// rendered from the same scene stands in when WebGL is unavailable.
+import FactBlock from "../FactBlock.astro";
+import Icon from "../Icon.astro";
+import sceneUrl from "virtual:repair-scene-url";
+import { facts } from "../../data/facts";
+
+// The marked words are highlighted only while the rule still contains them.
+const MARKED = "give you the price for both";
+const rule = facts.repairRule.value.replace(/'/g, "’");
+const at = rule.indexOf(MARKED);
+const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MARKED, rule.slice(at + MARKED.length)];
+---
+<div class="rf-col" data-reveal="off">
+  <FactBlock k="repairRule">
+    <blockquote class="rf-quote">
+      <span class="rf-qm" aria-hidden="true">“</span>
+      <p>“{before}{marked && <mark>{marked}</mark>}{after}”</p>
+    </blockquote>
+  </FactBlock>
+  <p class="rf-who"><strong>Antonio Spence</strong>, Virginia Master Plumber</p>
+
+  <figure class="rf" id="repair-first" data-scene={sceneUrl}>
+    <div class="rf-stage">
+      <img class="rf-poster" data-src="/repair/repair.webp" alt="" width="1330" height="888" decoding="async" />
+      <noscript><img class="rf-poster rf-poster--static" src="/repair/repair.webp" alt="" width="1330" height="888" loading="lazy" decoding="async" /></noscript>
+      <canvas aria-hidden="true"></canvas>
+      <button type="button" class="rf-pause" aria-label="Pause the drawing" aria-pressed="false" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M7 5v10m6-10v10" /><path class="play" d="m7 4 8 6-8 6z" /></svg>
+      </button>
+    </div>
+    <figcaption class="visually-hidden">Drawing: an old copper pipe run on a wall. An X-ray loupe scans along it, finds the one leaking joint, and shows new solder sealing it; the rest of the run stays as it is.</figcaption>
+  </figure>
+  <p class="rf-more"><a href="/about">How I work <Icon name="arrow" class="i-arrow" /></a></p>
+</div>
+
+<script is:inline>
+(() => {
+  const root = document.getElementById("repair-first");
+  if (!root) return;
+  const quote = root.parentElement.querySelector(".rf-quote");
+  const poster = root.querySelector(".rf-poster");
+  const showPoster = () => {
+    if (!root.hasAttribute("data-live") && !poster.getAttribute("src")) poster.src = poster.dataset.src;
+  };
+  addEventListener("beforeprint", () => {
+    if (!poster.getAttribute("src")) poster.src = poster.dataset.src;
+    quote?.removeAttribute("data-pending");
+  });
+  if (!("IntersectionObserver" in window)) { showPoster(); return; }
+  // The highlighter stroke draws across the marked words once the quote is well on screen.
+  if (quote) {
+    quote.setAttribute("data-pending", "");
+    const ink = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      ink.disconnect();
+      quote.removeAttribute("data-pending");
+    }, { rootMargin: "0px 0px -30% 0px" });
+    ink.observe(quote);
+  }
+  if (!root.dataset.scene) { showPoster(); return; }
+  let started = false;
+  const fail = () => { root.removeAttribute("data-live"); showPoster(); };
+  const start = () => {
+    if (started) return;
+    started = true;
+    const run = () => import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
+  };
+  // Load quietly once the page has finished loading, so the drawing is ready (and fades in) before
+  // a visitor reaches it; sooner if they scroll near it first.
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+  const later = () => setTimeout(() => idle(start), 2500);
+  if (document.readyState === "complete") later();
+  else addEventListener("load", later, { once: true });
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    start();
+  }, { rootMargin: "100% 0px" });
+  addEventListener("scroll", () => near.observe(root), { once: true, passive: true });
+})();
+</script>
+
+<style>
+  .rf-col { position: relative; }
+
+  /* The rule, in Antonio's words: slab type, a big sky quote mark behind the first line. */
+  .rf-quote { position: relative; margin: 0; }
+  .rf-qm {
+    position: absolute; top: -0.42em; left: -0.08em; z-index: 0;
+    font: 700 clamp(8rem, 5rem + 9vw, 13rem)/1 var(--font-slab); color: var(--sky); opacity: 0.2;
+    pointer-events: none; user-select: none;
+  }
+  .rf-quote p {
+    position: relative; margin: 0; max-width: 34ch; text-indent: -0.42em;
+    font: 700 clamp(1.5rem, 1.05rem + 1.5vw, 2.3rem)/1.24 var(--font-slab); letter-spacing: -0.012em; color: var(--navy-900);
+    text-wrap: balance;
+  }
+  /* A highlighter stroke, slightly uneven at both ends, drawn left to right. */
+  .rf-quote mark {
+    color: inherit; padding: 0 0.1em; margin: 0 -0.05em; border-radius: 0.3em 0.18em 0.34em 0.22em;
+    background: linear-gradient(100deg, rgb(169 210 234 / 0.5), rgb(169 210 234 / 0.88) 7%, rgb(169 210 234 / 0.72) 93%, rgb(169 210 234 / 0.35)) 0 0.2em / 100% calc(100% - 0.24em) no-repeat;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    transition: background-size 0.75s cubic-bezier(0.6, 0.05, 0.25, 1) 0.15s;
+  }
+  .rf-quote[data-pending] mark { background-size: 0% calc(100% - 0.24em); }
+  .rf-who { margin: 1.25rem 0 0; color: var(--ink-soft); font-size: var(--step--1); line-height: 1.45; }
+  .rf-who strong { color: var(--navy-900); }
+
+  /* The drawing: no frame, the copper run sits straight on the paper. */
+  .rf { position: relative; margin: clamp(1.5rem, 1rem + 2vw, 2.5rem) 0 0; }
+  .rf-stage { position: relative; aspect-ratio: 3 / 2; margin-inline: -1.25rem -0.5rem; }
+  @media (min-width: 1280px) { .rf-stage { margin-inline: -3rem -0.5rem; } }
+  .rf-stage canvas, .rf-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rf-poster { object-fit: contain; }
+  /* The drawing fades in when its first frame is ready, as if it had always been there. */
+  .rf-stage canvas { opacity: 0; transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
+  .rf[data-live] .rf-stage canvas { opacity: 1; }
+  .rf-poster:not([src]), .rf[data-live] .rf-poster { display: none; }
+
+  .rf-pause {
+    position: absolute; top: 0.75rem; right: 0.75rem; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 1px solid rgb(169 210 234 / 0.6); border-radius: 50%; background: var(--navy-900); color: var(--white); cursor: pointer;
+  }
+  .rf-pause[hidden] { display: none; }
+  .rf-pause svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .rf-pause .play, .rf-pause[aria-pressed="true"] .bars { display: none; }
+  .rf-pause[aria-pressed="true"] .play { display: block; }
+  @media print {
+    .rf-stage canvas, .rf-pause { display: none !important; }
+    .rf[data-live] .rf-poster[src] { display: block !important; }
+  }
+  .rf-more { margin: 1.25rem 0 0; font-size: var(--step--1); }
+  .rf-more a { font-weight: 600; }
+
+  @media (max-width: 899px) { .rf-stage { margin-inline: -1.25rem; } }
+
+</style>

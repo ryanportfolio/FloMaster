@@ -15,15 +15,17 @@ function compactGlsl(source) {
     .join("\n") + "\n";
 }
 
-function copperSceneIntegration() {
-  const VIRTUAL_ID = "virtual:copper-scene-url";
+// Bundles one lazy WebGL scene into its own hashed chunk and exposes its URL as a virtual module,
+// so the page loads it only when it needs it.
+function sceneIntegration(name, srcPath, file) {
+  const VIRTUAL_ID = `virtual:${name}-scene-url`;
   const RESOLVED_ID = "\0" + VIRTUAL_ID;
   let isDev = false;
   let built = null;
 
   async function ensureBuilt() {
     if (built) return built;
-    const entry = fileURLToPath(new URL("./src/components/copper/scene.ts", import.meta.url));
+    const entry = fileURLToPath(new URL(`./${srcPath}`, import.meta.url));
     const result = await esbuild({
       entryPoints: [entry],
       bundle: true,
@@ -47,25 +49,25 @@ function copperSceneIntegration() {
     });
     const code = result.outputFiles[0].text;
     const hash = crypto.createHash("sha256").update(code).digest("hex").slice(0, 8);
-    built = { code, rel: `_astro/scene.${hash}.js`, url: `/_astro/scene.${hash}.js` };
+    built = { code, rel: `_astro/${file}.${hash}.js`, url: `/_astro/${file}.${hash}.js` };
     return built;
   }
 
   return {
-    name: "copper-scene-chunk",
+    name: `${name}-scene-chunk`,
     hooks: {
       "astro:config:setup"({ command, updateConfig }) {
         isDev = command === "dev";
         updateConfig({
           vite: {
             plugins: [{
-              name: "virtual-copper-scene-url",
+              name: `virtual-${name}-scene-url`,
               resolveId(id) {
                 if (id === VIRTUAL_ID) return RESOLVED_ID;
               },
               async load(id) {
                 if (id !== RESOLVED_ID) return;
-                if (isDev) return `export default "/src/components/copper/scene.ts";`;
+                if (isDev) return `export default ${JSON.stringify("/" + srcPath)};`;
                 const out = await ensureBuilt();
                 return `export default ${JSON.stringify(out.url)};`;
               },
@@ -86,7 +88,10 @@ function copperSceneIntegration() {
 export default defineConfig({
   site: "https://flomasters.example",
   trailingSlash: "ignore",
-  integrations: [copperSceneIntegration()],
+  integrations: [
+    sceneIntegration("copper", "src/components/copper/scene.ts", "scene"),
+    sceneIntegration("repair", "src/components/repair/scene.ts", "repair-scene"),
+  ],
   build: {
     // Small static site: inlining the CSS removes the only render-blocking request.
     inlineStylesheets: "always",

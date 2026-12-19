@@ -1,6 +1,4 @@
 ---
-import Fact from './Fact.astro';
-import { zoomNotes } from '../data/zoom-story';
 import sceneUrl from 'virtual:copper-scene-url';
 
 const stages = [
@@ -44,9 +42,6 @@ const stages = [
         </div>
         <div class="rule">{stages.map(() => <b></b>)}</div>
       </div>
-      <div class="summary">
-        <Fact k="workPromises">{zoomNotes.map(n => <span class="promise">{n}.</span>)}</Fact>
-      </div>
     </div>
     <p class="visually-hidden">A copper pipe inside the gable wall sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. Heat draws solder into the joint. With the water back on, the seam stays dry under pressure.</p>
   </div>
@@ -68,7 +63,9 @@ const stages = [
       started = true;
       const url = section.dataset.scene;
       if (!url) { showFallback(section); section.setAttribute('data-ready', ''); return; }
-      import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
+      // One GPU compile at a time on the page (shared with the Repair first drawing above).
+      const run = () => import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
+      window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
     };
     const vis = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
@@ -218,26 +215,6 @@ const stages = [
   .rule { display: flex; gap: 4px; width: min(100%, 19rem); }
   .rule b { flex: 1; height: 2px; background: #dca579; }
   .rule b[data-next] { background: #66777e; }
-  .summary {
-    color: #e1e8e8;
-    font-size: clamp(.875rem, 1.05vw, 1.2rem);
-    line-height: 1.4;
-    text-align: right;
-  }
-  .summary :global(.fact-v) { display: inline-block; }
-  .summary :global(.fact-q) { inset: auto 0 100% auto; margin: 0 0 4px; }
-  .summary :global(.fact-q::before) { top: 100%; bottom: auto; }
-  @media (max-width: 600px) and (orientation: portrait) {
-    .summary :global(.fact-q) { left: 0; right: auto; }
-    :global(.tags-on) .copper :global(.fact-tag) { display: table; margin-inline: 0; }
-    .copper :global(.fact-q) { max-width: min(18rem, 84vw); }
-  }
-  .promise { display: block; }
-  .copper[data-live]:not([data-tested]):not([data-exiting]) .summary:not(:focus-within) {
-    position: absolute;
-    clip-path: inset(50%);
-    pointer-events: none;
-  }
 
   /* scene.ts positions the dot with transforms only. The line continues below the lit metal. */
   .callout {
@@ -293,7 +270,6 @@ const stages = [
   @media (max-width: 600px) and (orientation: portrait) {
     .record { display: grid; gap: .55rem; }
     .readout { width: 100%; }
-    .summary { text-align: left; }
     .callout { --rise: clamp(38px, 7cqh, 56px); --run: 12px; gap: .12em; }
   }
   @media (max-height: 580px) and (orientation: landscape) {

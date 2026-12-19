@@ -1,6 +1,6 @@
 ---
 // The homepage plaque pairs the founder title with the contractor class and state lookup.
-// The adjacent list shows credentials, experience, warranty and rating.
+// The adjacent list shows credentials, experience, warranty and the call-out fee.
 // Open facts render through <Fact>, so the review tags still mark them.
 //
 // A page makes room for the hanging card by setting these on .proofbar:
@@ -16,6 +16,7 @@ const dpor = "https://www.dpor.virginia.gov/LicenseLookup";
 // The figures, read from the facts they come from.
 const years = facts.yearsInTrade.value.replace(/ years?$/, " yrs");
 const warranty = facts.laborWarranty.value.match(/^(\d+)-year/)?.[1];
+const credited = facts.calloutCredited.value.replace(/^./, (c) => c.toUpperCase());
 ---
 <section class:list={["proofbar", cls]} aria-labelledby="proofbar-h">
   <div class="wrap proofbar-in">
@@ -36,7 +37,7 @@ const warranty = facts.laborWarranty.value.match(/^(\d+)-year/)?.[1];
         <li><b class="pb-fig pb-fig--i"><Icon name="shield" /></b><span><strong>Licensed, <Fact k="bonded" text="bonded" /> and <Fact k="insurance" text="insured" /></strong></span></li>
         <li><b class="pb-fig num"><Fact k="yearsInTrade" plain text={years} /></b><span><strong>In the trade</strong></span></li>
         <li><b class="pb-fig num"><Fact k="laborWarranty" plain text={warranty ? `${warranty} yr` : "In writing"} /></b><span><strong>Labor warranty</strong><span class="pb-sub">In writing</span></span></li>
-        <li><b class="pb-fig num"><Fact k="rating" plain /></b><span><strong>Star rating</strong><span class="pb-sub"><a href="/reviews">Read all <span class="num"><Fact k="reviewCount" plain /></span> reviews</a></span></span></li>
+        <li><b class="pb-fig num"><Fact k="calloutFee" plain /></b><span><strong>Call-out fee</strong><span class="pb-sub"><Fact k="calloutCredited" text={credited} /></span></span></li>
       </ul>
     </div>
 

@@ -1,7 +1,7 @@
 ---
 // Prices. Wide screens: Fees and payment in a navy panel beside the prices (sticky while they scroll),
 // the other fee terms under it, then a card of typical prices per service and the guarantee.
-// Phones: the on-site estimate large in a navy card with the other fees beside it, then the services as
+// Phones: the call-out fee large in a navy card with the other fees beside it, then the services as
 // rows that start open (a tap closes one), each showing its lowest price. Every figure is read from
 // facts.ts and services.ts; open facts carry their "confirm" tags.
 import Base from "../layouts/Base.astro";
@@ -25,7 +25,7 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
             <ul class="pr-rules" role="list">
               <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li>
               <li><Icon name="text" /><span><Fact k="startsOnYes" text="You decide before I start" /></span></li>
-              <li><Icon name="valve" /><span><Fact k="calloutFee" /> for an on-site estimate, <Fact k="calloutCredited" /></span></li>
+              <li><Icon name="valve" /><span><Fact k="calloutFee" /> call-out fee, <Fact k="calloutCredited" /></span></li>
               <li><Icon name="shield" /><span><Fact k="diagnosticFee" text="No diagnostic fee" /></span></li>
               <li><Icon name="warranty" /><span><Fact k="payment" text="Pay when it's done" /></span></li>
             </ul>
@@ -40,10 +40,10 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
           </dl>
         </aside>
 
-        <!-- Phones: the same fees, the on-site estimate first and large -->
+        <!-- Phones: the same fees, the call-out fee first and large -->
         <div class="pr-m">
           <div class="pm-card on-navy">
-            <p class="pm-big"><span class="pm-n num"><Fact k="calloutFee" plain /></span><span class="pm-k">On-site estimate</span><span class="pm-sub"><Fact k="calloutCredited" /></span></p>
+            <p class="pm-big"><span class="pm-n num"><Fact k="calloutFee" plain /></span><span class="pm-k">Call-out fee</span><span class="pm-sub"><Fact k="calloutCredited" /></span></p>
             <ul class="pm-list" role="list">
               <li><Icon name="shield" /><span><Fact k="diagnosticFee" text="No diagnostic fee" /></span></li>
               <li><Icon name="clock" /><span><strong>After hours {extra ? <Fact k="afterHoursFee" text={`+${extra}`} /> : <Fact k="afterHoursFee" />}:</strong> <Fact k="afterHoursWhen" /></span></li>
@@ -114,7 +114,7 @@ const extra = facts.afterHoursFee.value.match(/\$[\d,]+/)?.[0];
   .pr-terms dt { font-weight: 700; color: var(--navy-900); }
   .pr-terms dd { margin: 0.1rem 0 0; color: var(--ink-soft); }
 
-  /* Phones: the on-site estimate card */
+  /* Phones: the call-out fee card */
   .pm-card { padding: 1.4rem 1.25rem 1.1rem; border-radius: var(--radius-lg); color: var(--white); background: var(--navy-900) var(--waves); background-size: 72px 36px; box-shadow: var(--shadow-3); }
   .pm-big { display: grid; justify-items: center; text-align: center; margin: 0 0 0.75rem; padding-bottom: 0.9rem; border-bottom: 1px solid rgb(169 210 234 / 0.3); }
   .pm-n { font: 800 clamp(3.5rem, 2rem + 8vw, 4.5rem)/1 var(--font-slab); letter-spacing: -0.02em; }

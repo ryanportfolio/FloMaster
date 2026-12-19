@@ -39,7 +39,7 @@ export const services: Service[] = [
     topOfRange: "Flat rate for drain cleaning.",
     topTags: [],
     timeOnSite: "45 minutes to 2 hours",
-    options: "If a line keeps blocking, I'll show you why on camera and give you an on-site estimate for repair or replacement. You choose.",
+    options: "If a line keeps blocking, I'll show you why on camera and give you an on-site price for a repair or a replacement. You choose.",
   },
   {
     slug: "water-heaters",
@@ -74,7 +74,7 @@ export const services: Service[] = [
       { job: "Accessible leak repair", range: "$175 to $450" },
       { job: "Inside shut-off valve replacement", range: "$150 to $300" },
       { job: "Outside shut-off valve replacement", range: "$600 to $1,000" },
-      { job: "Water line repair or replacement", range: "On-site estimate required" },
+      { job: "Water line repair or replacement", range: "Priced on site" },
       { job: "Whole-house repipe (PEX)", range: "$4,500 to $9,000" },
     ],
     topOfRange: "Leaks inside walls or under slabs, tight crawlspaces, or several leaks on the same line.",
@@ -120,7 +120,7 @@ export const services: Service[] = [
       { job: "Camera inspection with video", range: "$225 to $350" },
       { job: "Root cutting from a cleanout", range: "$300 to $500" },
       { job: "Install a cleanout", range: "$650 to $1,200" },
-      { job: "Sewer line repair or replacement", range: "On-site estimate required" },
+      { job: "Sewer line repair or replacement", range: "Priced on site" },
     ],
     topOfRange: "No cleanout, deep lines, or repairs under driveways and trees.",
     topTags: ["No cleanout", "Deep lines", "Under driveways and trees"],
@@ -129,12 +129,12 @@ export const services: Service[] = [
   },
 ];
 
-// A flat rate isn't a starting price. Estimate-only rows have no dollar amount.
+// A flat rate isn't a starting price. Rows priced on site have no dollar amount.
 export const priceSummary = (s: Service) => {
   if (s.prices.length === 1) return s.prices[0].range;
   const amounts = s.prices.flatMap(({ range }) => {
     const dollars = range.match(/^\$([\d,]+)/)?.[1];
     return dollars ? [Number(dollars.replace(/,/g, ""))] : [];
   });
-  return amounts.length ? `From $${Math.min(...amounts).toLocaleString("en-US")}` : "On-site estimate";
+  return amounts.length ? `From $${Math.min(...amounts).toLocaleString("en-US")}` : "Priced on site";
 };

@@ -278,7 +278,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       }
       const s = Math.min(steps.length - 1, Math.floor(p * steps.length));
       setStage(s);
-      // On a fast native exit, reveal the promises without speeding through the repair.
+      // Marks a fast native exit, so the repair is never skipped to Tested.
       root.toggleAttribute("data-exiting", scrollY > start + travel);
       if (!paused) {
         const mix = 1 - Math.exp(-elapsed / 110);
