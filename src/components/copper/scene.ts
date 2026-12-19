@@ -224,8 +224,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   // through it runs the film forward (aim), so the next band cannot cover a repair nobody saw.
   let hold = 0,
     aim = 0,
-    scrolled = 0,
-    finger = 0;
+    scrolled = 0;
   let start = 0,
     cover = 0,
     w = 1,
@@ -240,17 +239,22 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     hold = root.hasAttribute("data-held") ? Math.max(0, root.offsetHeight - h - cover) : 0;
     checkLayout = false;
   }
-  // Give the extra pinned stretch back in one step, keeping the same picture on screen.
+  // How much of the extra stretch has to stay once the film has played: enough to keep the next
+  // band and its 25px wave just below the viewport (measured, since a phone's viewport grows when
+  // its address bar hides). Only height below the viewport is removed, so nothing on screen moves
+  // and the page is not scrolled.
+  const after = root.nextElementSibling?.nextElementSibling ?? null;
+  const spare = () => (after ? Math.max(0, Math.min(hold, Math.ceil(hold - (after.getBoundingClientRect().top - innerHeight - 26)))) : 0);
   function release() {
-    const into = scrollY - start, to = start + Math.max(0, into - hold);
-    const page = document.documentElement;
-    // The page is moved by hand below; the browser must not also correct for the lost height.
-    page.style.overflowAnchor = "none";
-    root.removeAttribute("data-held");
+    const keep = spare();
+    if (keep > 0) root.style.setProperty("--hold", `${keep}px`);
+    else {
+      root.removeAttribute("data-held");
+      root.style.removeProperty("--hold");
+    }
+    const before = hold;
     layout();
-    if (into > 0) scrollTo({ top: to, behavior: "instant" });
-    lastPast = scrollY - start;
-    requestAnimationFrame(() => (page.style.overflowAnchor = ""));
+    lastPast -= hold - before;
   }
   function setStage(s: number) {
     if (s !== lastStage) {
@@ -399,7 +403,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    if (hold && p >= 1 && (scrollY <= start || (time - scrolled > 250 && time - finger > 4000))) release();
+    if (hold && p >= 1 && (scrollY < start - h || time - scrolled > 250) && spare() < hold - 1) release();
     const past = scrollY - start - hold, above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
@@ -416,15 +420,15 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       // a rest still eases.
       const fresh = adrift;
       adrift = false;
-      // Downward travel through the hold asks for the film's end by 85% of the way. A jump past
+      // Downward travel through the hold asks for the film's end by 70% of the way. A jump past
       // it asks for nothing.
       const from = Math.max(0, lastPast + hold), to = Math.min(hold, past + hold);
-      if (hold && !fresh && to > from && past - lastPast < 0.6 * h) aim += (1 - aim) * Math.min(1, (to - from) / Math.max(1, 0.85 * hold - from));
+      if (hold && !fresh && to > from && past - lastPast < 0.6 * h) aim += (1 - aim) * Math.min(1, (to - from) / Math.max(1, 0.7 * hold - from));
       aim = Math.max(aim, p);
       const playing = started && p < 1 && past < h;
       if (playing) {
         p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
-        if (aim > p) p += (aim - p) * (1 - Math.exp(-elapsed / 220));
+        if (aim > p) p += (aim - p) * (1 - Math.exp(-elapsed / 160));
         if (p > 0.9995) p = 1;
         touched = time;
       }
@@ -492,7 +496,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       const settling = Math.abs(approach - intro) > 0.002;
       const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002 || Math.abs(rising - water) > 0.002 || Math.abs(covered - pull) > 0.002 || energy > 0.01 || (stir > 0.01 && water > 0.002);
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
-      moving = playing || settling || leaning || (alive && calm > 0) || time - touched < 300 || (hold > 0 && p >= 1 && time - finger < 4300);
+      moving = playing || settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
     // No frame is requested once the picture is at rest.
     if (moving || dirty) raf = requestAnimationFrame(draw);
@@ -513,7 +517,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const activating = live && !root.hasAttribute("data-live");
     root.toggleAttribute("data-live", live);
     if (activating && p < 1) root.setAttribute("data-held", "");
-    if (!live) root.removeAttribute("data-held");
+    if (!live) {
+      root.removeAttribute("data-held");
+      root.style.removeProperty("--hold");
+    }
     if (!live) {
       revealFallback();
       setStage(steps.length - 1);
@@ -551,10 +558,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     cue.disconnect();
     ro.disconnect();
     removeEventListener("scroll", scroll);
-    removeEventListener("touchstart", down);
-    removeEventListener("touchmove", down);
-    removeEventListener("touchend", up);
-    removeEventListener("touchcancel", up);
     document.removeEventListener("visibilitychange", sync);
     motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
@@ -587,13 +590,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     invalidate();
   };
   addEventListener("scroll", scroll, { passive: true });
-  // The extra stretch is not given back under a resting finger.
-  const down = () => (finger = performance.now());
-  const up = () => (finger = 0);
-  addEventListener("touchstart", down, { passive: true });
-  addEventListener("touchmove", down, { passive: true });
-  addEventListener("touchend", up, { passive: true });
-  addEventListener("touchcancel", up, { passive: true });
   // The pointer leans the camera and slides the work light along the copper.
   plate.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "touch") {

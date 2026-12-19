@@ -331,7 +331,7 @@ async function run() {
     const s = withTimeouts(await browser.newPage({ viewport: { width: 1280, height: 860 } }));
     const pin = (await enter(s)).start;
     const tall = await s.locator('#zoom').evaluate(el => el.offsetHeight);
-    let covered = false, least = 1;
+    let covered = false, least = 0;
     for (let y = 80; y <= tall - 860 * 1.6; y += 80) {
       await s.evaluate(top => scrollTo({ top, behavior: 'instant' }), pin + y);
       await s.waitForTimeout(40);
@@ -340,9 +340,12 @@ async function run() {
     }
     check('the next band waits while a steady scroll plays the film', !covered && least > 0.5);
     await s.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 3000 });
-    await s.waitForFunction(() => !document.querySelector('#zoom').hasAttribute('data-held'), null, { timeout: 3000 });
-    check('the extra pinned stretch is given back without moving the picture',
-      await s.locator('#zoom').evaluate(el => el.offsetHeight < 860 * 2 && Math.abs(el.querySelector('.plate').getBoundingClientRect().top - parseFloat(getComputedStyle(el.querySelector('.plate')).top)) < 2) && Math.abs(await s.evaluate(() => scrollY) - pin) < 3);
+    const rest = await s.evaluate(() => scrollY);
+    // What is left of the extra stretch below the reader goes; the picture and the page stay put.
+    check('the unplayed repair pins for an extra stretch', tall > 860 * 2);
+    await s.waitForFunction(() => { const top = document.querySelector('#zoom').nextElementSibling.nextElementSibling.getBoundingClientRect().top - innerHeight; return top >= 24 && top <= 30; }, null, { timeout: 3000 });
+    check('the rest of the extra stretch is given back without moving the picture',
+      await s.locator('#zoom').evaluate(el => Math.abs(el.querySelector('.plate').getBoundingClientRect().top - parseFloat(getComputedStyle(el.querySelector('.plate')).top)) < 2) && await s.evaluate(() => scrollY) === rest);
     await s.close();
 
     // A failed first draw used to leave the live controls over a black canvas.
