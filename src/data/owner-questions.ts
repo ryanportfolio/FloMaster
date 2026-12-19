@@ -98,7 +98,7 @@ const listed: Partial<Record<FactKey, string[]>> = {
   windows: [`Mon, Tue, Thu, Fri: ${afternoonWindows.join(" · ")}`, `Wed, Sat, Sun: ${fullDayWindows.join(" · ")}`],
   // src/components/AboutRows.astro (steps) plus the labor warranty line
   workPromises: [
-    "I find the cause before I name a price",
+    "Cause will be found before naming a price",
     "You get repair and replacement prices side by side, and you choose",
     "I show you the old part and explain what failed",
     "Drop cloths down, mess cleaned up, everything tested before I leave",

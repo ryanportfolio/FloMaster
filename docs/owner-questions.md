@@ -131,7 +131,7 @@ Each item shows its code (P12 and so on), what the site says now in quotes, the 
 - [ ] **P20 Parts warranty:** "Manufacturer's warranty on parts, and I handle the claim for you"\
   What warranty do parts carry, and who handles claims? *(Pricing)*\
   Change to: ______________________________________________
-- [ ] **P38 How I work:** the About page lists "I find the cause before I name a price" · "You get repair and replacement prices side by side, and you choose" · "I show you the old part and explain what failed" · "Drop cloths down, mess cleaned up, everything tested before I leave" · "1-year labor warranty on every job"\
+- [ ] **P38 How I work:** the About page lists "Cause will be found before naming a price" · "You get repair and replacement prices side by side, and you choose" · "I show you the old part and explain what failed" · "Drop cloths down, mess cleaned up, everything tested before I leave" · "1-year labor warranty on every job"\
   Are you comfortable promising each of these on every job: you answer the phone and do the work yourself; you show the customer the old part; drop cloths down and clean-up; everything tested before you leave? *(Home, About)*\
   Change to: ______________________________________________
 - [ ] **P34 Quoting promises:** the Pricing page says "Repair first. I only recommend replacing something when a repair won't last." · "No surprises mid-job. If I find something new, I stop and show you before the price changes." · "Pay when it's done. Card, check or cash, paid when the job is done. No cash-only jobs, no full payment up front."\
