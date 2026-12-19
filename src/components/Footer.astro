@@ -40,7 +40,7 @@ const links = [
       </p>
       <p class="small"><Fact k="contractorLicense" onlyWithTags /></p>
       <p class="small">Licensed, <Fact k="bonded" text="bonded" /> and <Fact k="insurance" text="insured" /></p>
-      <p class="f-247"><b>Call anytime</b>After hours, I reply <Fact k="callbackAfterHours" /></p>
+      <a class="f-247" href="/book"><b>Call anytime</b> After hours, I reply <Fact k="callbackAfterHours" plain /> <span class="f-247-go">Request a visit <Icon name="arrow" /></span></a>
     </div>
 
     <section class="plate f-area" aria-labelledby="f-area-h">
@@ -85,7 +85,7 @@ const links = [
   @media (min-width: 1100px) { .grid-f { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 1fr); gap: 1.25rem; } }
   .f-id { padding-right: 0.5rem; }
   .site-footer :global(.f-logo) { height: 1.93rem; }
-  .f-sub { color: var(--sky-300); font-size: 0.9375rem; letter-spacing: 0.08em; margin: 0.5rem 0 1.5rem; }
+  .f-sub { color: var(--sky-300); font-size: 0.9375rem; letter-spacing: 0.08em; margin: 0.5rem 0 1.1rem; }
   .f-card { font-family: var(--font-slab); font-size: 1.1875rem; line-height: 1.55; border-left: 3px solid var(--sky); padding-left: 1rem; }
 
   /* Raised plates: a lighter navy lifted off the waves, with a hairline edge and a deep shadow.
@@ -121,7 +121,11 @@ const links = [
   .f-times dt { font-size: 0.9375rem; color: var(--sky-300); }
   .f-times dd { margin: 0; font: 700 1.25rem/1.25 var(--font-slab); color: var(--white); white-space: nowrap; }
   /* The after-hours line, under the business card's details: a block in the one orange. */
-  .f-247 { max-width: 19rem; margin: 1.5rem 0 0; padding: 1rem 1.25rem 1.2rem; border-radius: var(--radius-lg); box-shadow: 0 14px 32px -8px rgb(4 10 20 / 0.6); background: var(--signal); color: var(--white); font-size: 1rem; line-height: 1.35; text-wrap: balance; }
+  .f-247:hover { background: var(--signal-dark); }
+  .f-247 { display: block; text-decoration: none; transition: background-color 0.15s; max-width: 19rem; margin: 0.35rem 0 0; padding: 0.9rem 1.25rem 1rem; border-radius: var(--radius-lg); box-shadow: 0 14px 32px -8px rgb(4 10 20 / 0.6); background: var(--signal); color: var(--white); font-size: 1rem; line-height: 1.35; text-wrap: balance; }
+  /* Where the block leads: the booking page, named the way every other link to it is. */
+  .f-247-go { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; font: 700 1.0625rem/1.3 var(--font-slab); }
+  .f-247-go :global(svg) { width: 1.15rem; height: 1.15rem; flex: none; }
   .f-247 b { display: block; font: 800 1.65rem/1 var(--font-slab); letter-spacing: -0.02em; margin-bottom: 0.3rem; }
 
   /* Help: each link a full-width row with an arrow, a hairline between rows. */
