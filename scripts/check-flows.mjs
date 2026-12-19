@@ -299,7 +299,8 @@ async function run() {
         const plate = el.querySelector('.plate');
         const start = scrollY + el.getBoundingClientRect().top - parseFloat(getComputedStyle(plate).top);
         scrollTo({ top: start, behavior: 'instant' });
-        return { start, travel: el.offsetHeight - plate.offsetHeight };
+        // The last stretch of the section is the next band rising over the plate, not story travel.
+        return { start, travel: el.offsetHeight - plate.offsetHeight - (el.querySelector('.tail')?.offsetHeight ?? 0) };
       });
     };
     const d = withTimeouts(await browser.newPage({ viewport: { width: 1280, height: 860 } }));

@@ -383,8 +383,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       intro += (approach - intro) * ease;
       snap = false;
       last = time;
-      // Water and flame run for under five seconds after the last input, then ease to a stop,
-      // so nothing that moves by itself needs a pause control.
+      // Water and flame run for under five seconds after the story has caught up with the last
+      // input, then ease to a stop. The story itself only moves while it follows a scroll.
+      if (Math.abs(target - p) > 0.0002) touched = time;
       const calm = clamp01((4800 - (time - touched)) / 1000);
       t += Math.min(elapsed, 50) * 0.001 * calm;
       if (elapsed > 34) {
@@ -414,7 +415,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         gl!.viewport(0, 0, width, height);
       }
       setStage(Math.min(steps.length - 1, Math.floor(p * steps.length)));
-      // Marks a fast native exit, so the repair is never skipped to Tested.
+      // Set while the next band rises over the plate and after; check-flows reads it.
       root.toggleAttribute("data-exiting", past > 0);
       const blend = 1 - Math.exp(-elapsed / 110);
       x += (px - x) * blend;
@@ -430,7 +431,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (!frame && gl!.getError() !== gl!.NO_ERROR) return fallback();
       frame++;
       dirty = false;
-      const settling = Math.abs(target - p) > 0.0002 || Math.abs(approach - intro) > 0.002 || (past > 0 && p < 1) || (above > 0 && p > 0);
+      const settling = Math.abs(target - p) > 0.0002 || Math.abs(approach - intro) > 0.002;
       const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002;
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
       moving = settling || leaning || (alive && calm > 0) || time - touched < 300;
