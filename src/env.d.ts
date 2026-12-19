@@ -2,3 +2,7 @@ declare module "virtual:copper-scene-url" {
   const url: string;
   export default url;
 }
+declare module "virtual:repair-scene-url" {
+  const url: string;
+  export default url;
+}

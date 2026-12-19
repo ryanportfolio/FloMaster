@@ -15,7 +15,7 @@ const results = [];
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`); };
 const desktop = { name: "desktop", viewport: { width: 1440, height: 900 } };
 const phone = { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
-const PAGES = ["/", "/pricing", "/about", "/service-area", "/emergency", "/book", "/reviews"];
+const PAGES = ["/", "/pricing", "/about", "/service-area", "/emergency", "/book"];
 const FRAME = 17; // one frame of tolerance on the order of tiers
 
 // Per frame from the reveal's start: when each logged element first shows (opacity above 0.05

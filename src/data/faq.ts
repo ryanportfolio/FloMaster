@@ -19,7 +19,7 @@ const years = (v: string) => v.match(/(\d+)-year/)?.[1];
 
 export const groups: Group[] = [
   {
-    id: "fees", n: 1, title: "Fees and prices", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Estimate",
+    id: "fees", n: 1, title: "Fees and prices", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Call-out",
     qs: [
       { id: "q-callout", q: "Do you charge just to come out?" },
       { id: "q-hourly", q: "Do you charge by the hour?" },

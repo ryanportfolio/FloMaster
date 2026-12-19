@@ -274,8 +274,8 @@ async function run() {
     const onVisible = await page.evaluate(() => document.body.innerText.includes("2705-"));
     check(`placeholder contractor licence hidden with tags off, shown with tags on (${p})`, !offVisible && onVisible);
   }
-  await page.goto(`${base}/reviews?tags=off`);
-  check("reviews page makes no 'I don't pick and choose' claim", !(await page.evaluate(() => document.body.innerText.includes("pick and choose"))));
+  // Sample reviews stay hidden until real ones exist: /reviews is not built (src/pages/_reviews.astro).
+  check("reviews page is hidden (404)", (await page.goto(`${base}/reviews`)).status() === 404);
   check("no relative 'days ago' dates anywhere on home", !(await page.goto(`${base}/`).then(() => page.evaluate(() => /days? ago|weeks? ago/.test(document.body.innerText)))));
 
   // 6. Sticky bar waits on the home page, shows on inner pages.
@@ -321,8 +321,8 @@ async function run() {
       return index > 0 && index < steps.length - 1;
     }));
     await d.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), start + travel + 60);
-    await d.waitForFunction(() => getComputedStyle(document.querySelector('#zoom .summary')).clipPath === 'none', null, { timeout: 2000 });
-    check('leaving reveals the promises without skipping to Tested', !await d.locator('#zoom').evaluate(el => el.hasAttribute('data-tested')));
+    await d.waitForFunction(() => document.querySelector('#zoom').hasAttribute('data-exiting'), null, { timeout: 2000 });
+    check('leaving the repair does not skip it to Tested', !await d.locator('#zoom').evaluate(el => el.hasAttribute('data-tested')));
     await d.keyboard.press('End');
     await d.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 2, null, { timeout: 3000 });
     check('End moves past the repair', await d.locator('#zoom').evaluate(el => el.getBoundingClientRect().bottom < 0));
