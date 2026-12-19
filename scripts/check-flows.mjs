@@ -312,7 +312,7 @@ async function run() {
     for (let i = 2; i < 5; i++) {
       await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 8000 });
     }
-    check('the film takes at least 12 seconds to reach the pressure test', Date.now() - began >= 12000);
+    check('the film takes at least 9 seconds to reach the pressure test', Date.now() - began >= 9000);
     // Scrolling on mid-film moves the page but cannot bring the next band up early.
     await d.mouse.move(640, 430);
     for (let i = 0; i < 12; i++) { await d.mouse.wheel(0, 400); await d.waitForTimeout(80); }

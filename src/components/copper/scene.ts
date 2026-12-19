@@ -184,7 +184,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     return;
   }
   // The whole repair plays once in this many seconds, at one pace for everyone.
-  const FILM = 20;
+  const FILM = 14;
   let started = false,
     cued = false,
     lastStage = -1,
