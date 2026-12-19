@@ -94,8 +94,7 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* Five equal stages, then a stretch where the next band rises over the pinned plate. */
-    --travel: max(4400px, 510svh);
+    /* The repair plays by itself as a film; the plate pins only while the next band rises over it. */
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     --cover: calc(.7 * var(--stage));
     position: relative;
@@ -104,19 +103,18 @@ const stages = [
     background: #0b1721;
     color: #f4f3ef;
   }
-  @media (pointer: coarse) { .copper { --travel: max(3000px, 400svh); } }
   .plate {
     position: relative;
     overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Reserve the travel while the lazy scene downloads, not after a fast scroll. */
+  /* Reserve the height while the lazy scene downloads, not after a fast scroll. */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--travel) + var(--cover)); }
+    .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--cover)); }
     .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
-  .copper[data-live] { height: calc(var(--stage) + var(--travel) + var(--cover)); }
+  .copper[data-live] { height: calc(var(--stage) + var(--cover)); }
   /* scene.ts reads the cover distance from this. */
   .tail { position: absolute; left: 0; bottom: 0; width: 0; height: var(--cover); visibility: hidden; }
   /* The next band rises over the pinned plate like a water line, with a wave for its leading edge

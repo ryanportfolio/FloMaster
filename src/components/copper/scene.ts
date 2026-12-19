@@ -180,7 +180,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     revealFallback();
     return;
   }
-  let velocity = 0,
+  // The whole repair plays once in this many seconds, at one pace for everyone.
+  const FILM = 20;
+  let started = false,
     lastStage = -1,
     px = 0,
     py = 0,
@@ -188,7 +190,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     y = 0,
     intro = 0,
     visible = false,
-    snap = true,
     raf = 0,
     last = 0,
     prev = 0,
@@ -204,15 +205,12 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     lastGuideTf = "",
     lastBar = "";
   let start = 0,
-    travel = 1,
     w = 1,
     h = 1,
     checkLayout = true;
   function layout() {
     const rect = root.getBoundingClientRect();
     start = scrollY + rect.top - (parseFloat(getComputedStyle(plate).top) || 0);
-    // The last stretch of the section belongs to the next band rising over the pinned plate.
-    travel = Math.max(1, root.offsetHeight - plate.offsetHeight - (tail?.offsetHeight ?? 0));
     w = Math.max(1, plate.clientWidth);
     h = Math.max(1, plate.clientHeight);
     checkLayout = false;
@@ -328,30 +326,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     }
     return pressure > 0 || dripping > 0 || flame > 0 || windowOpen > 0;
   }
-  // Follow actual page position, not wheel units or input-event frequency.
-  // Exact critically damped step, with a bounded lead for big wheel notches
-  // and PageDown. Never queue gestures or carry momentum past a reversal.
-  function follow(target: number, ms: number) {
-    const gap = target - p;
-    if (snap || Math.abs(gap) < 0.0002) {
-      p = target;
-      velocity = 0;
-      return;
-    }
-    if (velocity * gap < 0) velocity = 0;
-    const dt = Math.min(ms, 32) / 1000;
-    const rate = 19;
-    // Limit sustained travel to one caption per second, even on an
-    // accelerated wheel. Small corrections still ease into position.
-    const maxSpeed = 1 / steps.length;
-    const lead = Math.min(Math.abs(gap), (2 * maxSpeed) / rate);
-    const speed = Math.abs(velocity);
-    const decay = Math.exp(-rate * dt);
-    const slope = rate * lead - speed;
-    const advance = lead - (lead + slope * dt) * decay;
-    p += Math.sign(gap) * Math.min(advance, maxSpeed * dt, Math.abs(gap));
-    velocity = Math.sign(gap) * (speed + rate * slope * dt) * decay;
-  }
   function draw(time: number) {
     raf = 0;
     if (failed || !visible) return;
@@ -367,8 +341,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    const target = clamp01((scrollY - start) / travel);
-    const past = scrollY - start - travel, above = start - scrollY;
+    const past = scrollY - start, above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
     prev = time;
@@ -377,15 +350,16 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     let moving = true;
     if (!last || time - last >= Math.max(1000 / 60 - 0.35, period * (every - 0.48))) {
       const elapsed = last ? time - last : 16.67;
-      follow(target, elapsed);
+      const playing = started && p < 1;
+      if (playing) {
+        p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
+        touched = time;
+      }
       const approach = clamp01(above / h);
-      const ease = snap ? 1 : 1 - Math.exp(-elapsed / 160);
-      intro += (approach - intro) * ease;
-      snap = false;
+      intro += (approach - intro) * (last ? 1 - Math.exp(-elapsed / 160) : 1);
       last = time;
-      // Water and flame run for under five seconds after the story has caught up with the last
-      // input, then ease to a stop. The story itself only moves while it follows a scroll.
-      if (Math.abs(target - p) > 0.0002) touched = time;
+      // Water and flame keep time with the film, run on for under five seconds after it or the
+      // last input, then ease to a stop.
       const calm = clamp01((4800 - (time - touched)) / 1000);
       t += Math.min(elapsed, 50) * 0.001 * calm;
       if (elapsed > 34) {
@@ -431,10 +405,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (!frame && gl!.getError() !== gl!.NO_ERROR) return fallback();
       frame++;
       dirty = false;
-      const settling = Math.abs(target - p) > 0.0002 || Math.abs(approach - intro) > 0.002;
+      const settling = Math.abs(approach - intro) > 0.002;
       const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002;
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
-      moving = settling || leaning || (alive && calm > 0) || time - touched < 300;
+      moving = playing || settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
     // No frame is requested once the picture is at rest.
     if (moving || dirty) raf = requestAnimationFrame(draw);
@@ -474,15 +448,14 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     if (failed || !visible || document.hidden || motion.matches) {
       cancelAnimationFrame(raf);
       raf = 0;
-      // Off screen the page can jump anywhere; start from the right place when it returns.
-      snap = true;
     } else invalidate();
   }
   function fallback() {
     // Collapsing the pinned travel mid-repair would leave the photos far above the viewport.
-    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + travel + (tail?.offsetHeight ?? 0);
+    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + (tail?.offsetHeight ?? 0);
     failed = true;
     io.disconnect();
+    cue.disconnect();
     ro.disconnect();
     removeEventListener("scroll", invalidate);
     document.removeEventListener("visibilitychange", sync);
@@ -500,6 +473,14 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     sync();
   });
   io.observe(plate);
+  // The film starts once most of the plate is on screen, and waits while it is off screen.
+  const cue = new IntersectionObserver((entries) => {
+    if (entries[entries.length - 1].intersectionRatio < 0.55) return;
+    started = true;
+    cue.disconnect();
+    wake();
+  }, { threshold: 0.55 });
+  cue.observe(plate);
   const ro = new ResizeObserver(() => {
     checkLayout = true;
     invalidate();
