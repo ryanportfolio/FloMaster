@@ -220,6 +220,39 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     stir = 0,
     lastPast = 0,
     adrift = true;
+  // While the film is unfinished the section carries extra height below the pinned picture, so
+  // scrolling on cannot bring the next band up early. `hold` is that height in px; `fly` is set
+  // while a jump (End key, an in-page link) is passing through and must not be caught.
+  let hold = 0,
+    fly = 0,
+    lastInto = 0;
+  function setHold(px: number) {
+    if (px === hold) return;
+    hold = px;
+    if (px) root.style.setProperty("--hold", `${px}px`);
+    else root.style.removeProperty("--hold");
+  }
+  // Keep at least two screens of held scrolling ahead of the visitor until the film ends (one
+  // Page Down is under a screen). The hold is only added while the next band is still below the
+  // screen, so nothing visible moves.
+  function guard(time: number) {
+    if (p >= 1 || time < fly) return;
+    const into = scrollY - start, down = into > lastInto;
+    lastInto = into;
+    if (!hold) {
+      // `start` is a fraction of a pixel; a page resting on the pin can read just past it.
+      if (into <= 2) setHold(4 * h);
+      // Only on the way down, and never with the next band's 25 px wave edge already on screen.
+    } else if (down && into < hold - 26 && into > hold - 2 * h) setHold(hold + 4 * h);
+  }
+  // The film is over: drop the hold and move the page back by the part of it already scrolled, in
+  // the same frame. The picture is pinned either way, so the visitor sees no change.
+  function release() {
+    if (!hold) return;
+    const y = scrollY, cut = Math.max(0, Math.min(hold, y - start));
+    setHold(0);
+    if (cut) scrollTo({ top: y - cut, behavior: "instant" });
+  }
   let start = 0,
     cover = 0,
     w = 1,
@@ -380,7 +413,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    const past = scrollY - start, above = start - scrollY;
+    guard(time);
+    // How far the page has moved past the held picture, and how far it still is above it.
+    let past = scrollY - start - hold;
+    const above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
     prev = time;
@@ -394,8 +430,14 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (cued && past < 0.45 * h) started = true;
       const playing = started && p < 1 && past < h;
       if (playing) {
-        p = Math.min(1, p + Math.min(elapsed, 50) / 1000 / FILM);
+        // Count up to 100 ms a frame, so a device drawing at 10 fps still ends the film, and the
+        // hold with it, in the stated time.
+        p = Math.min(1, p + Math.min(elapsed, 100) / 1000 / FILM);
         touched = time;
+        if (p >= 1) {
+          release();
+          past = lastPast = scrollY - start;
+        }
       }
       // The band itself scrolls with the page; everything the water adds eases after it.
       const rising = cover ? sm(0, 0.16 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
@@ -484,6 +526,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   function sync() {
     const live = !failed && !motion.matches;
     const activating = live && !root.hasAttribute("data-live");
+    // The hold only has height while the scene is live: give it back before that changes.
+    if (!live) release();
     root.toggleAttribute("data-live", live);
     if (!live) {
       revealFallback();
@@ -516,12 +560,14 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   }
   function fallback() {
     // Collapsing the pinned travel mid-repair would leave the photos far above the viewport.
-    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + (tail?.offsetHeight ?? 0);
+    const pinned = root.hasAttribute("data-live") && scrollY > start && scrollY <= start + hold + (tail?.offsetHeight ?? 0);
     failed = true;
     io.disconnect();
     cue.disconnect();
     ro.disconnect();
     removeEventListener("scroll", invalidate);
+    removeEventListener("keydown", onKey);
+    removeEventListener("hashchange", jump);
     document.removeEventListener("visibilitychange", sync);
     motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
@@ -568,5 +614,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     px = py = 0;
     wake();
   });
+  // A jump through the section (End or Home, an in-page link) must land where it aimed.
+  const jump = () => { fly = performance.now() + 1500; };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "End" || e.key === "Home") jump(); };
+  addEventListener("keydown", onKey);
+  addEventListener("hashchange", jump);
   sync();
 }

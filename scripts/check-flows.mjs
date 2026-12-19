@@ -287,7 +287,7 @@ async function run() {
   await page.goto(`${base}/faq`);
   check("sticky bar shows from load on FAQ", await page.evaluate(() => !document.querySelector("[data-sticky]").classList.contains("is-waiting")));
 
-  // 7. The sample repair plays by itself as a film; the page scrolls freely the whole time.
+  // 7. The sample repair plays by itself as a film; the picture holds until the film has ended.
   {
     const enter = async (p) => {
       await p.goto(`${base}/`);
@@ -307,15 +307,21 @@ async function run() {
     step = 'copper repair film';
     const began = Date.now();
     const frames = () => d.evaluate(() => document.querySelector('#zoom canvas').sceneFrames);
-    check('the repair pins for less than two screens', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2);
     // It plays by itself, at one pace, through every caption in order.
     await d.waitForFunction(() => document.querySelectorAll('#zoom .step')[1].hasAttribute('data-current'), null, { timeout: 8000 });
     for (let i = 2; i < 5; i++) {
       await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 8000 });
     }
     check('the film takes at least 12 seconds to reach the pressure test', Date.now() - began >= 12000);
-    check('the page never locks while the film plays', Math.abs(await d.evaluate(() => scrollY) - start) < 5);
+    // Scrolling on mid-film moves the page but cannot bring the next band up early.
+    await d.mouse.move(640, 430);
+    for (let i = 0; i < 12; i++) { await d.mouse.wheel(0, 400); await d.waitForTimeout(80); }
+    check('scrolling on cannot start the next band before the film ends', await d.locator('#zoom').evaluate((el, start) =>
+      scrollY > start + 1000 && el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
+      && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30, start));
     await d.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 8000 });
+    check('the hold is gone once the film ends', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2
+      && Math.abs(await d.evaluate(() => scrollY) - start) < 5);
     await d.waitForTimeout(6000);
     const restAt = await frames();
     await d.waitForTimeout(1000);
