@@ -220,11 +220,39 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     stir = 0,
     lastPast = 0,
     adrift = true;
-  // Until the film has played, the plate stays pinned for an extra stretch (hold, px) and scrolling
-  // through it runs the film forward (aim), so the next band cannot cover a repair nobody saw.
+  // While the film is unfinished the section carries extra height below the pinned picture, so
+  // scrolling on cannot bring the next band up early. `hold` is that height in px; `fly` is set
+  // while a jump (End key, an in-page link) is passing through and must not be caught.
   let hold = 0,
-    aim = 0,
-    scrolled = 0;
+    fly = 0,
+    lastInto = 0;
+  function setHold(px: number) {
+    if (px === hold) return;
+    hold = px;
+    if (px) root.style.setProperty("--hold", `${px}px`);
+    else root.style.removeProperty("--hold");
+  }
+  // Keep at least two screens of held scrolling ahead of the visitor until the film ends (one
+  // Page Down is under a screen). The hold is only added while the next band is still below the
+  // screen, so nothing visible moves.
+  function guard(time: number) {
+    if (p >= 1 || time < fly) return;
+    const into = scrollY - start, down = into > lastInto;
+    lastInto = into;
+    if (!hold) {
+      // `start` is a fraction of a pixel; a page resting on the pin can read just past it.
+      if (into <= 2) setHold(4 * h);
+      // Only on the way down, and never with the next band's 25 px wave edge already on screen.
+    } else if (down && into < hold - 26 && into > hold - 2 * h) setHold(hold + 4 * h);
+  }
+  // The film is over: drop the hold and move the page back by the part of it already scrolled, in
+  // the same frame. The picture is pinned either way, so the visitor sees no change.
+  function release() {
+    if (!hold) return;
+    const y = scrollY, cut = Math.max(0, Math.min(hold, y - start));
+    setHold(0);
+    if (cut) scrollTo({ top: y - cut, behavior: "instant" });
+  }
   let start = 0,
     cover = 0,
     w = 1,
@@ -236,25 +264,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     cover = tail?.offsetHeight ?? 0;
     w = Math.max(1, plate.clientWidth);
     h = Math.max(1, plate.clientHeight);
-    hold = root.hasAttribute("data-held") ? Math.max(0, root.offsetHeight - h - cover) : 0;
-    // A resize or a release moves the pin, not the reader: it must not count as scrolling.
-    lastPast = scrollY - start - hold;
     checkLayout = false;
-  }
-  // How much of the extra stretch has to stay once the film has played: enough to keep the next
-  // band and its 25px wave just below the viewport (measured, since a phone's viewport grows when
-  // its address bar hides). Only height below the viewport is removed, so nothing on screen moves
-  // and the page is not scrolled.
-  const after = root.nextElementSibling?.nextElementSibling ?? null;
-  const spare = () => (after ? Math.max(0, Math.min(hold, Math.ceil(hold - (after.getBoundingClientRect().top - innerHeight - 26)))) : 0);
-  function release() {
-    const keep = spare();
-    if (keep > 0) root.style.setProperty("--hold", `${keep}px`);
-    else {
-      root.removeAttribute("data-held");
-      root.style.removeProperty("--hold");
-    }
-    layout();
   }
   function setStage(s: number) {
     if (s !== lastStage) {
@@ -403,8 +413,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // A preference can change before the browser delivers its change event.
     if (motion.matches) return sync();
     if (checkLayout) layout();
-    if (hold && p >= 1 && (scrollY <= start || time - scrolled > 250) && spare() < hold - 1) release();
-    const past = scrollY - start - hold, above = start - scrollY;
+    guard(time);
+    // How far the page has moved past the held picture, and how far it still is above it.
+    let past = scrollY - start - hold;
+    const above = start - scrollY;
     // Keep a whole refresh cadence across idle and motion (e.g. 50 at 100 Hz).
     const dt = prev ? time - prev : 16.67;
     prev = time;
@@ -416,28 +428,23 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       // The next band can cover the plate while it still counts as on screen (a jump straight to
       // Services does): start only once over half is clear of it, and wait while none of it is.
       if (cued && past < 0.45 * h) started = true;
+      const playing = started && p < 1 && past < h;
+      if (playing) {
+        // Count up to 100 ms a frame, so a device drawing at 10 fps still ends the film, and the
+        // hold with it, in the stated time.
+        p = Math.min(1, p + Math.min(elapsed, 100) / 1000 / FILM);
+        touched = time;
+        if (p >= 1) {
+          release();
+          past = lastPast = scrollY - start;
+        }
+      }
+      // The band itself scrolls with the page; everything the water adds eases after it.
+      const rising = cover ? sm(0, 0.16 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
       // After a spell off screen the page may be anywhere: start from where it is. A scroll after
       // a rest still eases.
       const fresh = adrift;
       adrift = false;
-      // Downward travel through the hold asks for the film's end by 70% of the way. A jump past
-      // it asks for nothing.
-      const from = Math.max(0, lastPast + hold), to = Math.min(hold, past + hold);
-      if (hold && !fresh && to > from && past - lastPast < 0.6 * h) aim += (1 - aim) * Math.min(1, (to - from) / Math.max(1, 0.7 * hold - from));
-      aim = Math.max(aim, p);
-      const playing = started && p < 1 && past < h;
-      if (playing) {
-        // Count up to 100 ms a frame, so a device drawing at 10 fps still ends the film in the
-        // stated time.
-        p = Math.min(1, p + Math.min(elapsed, 100) / 1000 / FILM);
-        if (aim > p) p += (aim - p) * (1 - Math.exp(-elapsed / 160));
-        // A fling outruns that ease: over the last 30% of the hold the film keeps up with the page.
-        if (hold) p = Math.max(p, aim * clamp01(((past + hold) / hold - 0.7) / 0.3));
-        if (p > 0.9995) p = 1;
-        touched = time;
-      }
-      // The band itself scrolls with the page; everything the water adds eases after it.
-      const rising = cover ? sm(0, 0.16 * cover, past) : 0, covered = cover ? clamp01(past / cover) : 0;
       const speed = fresh ? 0 : Math.abs(past - lastPast) / elapsed;
       lastPast = past;
       band = covered * cover;
@@ -519,12 +526,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   function sync() {
     const live = !failed && !motion.matches;
     const activating = live && !root.hasAttribute("data-live");
+    // The hold only has height while the scene is live: give it back before that changes.
+    if (!live) release();
     root.toggleAttribute("data-live", live);
-    if (activating && p < 1) root.setAttribute("data-held", "");
-    if (!live) {
-      root.removeAttribute("data-held");
-      root.style.removeProperty("--hold");
-    }
     if (!live) {
       revealFallback();
       setStage(steps.length - 1);
@@ -561,7 +565,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     io.disconnect();
     cue.disconnect();
     ro.disconnect();
-    removeEventListener("scroll", scroll);
+    removeEventListener("scroll", invalidate);
+    removeEventListener("keydown", onKey);
+    removeEventListener("hashchange", jump);
     document.removeEventListener("visibilitychange", sync);
     motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
@@ -589,11 +595,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   });
   ro.observe(plate);
   ro.observe(document.body);
-  const scroll = () => {
-    scrolled = performance.now();
-    invalidate();
-  };
-  addEventListener("scroll", scroll, { passive: true });
+  addEventListener("scroll", invalidate, { passive: true });
   // The pointer leans the camera and slides the work light along the copper.
   plate.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "touch") {
@@ -612,5 +614,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     px = py = 0;
     wake();
   });
+  // A jump through the section (End or Home, an in-page link) must land where it aimed.
+  const jump = () => { fly = performance.now() + 1500; };
+  const onKey = (e: KeyboardEvent) => { if (e.key === "End" || e.key === "Home") jump(); };
+  addEventListener("keydown", onKey);
+  addEventListener("hashchange", jump);
   sync();
 }
