@@ -21,7 +21,7 @@
 (() => {
   const d = document.documentElement;
   const main = document.getElementById("main");
-  if (!main || !d.classList.contains("fm-rv") || !main.animate) { d.classList.add("fm-rv-on"); return; }
+  if (!main || !d.classList.contains("fm-rv") || !main.animate) { d.classList.remove("cv-a", "cv-b", "cv-c", "cv-d"); d.classList.add("fm-rv-on"); return; }
 
   const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)", INK = "cubic-bezier(0.4, 0, 0.2, 1)", SOFT = "cubic-bezier(0.22, 1, 0.36, 1)";
   // Start opacity: a trace of ink rather than none, so Chrome rasters the layer before it shows.
@@ -37,6 +37,10 @@
   let holds = new Map(); // element -> paused animation keeping it at TRACE until its turn
   let anims = [];
   let io = null;
+  let secIo = null;
+  let lazySections = [];
+  const lazySet = new Set();
+  const releaseCvAll = () => d.classList.remove("cv-a", "cv-b", "cv-c", "cv-d");
 
   const off = (el) => !!el.closest("[data-reveal='off'], [data-sticky]");
   const own = (el) => {
@@ -175,17 +179,26 @@
   const h1 = main.querySelector("h1");
   const hero = h1 ? h1.closest("section") || main.firstElementChild : null;
 
-  function blocks(root, out) {
+  function blocks(root, out, deferOffscreen = false) {
+    const vh = innerHeight;
     for (const c of root.children) {
       if (SKIP.test(c.tagName) || off(c) || c === hero) continue;
-      if (hero && c.contains(hero)) { blocks(c, out); continue; }
+      if (hero && c.contains(hero)) { blocks(c, out, deferOffscreen); continue; }
+      if (deferOffscreen && c.tagName === "SECTION") {
+        const r = c.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.top >= vh) {
+          lazySections.push(c);
+          lazySet.add(c);
+          continue;
+        }
+      }
       const cs = getComputedStyle(c);
-      if (cs.display === "contents") { blocks(c, out); continue; }
+      if (cs.display === "contents") { blocks(c, out, deferOffscreen); continue; }
       if (!shown(c, cs) || cs.position === "fixed" || cs.position === "sticky") continue;
       const text = [...c.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
       const list = c.tagName === "UL" || c.tagName === "OL";
       const box = !LEAF.test(c.tagName) && !text && c.children.length && (c.tagName === "SECTION" || (!widget(c) && !painted(cs) && (!list || /grid|flex/.test(cs.display))));
-      if (box || (list && /grid|flex/.test(cs.display) && c.children.length > 1)) blocks(c, out);
+      if (box || (list && /grid|flex/.test(cs.display) && c.children.length > 1)) blocks(c, out, false);
       else out.push(c);
     }
     return out;
@@ -215,8 +228,9 @@
   function prepare() {
     parts = heroParts();
     if (parts) for (const el of [h1, ...parts.before, ...parts.after, ...parts.media]) hold(el);
-    pending = blocks(main, []);
+    pending = blocks(main, [], true);
     for (const el of pending) hold(el);
+    for (const sec of lazySections) hold(sec);
     // The desktop business card belongs visually to the proof section below the fold.
     // It is already held as hero media; let the scroll observer release it instead.
     if (parts && matchMedia("(min-width: 900px)").matches) {
@@ -260,7 +274,7 @@
     const now = pending.filter((el) => el.getBoundingClientRect().top < vh * 0.92);
     const later = pending.filter((el) => !now.includes(el));
     batch(now, 5, next);
-    if (later.length) {
+    if (later.length || lazySections.length) {
       // Pixel margin a little inside the first-screen line, so no block below that line counts as in
       // view at load (Chrome rounds a -8% margin to 777 px against a 776.5 px line on a 844 px phone).
       io = new IntersectionObserver((es) => {
@@ -269,6 +283,40 @@
         batch(hit.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1)), 6, 0);
       }, { rootMargin: `0px 0px -${Math.ceil(vh * 0.08) + 1}px 0px` });
       later.forEach((el) => io.observe(el));
+    }
+    if (lazySections.length) {
+      const expand = (sec) => {
+        if (!lazySet.delete(sec)) return;
+        secIo?.unobserve(sec);
+        releaseCvAll();
+        release(sec);
+        if (stopped) return;
+        const kids = blocks(sec, [], false);
+        const curVh = innerHeight;
+        const hit = [], wait = [];
+        for (const el of kids) {
+          hold(el);
+          if (el.getBoundingClientRect().top < curVh * 0.92) hit.push(el);
+          else wait.push(el);
+        }
+        if (hit.length) batch(hit, 6, 0);
+        if (wait.length && io) wait.forEach((el) => io.observe(el));
+      };
+      let armed = false;
+      const arm = () => {
+        if (armed || stopped || !lazySet.size) return;
+        armed = true;
+        secIo = new IntersectionObserver((es) => {
+          for (const e of es) if (e.isIntersecting) expand(e.target);
+        }, { rootMargin: "400px 0px" });
+        lazySet.forEach((sec) => secIo.observe(sec));
+      };
+      if (scrollY > 0) arm();
+      else {
+        addEventListener("scroll", arm, { once: true, passive: true });
+        addEventListener("resize", arm, { once: true, passive: true });
+        reveal.settled.then(() => setTimeout(arm, 280));
+      }
     }
   }
   function batch(els, tier, at) {
@@ -302,7 +350,18 @@
       // promote every layer now, so their first raster lands in the three held frames
       const layers = new Set(mine.map((a) => a.effect.target));
       layers.forEach((el) => { el.style.willChange = "translate, opacity, filter"; });
-      Promise.all(mine.map((a) => a.finished)).finally(() => { layers.forEach((el) => el.style.removeProperty("will-change")); settle(); }).catch(() => {});
+      Promise.all(mine.map((a) => a.finished)).finally(() => {
+        layers.forEach((el) => el.style.removeProperty("will-change"));
+        settle();
+        // Release staggered content-visibility slices once the first-screen reveal settles.
+        if (d.classList.contains("cv-a") || d.classList.contains("cv-b") || d.classList.contains("cv-c") || d.classList.contains("cv-d")) {
+          const step = (cls, ms) => setTimeout(() => d.classList.remove(cls), ms);
+          step("cv-a", 16);
+          step("cv-b", 90);
+          step("cv-c", 165);
+          step("cv-d", 240);
+        }
+      }).catch(() => {});
       let n = 3;
       const go = () => {
         if (--n) return requestAnimationFrame(go);
@@ -322,14 +381,23 @@
   // Everything at rest at once: printing, a failure, a check that measures the page at rest.
   function finish() {
     stopped = true;
+    releaseCvAll();
+    lazySet.clear();
     for (const el of [...holds.keys()]) release(el);
     anims.forEach((a) => { try { a.finish(); } catch (e) { a.cancel(); } });
     io?.disconnect();
+    secIo?.disconnect();
     settle();
   }
   document.addEventListener("focusin", (e) => {
-    for (const el of holds.keys()) if (el.contains(e.target)) { release(el); io?.unobserve(el); }
+    for (const el of [...holds.keys()]) if (el.contains(e.target)) {
+      if (lazySet.delete(el)) { releaseCvAll(); secIo?.unobserve(el); }
+      release(el);
+      io?.unobserve(el);
+    }
   });
+  addEventListener("scroll", releaseCvAll, { once: true, passive: true });
+  addEventListener("keydown", releaseCvAll, { once: true, passive: true });
   addEventListener("beforeprint", finish);
 
   try {

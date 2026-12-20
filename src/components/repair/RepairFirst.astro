@@ -7,6 +7,49 @@ import FactBlock from "../FactBlock.astro";
 import Icon from "../Icon.astro";
 import sceneUrl from "virtual:repair-scene-url";
 import { facts } from "../../data/facts";
+import { minifyInlineJs } from "../../scripts/inline-bundle";
+const repairBoot = minifyInlineJs("repair-first-boot", `(() => {
+  const root = document.getElementById("repair-first");
+  if (!root) return;
+  const quote = root.parentElement.querySelector(".rf-quote");
+  const poster = root.querySelector(".rf-poster");
+  const showPoster = () => {
+    if (!root.hasAttribute("data-live") && !poster.getAttribute("src")) poster.src = poster.dataset.src;
+  };
+  addEventListener("beforeprint", () => {
+    if (!poster.getAttribute("src")) poster.src = poster.dataset.src;
+    quote?.removeAttribute("data-pending");
+  });
+  if (!("IntersectionObserver" in window)) { showPoster(); return; }
+  if (quote) {
+    quote.setAttribute("data-pending", "");
+    const ink = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      ink.disconnect();
+      quote.removeAttribute("data-pending");
+    }, { rootMargin: "0px 0px -30% 0px" });
+    ink.observe(quote);
+  }
+  if (!root.dataset.scene) { showPoster(); return; }
+  let started = false;
+  const fail = () => { root.removeAttribute("data-live"); showPoster(); };
+  const start = () => {
+    if (started) return;
+    started = true;
+    const run = () => import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
+  };
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+  const later = () => setTimeout(() => idle(start), 2500);
+  if (document.readyState === "complete") later();
+  else addEventListener("load", later, { once: true });
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    start();
+  }, { rootMargin: "100% 0px" });
+  addEventListener("scroll", () => near.observe(root), { once: true, passive: true });
+})();`);
 
 // The marked words are highlighted only while the rule still contains them.
 const MARKED = "give you the price for both";
@@ -37,53 +80,7 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
   <p class="rf-more"><a href="/about">How I work <Icon name="arrow" class="i-arrow" /></a></p>
 </div>
 
-<script is:inline>
-(() => {
-  const root = document.getElementById("repair-first");
-  if (!root) return;
-  const quote = root.parentElement.querySelector(".rf-quote");
-  const poster = root.querySelector(".rf-poster");
-  const showPoster = () => {
-    if (!root.hasAttribute("data-live") && !poster.getAttribute("src")) poster.src = poster.dataset.src;
-  };
-  addEventListener("beforeprint", () => {
-    if (!poster.getAttribute("src")) poster.src = poster.dataset.src;
-    quote?.removeAttribute("data-pending");
-  });
-  if (!("IntersectionObserver" in window)) { showPoster(); return; }
-  // The highlighter stroke draws across the marked words once the quote is well on screen.
-  if (quote) {
-    quote.setAttribute("data-pending", "");
-    const ink = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      ink.disconnect();
-      quote.removeAttribute("data-pending");
-    }, { rootMargin: "0px 0px -30% 0px" });
-    ink.observe(quote);
-  }
-  if (!root.dataset.scene) { showPoster(); return; }
-  let started = false;
-  const fail = () => { root.removeAttribute("data-live"); showPoster(); };
-  const start = () => {
-    if (started) return;
-    started = true;
-    const run = () => import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
-    window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
-  };
-  // Load quietly once the page has finished loading, so the drawing is ready (and fades in) before
-  // a visitor reaches it; sooner if they scroll near it first.
-  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
-  const later = () => setTimeout(() => idle(start), 2500);
-  if (document.readyState === "complete") later();
-  else addEventListener("load", later, { once: true });
-  const near = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    near.disconnect();
-    start();
-  }, { rootMargin: "100% 0px" });
-  addEventListener("scroll", () => near.observe(root), { once: true, passive: true });
-})();
-</script>
+<script is:inline set:html={repairBoot}></script>
 
 <style>
   .rf-col { position: relative; }

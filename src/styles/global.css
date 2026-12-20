@@ -264,7 +264,10 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--navy); ou
    has set where each part starts, main waits at a trace of opacity. If that script never finishes,
    main shows after 1.5 s anyway (this beats the reduced-motion rule above). Without scripting
    nothing here applies. The headline's glyphs: */
-html.fm-rv:not(.fm-rv-on) main { opacity: 0.003; animation: fm-rv-fallback 0s 1.5s forwards !important; }
+html.fm-rv:not(.fm-rv-on):not(.dark-hero) main,
+html.dark-hero.fm-rv:not(.fm-rv-on) main > :not(.hero),
+html.dark-hero.fm-rv:not(.fm-rv-on) .hero-copy > :not([data-reveal="off"]),
+html.dark-hero.fm-rv:not(.fm-rv-on) .hero > :not(.hero-grid):not([data-reveal="off"]) { opacity: 0.003; animation: fm-rv-fallback 0s 1.5s forwards !important; }
 @keyframes fm-rv-fallback { to { opacity: 1; } }
 .rv-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rv-w { display: inline-block; white-space: nowrap; }

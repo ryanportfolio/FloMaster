@@ -9,8 +9,8 @@ import { facts, isPublicBuild } from "../data/facts";
 import revealJs from "../scripts/reveal.js?raw";
 import { minifyInlineJs } from "../scripts/inline-bundle";
 
-interface Props { title: string; description: string; plate?: boolean; focused?: boolean }
-const { title, description, plate = false, focused = false } = Astro.props;
+interface Props { title: string; description: string; plate?: boolean; darkHero?: boolean; focused?: boolean }
+const { title, description, plate = false, darkHero = false, focused = false } = Astro.props;
 const revealMin = !plate ? minifyInlineJs("reveal", revealJs) : "";
 const tagInitMin = !isPublicBuild ? minifyInlineJs("tag-init", `(() => {
   const apply = (fromUrl) => {
@@ -28,11 +28,12 @@ const tagInitMin = !isPublicBuild ? minifyInlineJs("tag-init", `(() => {
 const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Hampton Roads` : `${title} | ${facts.shortName.value}`;
 ---
 <!doctype html>
-<html lang="en-US" class:list={[{ "plate-page": plate }]}>
+<html lang="en-US" class:list={[{ "plate-page": plate, "dark-hero": darkHero }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {plate && <style is:inline>@media screen and (forced-colors:none){html.plate-page,html.plate-page body{background:#112233}}</style>}
+    {darkHero && <style is:inline>@media screen and (forced-colors:none){html.dark-hero,html.dark-hero body{background:#0c1b30}}</style>}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {!isPublicBuild && <meta name="robots" content="noindex, nofollow" />}
@@ -43,6 +44,7 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
         until the reveal script after it has set each part's start. */}
     {!plate && <script is:inline>document.documentElement.classList.add("fm-rv");</script>}
     {!isPublicBuild && <script is:inline set:html={tagInitMin}></script>}
+    {darkHero && <script is:inline>(()=>{try{var d=document.documentElement,n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(!location.hash&&!d.classList.contains("tags-on")&&(!n||n.type==="navigate"))d.classList.add("cv-a","cv-b","cv-c","cv-d")}catch(e){}})();</script>}
     <slot name="head" />
   </head>
   <body>

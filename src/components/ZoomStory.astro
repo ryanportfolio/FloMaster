@@ -1,5 +1,49 @@
 ---
 import sceneUrl from 'virtual:copper-scene-url';
+import { minifyInlineJs } from '../scripts/inline-bundle';
+
+const zoomBoot = minifyInlineJs("zoom-story-boot", `(() => {
+  const section = document.querySelector('#zoom');
+  if (section && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) section.setAttribute('data-pending', '');
+  const showFallback = (root) => {
+    root.querySelectorAll('img[data-src]').forEach((img) => {
+      if (!img.getAttribute('src')) img.src = img.dataset.src;
+    });
+  };
+  if (section) addEventListener('beforeprint', () => showFallback(section), { once: true });
+  if (section && 'IntersectionObserver' in window) {
+    let started = false;
+    const startMount = () => {
+      if (started) return;
+      started = true;
+      const url = section.dataset.scene;
+      if (!url) { showFallback(section); section.setAttribute('data-ready', ''); return; }
+      const run = () => import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
+      window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
+    };
+    const vis = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      vis.disconnect();
+      if (!section.hasAttribute('data-live')) showFallback(section);
+    }, { rootMargin: '0px' });
+    vis.observe(section);
+    const load = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      load.disconnect();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFallback(section); startMount(); return; }
+      if (!scrollY && document.readyState !== 'complete') {
+        addEventListener('load', () => setTimeout(startMount, 0), { once: true });
+        addEventListener('scroll', startMount, { once: true, passive: true });
+      } else {
+        startMount();
+      }
+    }, { rootMargin: '100% 0px' });
+    load.observe(section);
+  } else if (section) {
+    showFallback(section);
+    section.setAttribute('data-ready', '');
+  }
+})();`);
 
 const stages = [
   ['Failed', 'Pinhole at a corroded joint'],
@@ -43,52 +87,7 @@ const stages = [
   </div>
 </section>
 
-<script is:inline>
-(() => {
-  const section = document.querySelector('#zoom');
-  // Marks that the live scene is on its way, so the next band takes its overlap before it is parsed.
-  if (section && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) section.setAttribute('data-pending', '');
-  const showFallback = (root) => {
-    root.querySelectorAll('img[data-src]').forEach((img) => {
-      if (!img.getAttribute('src')) img.src = img.dataset.src;
-    });
-  };
-  if (section) addEventListener('beforeprint', () => showFallback(section), { once: true });
-  if (section && 'IntersectionObserver' in window) {
-    let started = false;
-    const startMount = () => {
-      if (started) return;
-      started = true;
-      const url = section.dataset.scene;
-      if (!url) { showFallback(section); section.setAttribute('data-ready', ''); return; }
-      // One GPU compile at a time on the page (shared with the Repair first drawing above).
-      const run = () => import(url).then(({ mount }) => mount(section, showFallback)).catch(() => showFallback(section)).finally(() => section.setAttribute('data-ready', ''));
-      window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
-    };
-    const vis = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      vis.disconnect();
-      if (!section.hasAttribute('data-live')) showFallback(section);
-    }, { rootMargin: '0px' });
-    vis.observe(section);
-    const load = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      load.disconnect();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFallback(section); startMount(); return; }
-      if (!scrollY && document.readyState !== 'complete') {
-        addEventListener('load', () => setTimeout(startMount, 0), { once: true });
-        addEventListener('scroll', startMount, { once: true, passive: true });
-      } else {
-        startMount();
-      }
-    }, { rootMargin: '100% 0px' });
-    load.observe(section);
-  } else if (section) {
-    showFallback(section);
-    section.setAttribute('data-ready', '');
-  }
-})();
-</script>
+<script is:inline set:html={zoomBoot}></script>
 
 <style>
   .copper {
