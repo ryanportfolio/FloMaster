@@ -8,7 +8,7 @@ import { dpor } from "../data/faq";
 interface Props { id: string }
 const { id } = Astro.props;
 ---
-{id === "q-callout" && <p>The call-out fee for any job is <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Every other fee is on the <a href="/pricing">price page</a>; if it isn't listed, I don't charge it.</p>}
+{id === "q-callout" && <p>The call-out fee for any job is <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Every other fee is on the <a href="/pricing">price page</a>.</p>}
 {id === "q-hourly" && <p><Fact k="pricingModel" /></p>}
 {id === "q-card" && <p>Yes. I add <Fact k="cardFee" /> for card payments. <Fact k="payment" />.</p>}
 {id === "q-change" && <FactBlock k="quoting"><p>Not without asking you. If I find something new, I stop, show you, and give you the price before going further.</p></FactBlock>}
