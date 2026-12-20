@@ -291,7 +291,7 @@ function paint(el, t, s) {
 export function mount(section) {
   const container = section.querySelector('.blueprint');
   const toggle = section.querySelector('.blueprint-toggle');
-  const small = matchMedia('(max-width: 899px)');
+  const small = matchMedia('not all and (min-width: 900px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let paused = reduced.matches;
   let elapsed = 0,
@@ -305,6 +305,11 @@ export function mount(section) {
     paint(el, elapsed % 10, age > 4 ? -1 : age);
   }
   function layout() {
+    // Keep the tab order aligned with the rail header or the mobile form footer.
+    const focused = document.activeElement === toggle;
+    if (small.matches) section.append(toggle);
+    else container.after(toggle);
+    if (focused) toggle.focus({ preventScroll: true });
     let svg = drawing(small.matches);
     if (small.matches) {
       const colors = {
@@ -339,7 +344,10 @@ export function mount(section) {
     cancelAnimationFrame(frame);
     last = null;
     toggle.setAttribute('aria-pressed', String(paused));
-    if (section.hidden) sentAt = null;
+    if (section.hidden && sentAt !== null) {
+      sentAt = null;
+      draw();
+    }
     if (!paused && !document.hidden && !section.hidden) frame = requestAnimationFrame(tick);
   }
   layout();
@@ -351,14 +359,9 @@ export function mount(section) {
   section.addEventListener('callback-sent', () => {
     if (!paused && !section.hidden) sentAt = elapsed;
   });
-  for (const field of section.querySelectorAll('input,textarea')) {
-    if (field === document.activeElement) container.classList.add('editing');
-    field.addEventListener('focus', () => container.classList.add('editing'));
-    field.addEventListener('blur', () => container.classList.remove('editing'));
-  }
   small.addEventListener('change', layout);
   reduced.addEventListener('change', () => {
-    paused = reduced.matches;
+    if (reduced.matches) paused = true;
     sync();
   });
   document.addEventListener('visibilitychange', sync);

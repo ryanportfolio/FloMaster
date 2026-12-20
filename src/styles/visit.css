@@ -94,9 +94,9 @@
 }
 .blueprint-toggle[aria-pressed="true"] path:first-child,
 .blueprint-toggle[aria-pressed="false"] path:last-child { display: none; }
-@media (max-width: 899px) {
+@media not all and (min-width: 900px) {
   .blueprint { max-width: 40rem; margin: auto; opacity: .285; }
-  .blueprint.editing { opacity: .14; }
+  #callback:has(:is(input, textarea):enabled:focus) .blueprint { opacity: .14; }
   .blueprint > svg { position: absolute; right: 0; top: 0; width: 420px; max-width: none; }
   .blueprint::after {
     content: "";
@@ -107,7 +107,7 @@
       linear-gradient(90deg, #fffefac2, #fffefa9e 57%, transparent 81%);
   }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .blueprint { transition: opacity .22s; }
 }
 @media (max-width: 364px) {

@@ -116,7 +116,10 @@ import "../../styles/visit.css";
   const loadDrawing = () => {
     if (callback.hidden) return;
     window.removeEventListener("hashchange", loadDrawing);
-    import("../../components/book/blueprint.js").then(({ mount }) => mount(callback));
+    import("../../components/book/blueprint.js").then(
+      ({ mount }) => mount(callback),
+      () => window.addEventListener("hashchange", loadDrawing),
+    );
   };
   window.addEventListener("hashchange", loadDrawing);
   loadDrawing();
