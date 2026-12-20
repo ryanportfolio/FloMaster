@@ -13,7 +13,7 @@ const { id } = Astro.props;
 {id === "q-card" && <p>Yes. I add <Fact k="cardFee" /> for card payments. <Fact k="payment" />.</p>}
 {id === "q-change" && <FactBlock k="quoting"><p>Not without asking you. If I find something new, I stop, show you, and give you the price before going further.</p></FactBlock>}
 
-{id === "q-callback" && <><p>I call you back <Fact k="callback" />. Outside those hours, I call <Fact k="callbackAfterHours" />.</p><ServiceHours /></>}
+{id === "q-callback" && <><p>I'll try to connect <Fact k="callback" />. Outside those hours, I call <Fact k="callbackAfterHours" />.</p><ServiceHours /></>}
 {id === "q-windows" && <p>You pick a <Fact k="windows" text="two-hour window" /> when you book. I text to confirm, again the evening before, and when I'm on my way with how long I'll be.</p>}
 {id === "q-late" && <p>Emergencies sometimes push my day back. If that happens I text you as soon as I know, with a new time or the option to rebook.</p>}
 {id === "q-cancel" && <p><Fact k="cancellation" />. Reply to any of my texts or call.</p>}
