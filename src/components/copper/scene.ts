@@ -49,11 +49,11 @@ const SHOTS = [
   [0.27, 1.16, 24, 9, 0, 0.1],
   [0.4, 1.16, 20, 8, 0, 0.02],
   [0.5, 1.08, 10, 6, 0, -0.02],
-  [0.57, 1, -8, 6, 0, 0],
-  [0.615, 0.74, -30, 10, -0.315, 0],
-  [0.668, 0.74, -30, 10, -0.315, 0],
-  [0.75, 0.74, 30, 10, 0.315, 0],
-  [0.795, 0.74, 30, 10, 0.315, 0],
+  [0.55, 1, -8, 6, 0, 0],
+  [0.615, 0.78, -26, 10, -0.295, 0],
+  [0.664, 0.76, -26, 10, -0.295, 0],
+  [0.75, 0.76, 26, 10, 0.295, 0],
+  [0.795, 0.78, 26, 10, 0.295, 0],
   [0.87, 1, 5, 7, 0.1, 0.03],
   [1, 1, 5, 7, 0.1, 0.03],
 ];
@@ -153,7 +153,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   const U = (name: string) => gl.getUniformLocation(prog, name);
   const u = {
     res: U("uRes"), cam: U("uCam"), rt: U("uRt"), up: U("uUp"), fw: U("uFw"), tru: U("uTrue"), view: U("uView"),
-    clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), work: U("uWork"), joint: U("uJoint"),
+    clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), tilt: U("uTilt"), work: U("uWork"), joint: U("uJoint"),
     hot: U("uHot"), flame: U("uFlame"), wire: U("uWire"), torch: U("uTorch"), spray: U("uSpray"), sprayK: U("uSprayK"),
     drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"), water: U("uWater"), wave: U("uWave"), pipe: U("uPipe"),
   };
@@ -183,8 +183,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     revealFallback();
     return;
   }
-  // The whole repair plays once in this many seconds, at one pace for everyone.
-  const FILM = 14;
+  // Playback seconds to choreography. Give the two solder passes 2.8 seconds.
+  const FILM = 10;
+  const story = track([[-1, -0.12], [0, 0], [1.7, 0.2], [3.4, 0.4], [5.2, 0.6], [8, 0.8], [FILM, 1], [11, 1.1]]);
+  let seconds = 0;
   let started = false,
     cued = false,
     lastStage = -1,
@@ -299,22 +301,27 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
 
     const pressure = 1 - sm(0.17, 0.212, p);
     const cut = sm(0.212, 0.262, p);
-    const spread = sm(0.25, 0.305, p) * (1 - sm(0.505, 0.585, p));
+    // Pull apart together, then seat the far end before closing the nearer socket.
+    const spread = sm(0.25, 0.305, p);
+    const leftEnd = mix(0.283, 0.52, spread * (1 - sm(0.519, 0.589, p)));
+    const rightEnd = mix(0.283, 0.52, spread * (1 - sm(0.488, 0.558, p)));
     const lift = sm(0.275, 0.365, p), away = sm(0.345, 0.44, p);
     const old: V3 = along([-0.095 * away, 0, 0.3 * away], up, 0.37 * lift + mix(0.6, 0.9, mob) * away);
     const oldOn = p < 0.44;
-    const rise = sm(0.36, 0.5, p);
-    // The new coupling comes down from the top right as the old joint leaves top left.
-    const fresh: V3 = along([(1 - rise) * 0.5, 0, 0], up, (1 - rise) * mix(0.8, 1.15, mob));
+    // Align with the gap before the lower lip reaches either pipe. Screen up has a
+    // large component along the pipe on phones, so move perpendicular to the pipe.
+    const liftIn = 1 - sm(0.36, 0.493, p);
+    const tiltIn = -RAD * mix(16, 21, mob) * (1 - sm(0.414, 0.49, p));
+    const fresh: V3 = [0.38 * liftIn * liftIn, mix(0.8, 1.15, mob) * liftIn, 0];
     const clean = sm(0.33, 0.41, p);
     // Left socket first, then the camera comes round for the right one.
-    const flameL = sm(0.608, 0.624, p) * (1 - sm(0.664, 0.678, p)), flameR = sm(0.742, 0.757, p) * (1 - sm(0.787, 0.8, p));
+    const flameL = sm(0.595, 0.621, p) * (1 - sm(0.664, 0.687, p)), flameR = sm(0.73, 0.752, p) * (1 - sm(0.787, 0.81, p));
     const hotL = sm(0.612, 0.64, p) * (1 - sm(0.668, 0.76, p)), hotR = sm(0.746, 0.77, p) * (1 - sm(0.79, 0.86, p));
     const tintL = sm(0.614, 0.66, p) * (1 - 0.25 * sm(0.8, 0.9, p)), tintR = sm(0.748, 0.785, p) * (1 - 0.25 * sm(0.82, 0.92, p));
-    const wireL = sm(0.627, 0.637, p) * (1 - sm(0.662, 0.67, p)), wireR = sm(0.757, 0.765, p) * (1 - sm(0.784, 0.791, p));
+    const wireL = sm(0.612, 0.634, p) * (1 - sm(0.662, 0.682, p)), wireR = sm(0.739, 0.762, p) * (1 - sm(0.784, 0.804, p));
     const solderL = sm(0.635, 0.666, p), solderR = sm(0.763, 0.789, p);
     const windowOpen = sm(0.805, 0.885, p) * (1 - sm(0.945, 0.99, p));
-    const front = mix(-1.3, 1.5, clamp01((p - 0.85) / 0.09));
+    const front = mix(-0.67, 0.76, clamp01((p - 0.855) / 0.09));
 
     // Torch and wire for the socket being worked, placed from the camera that works it.
     const side = p < 0.71 ? -1 : 1, flame = side < 0 ? flameL : flameR, wire = side < 0 ? wireL : wireR;
@@ -323,21 +330,27 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       return [d[1] / l, d[2] / l];
     };
     const touch = (yawDeg: number) => { const c = around(yawDeg); return norm([0, c[0] * 0.5 + 0.87, c[1] * 0.5]); };
-    const wickL = touch(-30), wickR = touch(30), wick = side < 0 ? wickL : wickR;
-    const c = around(side * 30), under = norm([0, c[0] * 0.8 - 0.6, c[1] * 0.8]);
-    const heat: V3 = [side * (SOCK - 0.075), R1 * under[1], R1 * under[2]];
+    const wickL = touch(-26), wickR = touch(26), wick = side < 0 ? wickL : wickR;
+    const c = around(side * 26), under = norm([0, c[0] * 0.8 - 0.6, c[1] * 0.8]);
+    // Sweep the burner up to the seam, then draw it back as the solder runs.
+    // Keep the contact point, reflected light and nozzle on the same path.
+    const pass = side < 0 ? sm(0.608, 0.674, p) : sm(0.74, 0.797, p);
+    const sweep = Math.sin(Math.PI * pass);
+    const heat: V3 = [side * (SOCK - 0.094 + 0.056 * sweep), R1 * under[1], R1 * under[2]];
     const hs = project(heat), unit = 1 / (hs[2] * TAN);
-    const slope = [0.5, -0.866], reachOut = 0.3 * unit + (1 - flame) * 1.2;
+    const flameLength = 0.235 * unit;
+    const angle = 0.57 + side * (pass - 0.5) * 0.24;
+    const slope = [Math.sin(angle), -Math.cos(angle)], reachOut = flameLength + (1 - flame) * 0.78;
     const mouth = [hs[0] + slope[0] * reachOut, hs[1] + slope[1] * reachOut];
     const ws = project([side * (SOCK + 0.005), 0.141 * wick[1], 0.141 * wick[2]]);
-    const lean = [-0.18, 0.98], hold = (1 - wire) * 0.35;
+    const lean = [-0.18 + side * (pass - 0.5) * 0.09, 0.98], hold = (1 - wire) * 0.65;
 
     const hole = along(HOLE, old, 1);
     const s0 = project(hole), sUnit = 1 / (s0[2] * TAN);
     const jet = norm([0.9, Math.sin(0.97), Math.cos(0.97)]);
     const s1 = project(along(hole, jet, 0.1)), s2 = project(along(hole, up, -0.1));
     const jl = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) || 1, gl2 = Math.hypot(s2[0] - s0[0], s2[1] - s0[1]) || 1;
-    const drop = project(along([0.19, -0.159, 0.02], old, 1));
+    const drop = project(along([0.202, -R1, 0.012], old, 1));
     const dripping = oldOn ? (1 - sm(0.215, 0.27, p)) * (1 - sm(0, 0.12, lift)) : 0;
 
     gl!.uniform2f(u.res, width, height);
@@ -346,20 +359,21 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     gl!.uniform3fv(u.up, top);
     gl!.uniform3fv(u.fw, fw);
     gl!.uniform3fv(u.tru, up);
-    gl!.uniform4f(u.view, TAN, shift[0], shift[1], 0);
+    gl!.uniform4f(u.view, TAN, shift[0], shift[1], rightEnd);
+    gl!.uniformMatrix2fv(u.tilt, false, [Math.cos(tiltIn), Math.sin(tiltIn), -Math.sin(tiltIn), Math.cos(tiltIn)]);
     gl!.uniform1f(u.clock, t);
-    gl!.uniform4f(u.parts, mix(0.283, 0.52, spread), oldOn ? 1 : 0, p > 0.36 ? 1 : 0, cut);
+    gl!.uniform4f(u.parts, leftEnd, oldOn ? 1 : 0, p > 0.36 ? 1 : 0, cut);
     gl!.uniform3fv(u.old, old);
     gl!.uniform3fv(u.fresh, fresh);
     gl!.uniform4f(u.work, clean, pressure, x, y);
     gl!.uniform4f(u.joint, solderR, solderL, tintR, tintL);
     gl!.uniform4f(u.hot, hotR, hotL, flame, wire);
-    gl!.uniform4f(u.flame, mouth[0], mouth[1], mouth[0] - slope[0] * 0.3 * unit, mouth[1] - slope[1] * 0.3 * unit);
+    gl!.uniform4f(u.flame, mouth[0], mouth[1], mouth[0] - slope[0] * flameLength, mouth[1] - slope[1] * flameLength);
     gl!.uniform4f(u.wire, ws[0] + lean[0] * 2.5, ws[1] + lean[1] * 2.5, ws[0] + lean[0] * hold, ws[1] + lean[1] * hold);
     gl!.uniform4f(u.torch, heat[0], heat[1] + under[1] * 0.03, heat[2] + under[2] * 0.03, unit);
     gl!.uniform4f(u.spray, s0[0], s0[1], (s1[0] - s0[0]) / jl, (s1[1] - s0[1]) / jl);
     gl!.uniform4f(u.sprayK, sUnit, jl / (0.1 * sUnit), (s2[0] - s0[0]) / gl2, (s2[1] - s0[1]) / gl2);
-    gl!.uniform4f(u.drip, drop[0], drop[1], dripping, 0);
+    gl!.uniform4f(u.drip, drop[0], drop[1], dripping, 1 / (drop[2] * TAN));
     gl!.uniform4f(u.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
     gl!.uniform2f(u.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
     // The surface runs ahead of the band by up to 0.44 of the picture height, and is solid navy
@@ -430,9 +444,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (cued && past < 0.45 * h) started = true;
       const playing = started && p < 1 && past < h;
       if (playing) {
-        // Count up to 100 ms a frame, so a device drawing at 10 fps still ends the film, and the
-        // hold with it, in the stated time.
-        p = Math.min(1, p + Math.min(elapsed, 100) / 1000 / FILM);
+        // A slow draw must not extend the scroll hold. wake() resets last after a pause.
+        seconds = Math.min(FILM, seconds + elapsed / 1000);
+        p = story(seconds);
         touched = time;
         if (p >= 1) {
           release();
@@ -493,7 +507,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       const blend = 1 - Math.exp(-elapsed / 110);
       x += (px - x) * blend;
       y += (py - y) * blend;
-      const fill = `scaleX(${p.toFixed(3)})`;
+      const fill = `scaleX(${(seconds / FILM).toFixed(3)})`;
       if (bar && fill !== lastBar) {
         bar.style.transform = fill;
         lastBar = fill;
@@ -528,6 +542,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const activating = live && !root.hasAttribute("data-live");
     // The hold only has height while the scene is live: give it back before that changes.
     if (!live) release();
+    if (activating) setStage(Math.min(steps.length - 1, Math.floor(p * steps.length)));
     root.toggleAttribute("data-live", live);
     if (!live) {
       revealFallback();

@@ -21,7 +21,7 @@ async function run() {
   server = preview;
   const { base } = server;
   step = "launch Chrome";
-  const chrome = await launchPlacedChrome({ place: "offscreen", purpose: "flow checks", timeout });
+  const chrome = await launchPlacedChrome({ place: "offscreen", purpose: "flow checks", timeout, args: ["--mute-audio"] });
   if (expired) { await chrome.close(); return; }
   browser = chrome;
   const ctx = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -313,7 +313,6 @@ async function run() {
     for (let i = 2; i < 5; i++) {
       await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 8000 });
     }
-    check('the film takes at least 9 seconds to reach the pressure test', Date.now() - began >= 9000);
     // Scrolling on mid-film moves the page but cannot bring the next band up early.
     await d.mouse.move(640, 430);
     for (let i = 0; i < 12; i++) { await d.mouse.wheel(0, 400); await d.waitForTimeout(80); }
@@ -321,6 +320,8 @@ async function run() {
       scrollY > start + 1000 && el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
       && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30, start));
     await d.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 8000 });
+    const duration = Date.now() - began;
+    check('the repair finishes in 10 seconds', Math.abs(duration - 10000) <= 500, duration + ' ms');
     check('the hold is gone once the film ends', await d.locator('#zoom').evaluate(el => el.offsetHeight) < 860 * 2
       && Math.abs(await d.evaluate(() => scrollY) - start) < 5);
     await d.waitForTimeout(6000);

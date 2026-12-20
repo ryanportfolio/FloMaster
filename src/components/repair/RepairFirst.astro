@@ -67,7 +67,21 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
   const start = () => {
     if (started) return;
     started = true;
-    const run = () => import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    const run = () => {
+      // A direct jump to the copper film can put this drawing second in the GPU queue.
+      // Compiling it offscreen then stalls the film in Firefox. Wait for the return scroll.
+      if (root.getBoundingClientRect().bottom < 0 && document.querySelector("#zoom[data-live]")) {
+        const back = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          back.disconnect();
+          started = false;
+          start();
+        });
+        back.observe(root);
+        return;
+      }
+      return import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    };
     window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
   };
   // Load quietly once the page has finished loading, so the drawing is ready (and fades in) before
