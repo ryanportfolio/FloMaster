@@ -22,11 +22,12 @@ import tubRay from "../assets/photos/xray-tub-ray.jpg";
 import sewerRay from "../assets/photos/xray-sewer-ray.jpg";
 import { isPublicBuild, photoFacts } from "../data/facts";
 import { services } from "../data/services";
-import { bundleInlineScript } from "../scripts/inline-bundle";
-const xrayScript = await bundleInlineScript("xray-hero.ts");
+import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
 
-interface Props { class?: string }
-const { class: cls } = Astro.props;
+interface Props { class?: string; deferScript?: boolean }
+const { class: cls, deferScript = false } = Astro.props;
+const xrayScript = deferScript ? "" : await bundleInlineScript("xray-hero.ts");
+const openingScript = minifyInlineJs("xr-opening", `try{if(!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("fm-refraction")){document.currentScript.parentElement.classList.add("xr-opening")}}catch{}`);
 
 const widths = HERO_WIDTHS;
 const sizes = HERO_SIZES;
@@ -85,15 +86,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
 ---
 <div class:list={["xr", cls, { "is-high-fault": first.at[1] < 0.5 }]} data-xray data-scenes={JSON.stringify(scenes.map((s) => s.data))} data-iw={first.ray.width} data-ih={first.ray.height} data-ray-sizes={sizes}>
   <div class="xr-stage" data-xray-stage role="img" aria-label={scenes[0].label}>
-    <script is:inline>
-      // Cover the photo before paint, only on the first visit. CSS releases
-      // the cover even if the module never arrives.
-      try {
-        if (!document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("fm-refraction")) {
-          document.currentScript.parentElement.classList.add("xr-opening");
-        }
-      } catch {}
-    </script>
+    <script is:inline set:html={openingScript}></script>
     <picture>
       <source type="image/avif" srcset={firstPhotoAvif.srcSet.attribute} sizes={sizes} />
       <Image src={first.photo} alt="" class="xr-photo" widths={widths} sizes={sizes} format="webp" quality={first.wq ?? HERO_WEBP_Q} loading="eager" fetchpriority="high" decoding="sync" draggable="false" />
@@ -125,7 +118,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
   <noscript><style is:inline>.xr-note.is-on { visibility: visible; } .xr-stage { cursor: auto; }</style></noscript>
 </div>
 
-<script is:inline set:html={xrayScript}></script>
+{xrayScript && <script is:inline set:html={xrayScript}></script>}
 
 <style is:global>
   /* --r (lens radius, px) is set by the script. --xr-x / --xr-y place the photo in its frame;

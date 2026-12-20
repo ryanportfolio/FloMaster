@@ -22,9 +22,11 @@ import CallbackHull from "../components/book/CallbackHull.astro";
 import { facts } from "../data/facts";
 import { services, priceSummary } from "../data/services";
 import { cities } from "../data/area";
+import { bundleInlineScript } from "../scripts/inline-bundle";
 const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes: HERO_SIZES, format: "avif", quality: HERO_FIRST_AVIF_Q });
+const xrayScript = await bundleInlineScript("xray-hero.ts");
 ---
-<Base title="home" description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
+<Base title="home" darkHero description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
   <Fragment slot="head">
     <link rel="preload" as="image" type="image/avif" imagesrcset={heroPreload.srcSet.attribute} imagesizes={HERO_SIZES} fetchpriority="high" />
   </Fragment>
@@ -66,7 +68,7 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
     </div>
     <!-- The X-ray: after the copy in the page order, so the fork comes first for keyboard and screen readers. -->
     <div class="hero-photo" data-reveal="off">
-      <XrayHero />
+      <XrayHero deferScript />
     </div>
     <CardBack class="hero-card" />
   </section>
@@ -186,6 +188,9 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
       </div>
     </div>
   </section>
+  <Fragment slot="after-footer">
+    <script is:inline set:html={xrayScript}></script>
+  </Fragment>
 </Base>
 
 <style>
@@ -376,4 +381,32 @@ const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes
   .closing-card .lead { margin: 0; color: var(--sky-100); }
   .closing-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   @media (min-width: 900px) { .closing-actions { flex-direction: column; align-items: stretch; } }
+
+  /* Skip layout and paint of below-the-fold sections and footer on fresh top-of-page loads
+     until the hero reveal settles, then release in four small staggered steps (cv-a..cv-d)
+     so initial paint only lays out the header and hero, and each release stays under 50ms. */
+  @media screen and (forced-colors: none) {
+    :global(html.cv-a) :global(main > section:nth-of-type(2)),
+    :global(html.cv-a) :global(main > section:nth-of-type(3)) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 950px;
+    }
+    :global(html.cv-b) :global(main > section:nth-of-type(4)),
+    :global(html.cv-b) :global(main > section:nth-of-type(5)),
+    :global(html.cv-b) :global(main > section:nth-of-type(6)) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 1000px;
+    }
+    :global(html.cv-c) :global(main > section:nth-of-type(7)),
+    :global(html.cv-c) :global(main > section:nth-of-type(8)),
+    :global(html.cv-c) :global(main > section:nth-of-type(9)),
+    :global(html.cv-c) :global(main > section:nth-of-type(10)) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 700px;
+    }
+    :global(html.cv-d) :global(.site-footer) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 600px;
+    }
+  }
 </style>
