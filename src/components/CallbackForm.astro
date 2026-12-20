@@ -13,8 +13,7 @@ const callbackScript = await bundleInlineScript("callback-form.ts");
   {urgent && <p>Leave a message anytime. I can't guarantee an immediate response.</p>}
   <div class="field">
     <label for={`${id}-phone`}>Mobile number</label>
-    <input id={`${id}-phone`} name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-hint ${id}-phone-err`} required data-carry-phone />
-    <span class="hint" id={`${id}-phone-hint`}>I'll call this number. I may text first if I'm under a sink.</span>
+    <input id={`${id}-phone`} name="phone" maxlength="32" type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone-err`} required data-carry-phone />
     <span class="error" id={`${id}-phone-err`} aria-live="polite"></span>
   </div>
   <div class="field">
@@ -24,7 +23,7 @@ const callbackScript = await bundleInlineScript("callback-form.ts");
   <button class="btn btn--navy btn--block" type="submit" data-label="Call me back" disabled>Call me back</button>
   <p class="cbf-when small" data-when></p>
   <p class="cbf-done" role="status" data-done></p>
-  <template data-in>I'll call you back <Fact k="callback" />.</template>
+  <template data-in>I'll text / call you back <Fact k="callback" /></template>
   <template data-out>It's outside my working hours. I'll call you back <Fact k="callbackAfterHours" />.</template>
 </form>
 

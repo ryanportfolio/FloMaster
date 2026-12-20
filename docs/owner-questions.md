@@ -200,7 +200,7 @@ These came up while building the site and aren't in the list above yet.
 1. **Saturday bookings and the fee.** Your hours include Saturday 8 a.m. to 1 p.m., and the booking page offers Saturday windows (8 to 10 a.m., 10 a.m. to 12 p.m.). Because P14 counts weekends as after-hours, the page adds the "$150 extra" after-hours fee to every Saturday visit.\
    ☐ Take Saturday bookings, with the fee ☐ Take Saturday bookings, no fee ☐ No Saturday bookings\
    Notes: ______________________________________________
-2. **Which number the texts come from.** The callback form tells customers "I'll call this number. I may text first if I'm under a sink." The booking texts (confirmation, reminder, on my way) need a sending number too. Automatic business texts need that number registered with the phone carriers, which takes time and has fees.\
+2. **Which number the texts come from.** The callback form tells customers I'll text or call them back. The booking texts (confirmation, reminder, on my way) need a sending number too. Automatic business texts need that number registered with the phone carriers, which takes time and has fees.\
    ☐ My cell, (757) 277-6194 ☐ A separate business texting number\
    Notes: ______________________________________________
 3. **Your logo ring as a progress marker.** On the booking page, each of the four questions is marked with the pipe ring from your logo, and it lights up in the logo's two blues when answered. The confirmation page shows the finished ring with the pipe and drop, with your booking details hanging from it as tags.\

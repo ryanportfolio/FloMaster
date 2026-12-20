@@ -161,7 +161,7 @@ const questions: Omit<QuestionItem, "id" | "kind" | "n">[] = [
   {
     title: "Which number the texts come from",
     body: [
-      `Callback form says: "I'll call this number. I may text first if I'm under a sink."`,
+      "Callback form says I'll text or call back.",
       "Booking texts (confirm, reminder, on my way) need a sending number too. Automatic business texts: number must be registered with phone carriers. Takes time, has fees.",
     ],
     options: [`My cell, ${facts.phone.value}`, "Separate business texting number"],
