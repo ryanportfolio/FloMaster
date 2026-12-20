@@ -47,7 +47,6 @@ export const groups: Group[] = [
     id: "guarantee", n: 4, title: "Guarantee and license", key: "laborWarranty", big: years(facts.laborWarranty.value) ?? facts.laborWarranty.value, unit: years(facts.laborWarranty.value) ? (years(facts.laborWarranty.value) === "1" ? "year" : "years") : "", tag: "Labor warranty",
     qs: [
       { id: "q-fail", q: "What if the repair fails?" },
-      { id: "q-licensed", q: "Are you licensed and insured?" },
     ],
   },
 ];
