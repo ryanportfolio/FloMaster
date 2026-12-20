@@ -11,6 +11,13 @@ import Icon from "../components/Icon.astro";
 import CallToAction from "../components/CallToAction.astro";
 import { priceSummary, services } from "../data/services";
 import { facts } from "../data/facts";
+// Where each service's drawing sits in public/pricing-scenes.webp, left to right.
+const sceneCells = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"];
+const sceneX = (slug: string) => {
+  const cell = sceneCells.indexOf(slug);
+  if (cell < 0) throw new Error(`pricing.astro: no drawing for service "${slug}" in pricing-scenes.webp`);
+  return `${(cell * 100) / (sceneCells.length - 1)}%`;
+};
 // "1-year labor warranty" -> "1"; the seal shows the years.
 const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
 ---
@@ -31,7 +38,7 @@ const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
         {services.map((s, i) => (
           <details class="pr-row" name="pr-service" open={i === 0}>
             <summary>
-              <span class="pr-art" style={`--x: ${i * 25}%`} aria-hidden="true"></span>
+              <span class="pr-art" style={`--x: ${sceneX(s.slug)}`} aria-hidden="true"></span>
               <h3>{s.title}</h3>
               <span class="pr-from num"><Fact k="priceRanges" plain text={priceSummary(s)} /></span>
               <svg class="pr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -83,14 +90,15 @@ const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
   /* One row per service: drawing, name, lowest price. The open row shows its prices. */
   .pr-list { margin-top: var(--space-3); border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--ring), var(--shadow-1); }
   .pr-row + .pr-row { border-top: 1px solid var(--line); }
-  .pr-row summary { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto 1.4rem; gap: 0.9rem; align-items: center; padding: 0.7rem 1rem 0.7rem 0.7rem; list-style: none; cursor: pointer; }
+  .pr-row summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 1.4rem; gap: 0.9rem; align-items: center; padding: 0.7rem 1rem 0.7rem 0.7rem; list-style: none; cursor: pointer; }
   .pr-row summary::-webkit-details-marker { display: none; }
   .pr-row summary:hover h3 { text-decoration: underline; }
   /* The focus ring is drawn inside the row, clear of the list's rounded corners. */
   .pr-row summary:focus-visible { outline-offset: -4px; border-radius: var(--radius); }
-  /* The five drawings are one strip, in the order of services.ts; --x picks the row's own. */
-  .pr-art { width: 7rem; aspect-ratio: 1; background: url("/pricing-scenes.webp") var(--x) 0 / 500% 100% no-repeat; }
-  .pr-row h3 { margin: 0; font-size: var(--step-1); }
+  /* The five drawings are one strip; --x picks the row's own. Kept when the page is printed. The tile
+     is capped by the screen's width, so large text on a narrow screen leaves room for the name. */
+  .pr-art { width: min(6rem, 24vw); aspect-ratio: 1; background: url("/pricing-scenes.webp") var(--x) 0 / 500% 100% no-repeat; print-color-adjust: exact; }
+  .pr-row h3 { margin: 0; font-size: var(--step-1); overflow-wrap: break-word; }
   .pr-from { font: 700 1.125rem/1.2 var(--font-slab); color: var(--slate-ink); white-space: nowrap; }
   .pr-chev { width: 1.4rem; height: 1.4rem; fill: none; stroke: var(--navy); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.2s; }
   .pr-row[open] .pr-chev { rotate: 180deg; }
@@ -105,14 +113,14 @@ const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
   .pr-more :global(svg) { width: 1rem; height: 1rem; }
   @media (min-width: 700px) {
     .pr-strip { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 1.4rem 2rem; }
-    .pr-row summary { grid-template-columns: 11rem minmax(0, 1fr) auto 1.4rem; gap: 1.4rem; padding: 0.9rem 1.5rem 0.9rem 0.9rem; }
-    .pr-art { width: 11rem; }
-    .pr-body { padding: 0 1.5rem 0.8rem calc(0.9rem + 11rem + 1.4rem); }
+    .pr-row summary { grid-template-columns: auto minmax(0, 1fr) auto 1.4rem; gap: 1.4rem; padding: 0.9rem 1.5rem 0.9rem 0.9rem; }
+    .pr-art { width: min(11rem, 24vw); }
+    .pr-body { padding: 0 1.5rem 0.8rem calc(0.9rem + min(11rem, 24vw) + 1.4rem); }
   }
-  /* Phones: the lowest price sits under the service name. */
-  @media (max-width: 479px) {
-    .pr-row summary { grid-template-columns: 6rem minmax(0, 1fr) 1.4rem; row-gap: 0.15rem; }
-    .pr-art { width: 6rem; grid-row: 1 / span 2; }
+  /* Below the wide layout the lowest price sits under the service name, so the name keeps the row's width. */
+  @media (max-width: 699px) {
+    .pr-row summary { grid-template-columns: auto minmax(0, 1fr) 1.4rem; row-gap: 0.15rem; }
+    .pr-art { grid-row: 1 / span 2; }
     .pr-from { grid-column: 2; grid-row: 2; align-self: start; }
     .pr-row:not([open]) summary h3 { align-self: end; }
     .pr-row[open] summary h3 { grid-row: 1 / span 2; }
