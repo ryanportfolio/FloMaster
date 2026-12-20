@@ -37,24 +37,35 @@ export function mountPageScroll({header: headerSelector = 'body > header', conte
   };
   const px = value => parseFloat(value) || 0;
   try {
-    // Set first, so CSS keyed on it applies to everything measured below.
-    root.dataset.smoothScroll = '';
     const header = headerSelector ? document.querySelector(headerSelector) : null;
     if (headerSelector && headerSelector !== 'body > header' && !header) throw new Error(`no header matches ${headerSelector}`);
-    const position = header ? getComputedStyle(header).position : '';
-    const sticky = position === 'sticky';
-    const overlay = header && !['static', 'relative'].includes(position) ? header : null;
-    if (overlay) {
-      const style = overlay.getAttribute('style');
-      undo.push(() => { if (style === null) overlay.removeAttribute('style'); else overlay.setAttribute('style', style); });
-      if (sticky) Object.assign(overlay.style, {position: 'fixed', top: '0', left: '0', right: '0'});
-      // The layer follows the header in document order (tab and reading order stay native), so
-      // a header without a z-index would paint under it.
-      if (getComputedStyle(overlay).zIndex === 'auto') overlay.style.zIndex = '1';
-    }
-
     let layer = givenLayer, spacer = givenSpacer, box, source, stickyHeight = 0;
-    if (!layer) {
+    const prerendered = !!(layer && spacer);
+
+    // Fast path for SSR-rendered [data-scroll-layer] + [data-scroll-spacer]:
+    // set html[data-smooth-scroll] first so fixed header + padding-top apply before
+    // measuring layer height once for the spacer and scroll range.
+    let initialHeight = 0;
+    let overlay = null;
+    let sticky = false;
+    if (prerendered) {
+      overlay = header;
+      root.dataset.smoothScroll = '';
+      initialHeight = layer.getBoundingClientRect().height;
+    } else {
+      // Set first, so CSS keyed on it applies to everything measured below.
+      root.dataset.smoothScroll = '';
+      const position = header ? getComputedStyle(header).position : '';
+      sticky = position === 'sticky';
+      overlay = header && !['static', 'relative'].includes(position) ? header : null;
+      if (overlay) {
+        const style = overlay.getAttribute('style');
+        undo.push(() => { if (style === null) overlay.removeAttribute('style'); else overlay.setAttribute('style', style); });
+        if (sticky) Object.assign(overlay.style, {position: 'fixed', top: '0', left: '0', right: '0'});
+        // The layer follows the header in document order (tab and reading order stay native), so
+        // a header without a z-index would paint under it.
+        if (getComputedStyle(overlay).zIndex === 'auto') overlay.style.zIndex = '1';
+      }
       const parts = content.map(selector => document.querySelector(selector)).filter(Boolean);
       if (!parts.length) throw new Error(`no content matches ${content.join(', ')}`);
       const moved = overlay || !header ? parts : [header, ...parts];
@@ -93,30 +104,27 @@ export function mountPageScroll({header: headerSelector = 'body > header', conte
       box.style.display = 'flow-root';
       box.append(...moved);
       layer.append(box);
-    }
-    // The content left its parent's box (body padding and margins, a centred max-width): carry
-    // that inset over, plus the height a sticky header held in the flow before it became fixed.
-    // The parent keeps its own width and inset around the spacer, so the spacer gives the
-    // vertical inset back; the document stays as long as it was.
-    const fit = () => {
-      if (sticky) stickyHeight = overlay.getBoundingClientRect().height;
-      if (!box) return;
-      const style = getComputedStyle(source), rect = source.getBoundingClientRect();
-      const above = px(style.marginTop) + px(style.borderTopWidth) + px(style.paddingTop);
-      const below = px(style.paddingBottom) + px(style.borderBottomWidth) + px(style.marginBottom);
-      Object.assign(box.style, {
-        paddingLeft: `${rect.left + px(style.borderLeftWidth) + px(style.paddingLeft)}px`,
-        paddingRight: `${root.clientWidth - rect.right + px(style.borderRightWidth) + px(style.paddingRight)}px`,
-        paddingTop: `${above + stickyHeight}px`,
-        paddingBottom: `${below}px`,
-      });
-      Object.assign(spacer.style, {marginTop: `${-above}px`, marginBottom: `${-below}px`});
-    };
-    fit();
-    addEventListener('resize', fit, {passive: true, signal: events.signal});
-    document.fonts.ready.then(() => { if (!events.signal.aborted) fit(); });
 
-    controller = mountSmoothScroll(layer, spacer, '100%');
+      const fit = () => {
+        if (sticky) stickyHeight = overlay.getBoundingClientRect().height;
+        if (!box) return;
+        const style = getComputedStyle(source), rect = source.getBoundingClientRect();
+        const above = px(style.marginTop) + px(style.borderTopWidth) + px(style.paddingTop);
+        const below = px(style.paddingBottom) + px(style.borderBottomWidth) + px(style.marginBottom);
+        Object.assign(box.style, {
+          paddingLeft: `${rect.left + px(style.borderLeftWidth) + px(style.paddingLeft)}px`,
+          paddingRight: `${root.clientWidth - rect.right + px(style.borderRightWidth) + px(style.paddingRight)}px`,
+          paddingTop: `${above + stickyHeight}px`,
+          paddingBottom: `${below}px`,
+        });
+        Object.assign(spacer.style, {marginTop: `${-above}px`, marginBottom: `${-below}px`});
+      };
+      fit();
+      addEventListener('resize', fit, {passive: true, signal: events.signal});
+      document.fonts.ready.then(() => { if (!events.signal.aborted) fit(); });
+    }
+
+    controller = mountSmoothScroll(layer, spacer, '100%', initialHeight);
     window.smoothScroll = controller;
     const headerBottom = () => overlay ? Math.max(0, overlay.getBoundingClientRect().bottom) : 0;
     const reveal = (element, {block = 'start', behavior = 'auto', jump = false} = {}) => {

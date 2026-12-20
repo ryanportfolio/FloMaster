@@ -28,16 +28,17 @@ const tagInitMin = !isPublicBuild ? minifyInlineJs("tag-init", `(() => {
 const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Hampton Roads` : `${title} | ${facts.shortName.value}`;
 ---
 <!doctype html>
-<html lang="en-US">
+<html lang="en-US" class:list={[{ "plate-page": plate }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {plate && <style is:inline>@media screen and (forced-colors:none){html.plate-page,html.plate-page body{background:#112233}}</style>}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {!isPublicBuild && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#0c1b30" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={slabUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={slabUrl} as="font" type="font/woff2" crossorigin fetchpriority="high" />
     {/* Load reveal (src/scripts/reveal.js): with scripting on, main waits at a trace of opacity
         until the reveal script after it has set each part's start. */}
     {!plate && <script is:inline>document.documentElement.classList.add("fm-rv");</script>}
@@ -46,13 +47,24 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    {!focused && <Header />}
-    <main id="main">
-      <slot />
-    </main>
-    {/* Before the first paint, so the first frame already shows where each part starts. */}
-    {!plate && <script is:inline set:html={revealMin}></script>}
-    {!focused && <Footer />}
+    {!focused && plate ? (
+      <Header plate>
+        <main id="main">
+          <slot />
+        </main>
+        <Footer />
+      </Header>
+    ) : (
+      <>
+        {!focused && <Header />}
+        <main id="main">
+          <slot />
+        </main>
+        {/* Before the first paint, so the first frame already shows where each part starts. */}
+        {!plate && <script is:inline set:html={revealMin}></script>}
+        {!focused && <Footer />}
+      </>
+    )}
     <slot name="after-footer" />
     {!focused && <StickyBar />}
     <script>document.querySelectorAll("[data-needs-js]").forEach((b) => b.removeAttribute("disabled"));</script>

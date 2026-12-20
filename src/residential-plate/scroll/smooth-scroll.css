@@ -13,7 +13,28 @@ html[data-smooth-scroll] [data-scroll-spacer] {overflow-anchor: none;}
 html[data-smooth-scroll] {scroll-behavior: auto;}
 
 [data-scroll-layer] {padding: 0; margin: 0; border: 0;}
+html[data-smooth-scroll] .site-header {position: fixed; top: 0; left: 0; right: 0;}
+html[data-smooth-scroll] [data-scroll-content] {display: flow-root; padding-top: var(--sticky-h);}
 html[data-smooth-scroll] [data-scroll-layer] {will-change: transform;}
+/* Skip layout and paint of below-the-fold accounts and footer on fresh top-of-page loads
+   until First Paint completes, then release in three staggered steps (cv-a -> cv-b -> cv-c)
+   so each post-FCP layout slice stays under 50ms. Never applied on reload/back-forward/#hash. */
+@media screen and (forced-colors: none) {
+  html.cv-a .account:nth-child(2),
+  html.cv-a .account:nth-child(3) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 700px;
+  }
+  html.cv-b .account:nth-child(n + 4),
+  html.cv-b .last-order {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 700px;
+  }
+  html.cv-c .site-footer {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 700px;
+  }
+}
 @media print {
   html[data-smooth-scroll] [data-scroll-layer] {will-change: auto !important;}
 }

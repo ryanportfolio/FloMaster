@@ -8,9 +8,40 @@ import {services} from '../../data/services';
 import {facts} from '../../data/facts';
 import '../../styles/pressure-plate.css';
 import '../../residential-plate/scroll/smooth-scroll.css';
-import { bundleInline } from '../../residential-plate/bundle';
-const scrollScript = await bundleInline('scroll-entry.mjs');
-const sceneScript = await bundleInline('scene.mjs');
+import plateSceneUrl from 'virtual:plate-scene-url';
+import { minifyInlineJs } from '../../scripts/inline-bundle';
+const headInitMin = minifyInlineJs('plate-head', `(() => {
+  const cl = document.documentElement.classList;
+  cl.add("press-ready");
+  const nav = performance.getEntriesByType("navigation")[0]?.type;
+  if (!document.prerendering && !document.hidden && nav !== "reload" && nav !== "back_forward" && !location.hash) {
+    cl.add("cv-a", "cv-b", "cv-c");
+  }
+})();`);
+const plateLoaderMin = minifyInlineJs('plate-loader', `(() => {
+  const u = ${JSON.stringify(plateSceneUrl)};
+  const load = () => import(u).catch(() => { document.documentElement.classList.remove("press-ready", "cv-a", "cv-b", "cv-c"); });
+  let started = false;
+  const go = () => { if (!started) { started = true; load(); } };
+  const afterPaint = () => setTimeout(go, 0);
+  if (document.prerendering) {
+    document.addEventListener("prerenderingchange", () => requestAnimationFrame(afterPaint), { once: true });
+    return;
+  }
+  const nav = performance.getEntriesByType("navigation")[0]?.type;
+  if (document.hidden || nav === "reload" || nav === "back_forward" || location.hash) { go(); return; }
+  if (performance.getEntriesByName("first-contentful-paint").length) afterPaint();
+  else if (typeof PerformanceObserver === "function") {
+    let po;
+    const t = setTimeout(() => { po?.disconnect(); afterPaint(); }, 1000);
+    try {
+      po = new PerformanceObserver((l) => {
+        if (l.getEntries().some((e) => e.name === "first-contentful-paint")) { clearTimeout(t); po.disconnect(); afterPaint(); }
+      });
+      po.observe({ type: "paint", buffered: true });
+    } catch { clearTimeout(t); requestAnimationFrame(afterPaint); }
+  } else requestAnimationFrame(afterPaint);
+})();`);
 const notes: Record<string,string> = {
   drains: "Sinks, tubs, showers, toilets, laundry and floor drains.",
   'water-heaters': "No hot water, a leaking tank, or rust in the water. I'll tell you whether a repair makes sense for a heater of that age. If it doesn't, I'll install a replacement to code with a new expansion tank and shut-off valve.",
@@ -21,72 +52,7 @@ const notes: Record<string,string> = {
 ---
 <Base plate title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with prices for common jobs.">
   <Fragment slot="head">
-    <script is:inline>document.documentElement.classList.add('press-ready');</script>
-    <script is:inline>
-      // Keep review questions inside the clipped sheet, even in narrow price cells.
-      function fitQuestion(target) {
-        const tag = target?.closest('.pressure-print .fact-tag');
-        if (!tag) return;
-        const question = tag.querySelector('.fact-q');
-        const {left} = tag.getBoundingClientRect();
-        const room = document.documentElement.clientWidth - question.offsetWidth - 8;
-        question.style.left = `${Math.min(0, room - left)}px`;
-      }
-      document.addEventListener('pointerover', e => fitQuestion(e.target));
-      window.addEventListener('resize', () => fitQuestion(document.activeElement));
-
-      // The sticky call bar sits outside the page's scroll layer. Native focus
-      // and the spring both need its inset, even if the artwork never starts.
-      let jumpAt = -Infinity, tabDuringJump = false, pending;
-      function reset() {
-        pending?.abort();
-        pending = undefined;
-        jumpAt = -Infinity;
-        tabDuringJump = false;
-      }
-      for (const type of ['wheel', 'pointerdown', 'touchstart'])
-        document.addEventListener(type, reset, {capture:true, passive:true});
-      document.addEventListener('keydown', ({key}) => {
-        if (['Shift', 'Control', 'Alt', 'Meta'].includes(key)) return;
-        const since = performance.now() - jumpAt;
-        reset();
-        if (key === 'Home' || key === 'End') jumpAt = performance.now();
-        if (key === 'Tab' && since < 800) tabDuringJump = true;
-      }, true);
-      document.addEventListener('focusin', ({target}) => {
-        fitQuestion(target);
-        if (!target.closest('main,footer') || !target.matches(':focus-visible')) return;
-        const inset = () => {
-          if (target !== document.activeElement) return;
-          const bar = document.querySelector('.sticky-bar')?.getBoundingClientRect();
-          const spring = target.closest('[data-scroll-layer]') && window.smoothScroll;
-          const r = target.getBoundingClientRect();
-          const delta = spring ? -spring.y.get() - scrollY : 0;
-          const tip = target.querySelector('.fact-q')?.offsetHeight || 0;
-          const foot = innerHeight - (bar?.height || 0) - tip - 10;
-          const head = (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 10;
-          if (r.bottom + delta > foot && r.height < foot-head)
-            scrollTo({top:scrollY+r.bottom+delta-foot,behavior:'instant'});
-          else if (r.top + delta < head) scrollTo({top:scrollY+r.top+delta-head,behavior:'instant'});
-        };
-        if (tabDuringJump) {
-          // A native Home/End animation can advance again after focus's first
-          // frame (even after Chrome emits scrollend). Wait for a quiet native
-          // position before making one correction; never fight a user gesture.
-          tabDuringJump = false;
-          const scope = pending = new AbortController();
-          let quiet;
-          const settle = () => {
-            clearTimeout(quiet);
-            quiet = setTimeout(() => { scope.abort(); inset(); }, 80);
-          };
-          const expiry = setTimeout(() => scope.abort(), 1000);
-          scope.signal.addEventListener('abort', () => { clearTimeout(quiet); clearTimeout(expiry); });
-          document.addEventListener('scroll', settle, {signal:scope.signal, passive:true});
-          settle();
-        } else requestAnimationFrame(inset);
-      });
-    </script>
+    <script is:inline set:html={headInitMin}></script>
   </Fragment>
   <div class="plate pressure-print" data-pressure-plate>
     <canvas class="plate-impression" aria-hidden="true"></canvas>
@@ -144,7 +110,6 @@ const notes: Record<string,string> = {
     </section>
   </div>
   <Fragment slot="after-footer">
-    <script is:inline set:html={scrollScript}></script>
-    <script is:inline set:html={sceneScript}></script>
+    <script is:inline set:html={plateLoaderMin}></script>
   </Fragment>
 </Base>

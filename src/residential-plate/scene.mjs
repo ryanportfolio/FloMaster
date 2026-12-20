@@ -1,5 +1,5 @@
-import heroFragSource from "./burin-hero.frag";
-import fullFragSource from "./burin.frag";
+import heroFragSource from "./burin-hero.frag?raw";
+import fullFragSource from "./burin.frag?raw";
 
 const VERT_SOURCE = `#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const UNIFORMS = ["view", "bend", "joint", "loom", "page", "hand", "reveal"];
@@ -140,6 +140,9 @@ export async function pressPlate(root, spring) {
     revealRaf = 0,
     pending = 0,
     pointerTimer = 0,
+    engraveTimer = 0,
+    dischargeTimer = 0,
+    lastMeasuredKey = "",
     impressed = false,
     visible = true,
     last = -Infinity,
@@ -209,6 +212,17 @@ export async function pressPlate(root, spring) {
     // Pick up a plate rule exactly at its CSS edge (including its ink).
     // The early cuts follow the loaded shoulder before turning into prices.
     const estimate = root.querySelector(".estimate");
+    const ruleColors = new Map();
+    const ruleColor = (el) => {
+      if (el === estimate) return getComputedStyle(el).borderTopColor;
+      const scope = el.closest("[data-service], .order-lines") || el;
+      let c = ruleColors.get(scope);
+      if (!c) {
+        c = getComputedStyle(el.querySelector("td") || el).borderBottomColor;
+        ruleColors.set(scope, c);
+      }
+      return c;
+    };
     for (const el of [estimate, ...root.querySelectorAll(".tariff tr,.order-lines a")]) {
       if (fixture.contains(el)) continue;
       const b = el.getBoundingClientRect(),
@@ -220,8 +234,7 @@ export async function pressPlate(root, spring) {
       const feed =
         el === estimate || !!el.closest('[data-service="drains"],[data-service="water-heaters"]');
       const rise = Math.min(feed ? 56 : 23, Math.abs(span) * (feed ? 0.85 : 0.29));
-      const border = getComputedStyle(el.querySelector("td") || el);
-      const pigment = el === estimate ? border.borderTopColor : border.borderBottomColor;
+      const pigment = ruleColor(el);
       stroke(
         `M${x} ${y} C${x + span * 0.62} ${y} ${sink} ${y} ${sink} ${y + (el === estimate ? rise : -rise)}`,
         pigment,
@@ -333,9 +346,15 @@ export async function pressPlate(root, spring) {
     h = vh + 2 * margin;
   }
 
-  function measure() {
+  function measure(deferDecorations = false) {
     const box = root.getBoundingClientRect(),
       slot = bed.getBoundingClientRect();
+    const heroBox = hero.getBoundingClientRect();
+    const footBox = foot.getBoundingClientRect();
+    const footerBox = footer.getBoundingClientRect();
+    const key = `${Math.round(box.width)},${Math.round(box.height)},${Math.round(heroBox.height)},${Math.round(slot.height)},${Math.round(footBox.bottom - box.top)},${Math.round(footerBox.height)}`;
+    if (!deferDecorations && key === lastMeasuredKey) return;
+    lastMeasuredKey = key;
     top = box.top - spring.y.get();
     extent = box.height;
     w = box.width;
@@ -346,18 +365,45 @@ export async function pressPlate(root, spring) {
       right = (mobile ? 0.953 : 0.899) * w,
       left = (mobile ? 0.058 : 0.082) * w;
     const shaft = Math.min(w * (mobile ? 0.022 : 0.019), 34);
+    const jr = Math.min(slot.height * 0.148, (right - left) * 0.108);
     level = slot.top - box.top + slot.height * 0.51;
     turnRadius = Math.min(slot.height * 0.255, (right - left) * 0.17);
-    mouthEnd = hero.getBoundingClientRect().bottom - box.top;
-    outlet = foot.getBoundingClientRect().bottom - box.top + 5;
+    mouthEnd = heroBox.bottom - box.top;
+    outlet = footBox.bottom - box.top + 5;
     bendArgs = [(mobile ? 0.785 : 0.793) * w - R, R, r * 1.33, r];
     jointArgs = [left, right, level, turnRadius];
+    repairRadius = jr;
     gl.uniform4f(active.u.bend, ...bendArgs);
     gl.uniform4f(active.u.joint, ...jointArgs);
-    engrave(box, left, right, shaft, Math.min(slot.height * 0.148, (right - left) * 0.108));
-    discharge(box, right, shaft);
-    allocate();
-    paint(performance.now(), true);
+    clearTimeout(engraveTimer);
+    clearTimeout(dischargeTimer);
+    engraveTimer = 0;
+    dischargeTimer = 0;
+    if (deferDecorations && useHeroFirst) {
+      // Hero Stage 1 shader only uses shaft (loom.z) and jr (loom.w); paint hero Frame 1 first,
+      // then build the offscreen/delayed SVG rules (.press-cuts fades in after 350ms) and footer waves.
+      loomArgs = [loomStart || extent, loomEnd || extent, shaft, jr];
+      gl.uniform4f(active.u.loom, ...loomArgs);
+      allocate();
+      paint(performance.now(), true);
+      engraveTimer = setTimeout(() => {
+        engraveTimer = 0;
+        if (isAborted() || !active) return;
+        engrave(root.getBoundingClientRect(), left, right, shaft, jr);
+        syncStaticUniforms();
+        if (stats.stage === "full") paint(performance.now(), true);
+      }, 0);
+      dischargeTimer = setTimeout(() => {
+        dischargeTimer = 0;
+        if (isAborted()) return;
+        discharge(root.getBoundingClientRect(), right, shaft);
+      }, 48);
+    } else {
+      engrave(box, left, right, shaft, jr);
+      discharge(box, right, shaft);
+      allocate();
+      paint(performance.now(), true);
+    }
   }
 
   function paint(now, force = false) {
@@ -574,7 +620,7 @@ export async function pressPlate(root, spring) {
     finishOpening();
     paint(performance.now(), true);
   }
-  const observer = new ResizeObserver(measure);
+  const observer = new ResizeObserver(() => measure(false));
   [root, hero, repair, fixture, foot, footer].forEach((n) => observer.observe(n));
   // The phone address bar can resize the viewport on every step of a fling.
   // ResizeObserver handles geometry changes. Don't recut every price for height alone.
@@ -604,7 +650,11 @@ export async function pressPlate(root, spring) {
     cancelAnimationFrame(pending);
     cancelReveal();
     clearTimeout(pointerTimer);
+    clearTimeout(engraveTimer);
+    clearTimeout(dischargeTimer);
     pointerTimer = 0;
+    engraveTimer = 0;
+    dischargeTimer = 0;
     impressed = false;
     stats.opening = false;
     cancelAnimationFrame(raf);
@@ -625,7 +675,7 @@ export async function pressPlate(root, spring) {
     io.observe(root);
     canvas.addEventListener("webglcontextlost", stop, { ...options, once: true });
     if (gl.isContextLost()) return stop();
-    measure();
+    measure(true);
     if (!reduce.matches && stats.opening) raf = requestAnimationFrame(intro);
     else {
       reveal = 1;
@@ -690,16 +740,47 @@ function fallback(root) {
   );
 }
 
-function start() {
+export function fallbackPlate() {
   const root = document.querySelector("[data-pressure-plate]");
-  if (root) pressPlate(root, window.smoothScroll).catch(() => fallback(root));
+  document.documentElement.classList.remove("cv-a", "cv-b", "cv-c");
+  if (root) fallback(root);
+  else document.documentElement.classList.remove("press-ready");
 }
-function scheduleStart() {
-  // Hidden background tabs cannot fire rAF; let them compile immediately so the plate is ready on switch.
-  // Visible tabs yield first paint (FCP/LCP) before cold WebGL2 context initialization.
-  if (document.hidden) start();
-  else requestAnimationFrame(() => setTimeout(start, 0));
+
+export function startPlateScene() {
+  const root = document.querySelector("[data-pressure-plate]");
+  if (!root) return;
+  if (!window.smoothScroll) {
+    fallback(root);
+    return;
+  }
+  pressPlate(root, window.smoothScroll).catch(() => fallback(root));
 }
-// A speculative visit can stay hidden longer than the entire opening gesture.
-if (document.prerendering) document.addEventListener("prerenderingchange", scheduleStart, { once: true });
-else scheduleStart();
+export function schedulePlateScene() {
+  if (document.hidden || performance.getEntriesByName("first-contentful-paint").length) {
+    setTimeout(startPlateScene, 0);
+    return;
+  }
+  let started = false;
+  const go = () => { if (!started) { started = true; startPlateScene(); } };
+  const afterPaint = () => requestAnimationFrame(() => setTimeout(go, 0));
+  if (typeof PerformanceObserver === "function") {
+    let po;
+    const timer = setTimeout(() => { po?.disconnect(); afterPaint(); }, 1200);
+    try {
+      po = new PerformanceObserver((list) => {
+        if (list.getEntries().some((e) => e.name === "first-contentful-paint")) {
+          clearTimeout(timer);
+          po.disconnect();
+          afterPaint();
+        }
+      });
+      po.observe({ type: "paint", buffered: true });
+    } catch {
+      clearTimeout(timer);
+      requestAnimationFrame(afterPaint);
+    }
+  } else {
+    requestAnimationFrame(afterPaint);
+  }
+}
