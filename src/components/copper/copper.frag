@@ -204,16 +204,17 @@ vec3 surface(){
   vec3 L=uTorch.xyz-W;float d2=dot(L,L),flick=.8+.2*n(vec2(uClock*17.,3.));
   col+=vec3(.08,.27,.85)*uHot.z*flick*max(dot(N,normalize(L)),0.)/(1.+d2*90.);
   col+=emis;
-  col*=(1.-occl)*(1.-.6*smoothstep(.9,2.6,abs(W.x)));
+  col*=max(1.-occl,0.)*(1.-.6*smoothstep(.9,2.6,abs(W.x)));
   return col;
 }
 
+const float BEAD_END=SOCK+.012, BEAD_RADIUS=.1449;
 // The solder ring just outside a coupling mouth. It runs both ways round from where the wire touches.
 void fillet(float sgn,float fill,float aw,float hot,inout vec3 col){
   if(fill<=0.)return;
   vec3 o=ro,d=rd;o.x*=sgn;d.x*=sgn;
-  const float lo=SOCK,hi=SOCK+.012,k=.83;
-  float A=.1449-k*(o.x-lo);
+  const float lo=SOCK,hi=BEAD_END,k=.83;
+  float A=BEAD_RADIUS-k*(o.x-lo);
   float a=dot(d.yz,d.yz)-k*k*d.x*d.x,b=dot(o.yz,d.yz)+A*k*d.x,h=b*b-a*(dot(o.yz,o.yz)-A*A);
   if(h<=0.||a<=0.)return;
   float t=(-b-sqrt(h))/a,x=o.x+t*d.x;
@@ -390,8 +391,8 @@ vec3 render(vec2 frag){
       float fit=max(uParts.z*(1.-smoothstep(0.,.05,length(uNew))),uParts.y*(1.-smoothstep(0.,.05,length(uOld))));
       if(abs(xw)<SOCK)lum+=fit*(chord(R1,B1,hh)*.6+.34*gauss((hh-R1)/lw)+.2*gauss((hh-B1)/lw)+.3*gauss((abs(xw)-SOCK)/lw)*step(hh,R1));
       float fill=xw>0.?uJoint.x:uJoint.y;
-      float seal=smoothstep(stopX-.003,stopX+.005,abs(xw))*(1.-smoothstep(SOCK,SOCK+.010,abs(xw)));
-      lum+=seal*fill*chord(.1405,R0,hh)*.77;
+      float seal=smoothstep(stopX-.003,stopX+.005,abs(xw))*(1.-smoothstep(SOCK,BEAD_END,abs(xw)));
+      lum+=seal*fill*chord(BEAD_RADIUS,R0,hh)*.77;
       float bore=abs(xw)<stopX?B1:B0;
       float inb=(1.-smoothstep(bore-px*2.,bore,hh))*(abs(xw)<stopX?fit:1.);
       // The centre advances faster than water against the wall. Carry the small

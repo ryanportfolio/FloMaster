@@ -310,7 +310,7 @@ async function run() {
     const frames = () => d.evaluate(() => document.querySelector('#zoom canvas').sceneFrames);
     // It plays by itself, at one pace, through every caption in order.
     await d.waitForFunction(() => document.querySelectorAll('#zoom .step')[1].hasAttribute('data-current'), null, { timeout: 8000 });
-    for (let i = 2; i < 5; i++) {
+    for (let i = 2; i < 4; i++) {
       await d.waitForFunction(index => document.querySelectorAll('#zoom .step')[index].hasAttribute('data-current'), i, { timeout: 8000 });
     }
     // Scrolling on mid-film moves the page but cannot bring the next band up early.
@@ -319,6 +319,7 @@ async function run() {
     check('scrolling on cannot start the next band before the film ends', await d.locator('#zoom').evaluate((el, start) =>
       scrollY > start + 1000 && el.querySelector('canvas').sceneP < 1 && !el.hasAttribute('data-exiting')
       && el.nextElementSibling.nextElementSibling.getBoundingClientRect().top >= innerHeight - 30, start));
+    await d.waitForFunction(() => document.querySelectorAll('#zoom .step')[4].hasAttribute('data-current'));
     await d.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 8000 });
     const duration = Date.now() - began;
     check('the repair finishes in 10 seconds', Math.abs(duration - 10000) <= 500, duration + ' ms');

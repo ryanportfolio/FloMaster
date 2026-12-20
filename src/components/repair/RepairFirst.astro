@@ -70,9 +70,11 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
     const run = () => {
       // A direct jump to the copper film can put this drawing second in the GPU queue.
       // Compiling it offscreen then stalls the film in Firefox. Wait for the return scroll.
-      if (root.getBoundingClientRect().bottom < 0 && document.querySelector("#zoom[data-live]")) {
-        const back = new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting) return;
+      const film = document.querySelector("#zoom:is([data-live], [data-pending]:not([data-ready])) canvas");
+      if (root.getBoundingClientRect().bottom < 0 && film && (film.sceneP ?? 0) < 1) {
+        showPoster();
+        const back = new IntersectionObserver((entries) => {
+          if (!entries[entries.length - 1].isIntersecting) return;
           back.disconnect();
           started = false;
           start();
@@ -134,6 +136,7 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
   /* The drawing fades in when its first frame is ready, as if it had always been there. */
   .rf-stage canvas { opacity: 0; transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
   .rf[data-live] .rf-stage canvas { opacity: 1; }
+  .rf[data-live] .rf-poster[src] ~ canvas { transition: none; }
   .rf-poster:not([src]), .rf[data-live] .rf-poster { display: none; }
 
   .rf-pause {

@@ -321,7 +321,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const wireL = sm(0.612, 0.634, p) * (1 - sm(0.662, 0.682, p)), wireR = sm(0.739, 0.762, p) * (1 - sm(0.784, 0.804, p));
     const solderL = sm(0.635, 0.666, p), solderR = sm(0.763, 0.789, p);
     const windowOpen = sm(0.805, 0.885, p) * (1 - sm(0.945, 0.99, p));
-    const front = mix(-0.67, 0.76, clamp01((p - 0.855) / 0.09));
+    // After the close-up, fill the entire pipe for the full-width underwater view.
+    const front = mix(-0.67, 0.76, clamp01((p - 0.855) / 0.09)) + sm(0.945, 0.99, p) * asp;
 
     // Torch and wire for the socket being worked, placed from the camera that works it.
     const side = p < 0.71 ? -1 : 1, flame = side < 0 ? flameL : flameR, wire = side < 0 ? wireL : wireR;
@@ -444,8 +445,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       if (cued && past < 0.45 * h) started = true;
       const playing = started && p < 1 && past < h;
       if (playing) {
-        // A slow draw must not extend the scroll hold. wake() resets last after a pause.
-        seconds = Math.min(FILM, seconds + elapsed / 1000);
+        // Keep normal playback on time without skipping a whole solder pass after a stall.
+        seconds = Math.min(FILM, seconds + Math.min(elapsed, 250) / 1000);
         p = story(seconds);
         touched = time;
         if (p >= 1) {
