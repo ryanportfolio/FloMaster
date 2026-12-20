@@ -15,15 +15,13 @@ interface Props {
   priority?: boolean;
   class?: string;
   shot?: string | null; // Explicit null marks a real job photo.
-  inline?: boolean; // A span instead of a figure, for places that take only text-level content (a summary).
   art?: { media: string; src: ImageMetadata; widths: number[]; sizes: string };
 }
-const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, inline = false, art } = Astro.props;
-const Tag = inline ? "span" : "figure";
+const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, art } = Astro.props;
 const pf = photoFacts[fact];
 const artImg = art ? await getImage({ src: art.src, widths: art.widths.filter((w) => w <= art.src.width), format: "webp", quality: 72 }) : null;
 ---
-<Tag class:list={["photo", cls]}>
+<figure class:list={["photo", cls]}>
   <picture>
     {art && artImg && <source media={art.media} srcset={artImg.srcSet.attribute} sizes={art.sizes} type="image/webp" />}
     <Image
@@ -39,7 +37,7 @@ const artImg = art ? await getImage({ src: art.src, widths: art.widths.filter((w
     />
   </picture>
   {!isPublicBuild && shot !== null && <span class="photo-tag">Replace with a real photo · {pf.code}{shot ? `: ${shot}` : ""}</span>}
-</Tag>
+</figure>
 <style>
   .photo { display: block; position: relative; margin: 0; overflow: hidden; }
   .photo picture { display: contents; }

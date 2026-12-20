@@ -98,7 +98,7 @@ const listed: Partial<Record<FactKey, string[]>> = {
   // src/components/AboutRows.astro (steps) plus the labor warranty line
   workPromises: [
     "Cause will be found before naming a price",
-    "You get repair and replacement prices side by side, and you choose",
+    "You get repair and replacement prices side by side",
     "I show you the old part and explain what failed",
     "Drop cloths down, mess cleaned up, everything tested before I leave",
     `${facts.laborWarranty.value} on every job`,
