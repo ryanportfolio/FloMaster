@@ -14,7 +14,6 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
   <div class="wrap cbh-grid" id={id}>
     <div>
       <h2 id={`${id}-h`}>Contact</h2>
-      <p class="lead">Leave your number anytime and I'll call you back about bigger jobs, prices, or a time that suits you better</p>
       <a class="hull num" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>
     </div>
     <CallbackForm id={formId} />
@@ -50,7 +49,6 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
   .cbh h2 { font-size: var(--step-3); }
   /* The home page sets the heading twice as large. */
   .cbh--wave h2 { font-size: calc(var(--step-3) * 2); line-height: 1; letter-spacing: -0.02em; }
-  .cbh .lead { color: var(--ink); max-width: 30ch; }
   .hull { display: inline-block; margin-top: 0.75rem; font: 800 clamp(2.25rem, 1.4rem + 3.4vw, 4rem)/1.05 var(--font-slab); letter-spacing: -0.01em; color: var(--navy-900); text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: 4px; text-underline-offset: 0.18em; text-decoration-skip-ink: none; white-space: nowrap; }
   .hull:hover { text-decoration-color: var(--navy); }
   .hull:focus-visible { outline-offset: 6px; }
