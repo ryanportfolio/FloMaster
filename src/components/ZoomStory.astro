@@ -220,6 +220,14 @@ const stages = [
     padding-block: 1.5rem clamp(1rem, 5cqh, 4rem);
     background: linear-gradient(transparent, #0b1721bd 22%, #0b1721f5);
   }
+  /* Leave the burner visible to the right of the desktop caption. */
+  @media (min-width: 900px) {
+    .copper[data-live] .record {
+      padding-top: 5rem;
+      background: radial-gradient(ellipse 62% 100% at left bottom, #0b1721 20%, #0b1721d9 58%, transparent),
+                  linear-gradient(transparent, #0b172133);
+    }
+  }
   .readout { width: min(34rem, 55%); min-width: 0; }
   .index { color: #d1dfe3; gap: 1.5em; }
   .count { font-variant-numeric: tabular-nums; color: #e8ddd1; }
@@ -277,14 +285,14 @@ const stages = [
   @media (max-width: 899px) {
     /* Share the site’s mobile bar allowance; keep hardware insets additive. */
     .copper { --cta: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
-    .copper[data-live] .record { padding-block: 1rem; }
+    .copper[data-live] .record { padding-block: 1rem 2rem; }
   }
   @media (max-width: 600px) and (orientation: portrait) {
     .record { display: grid; gap: .55rem; }
     .readout { width: 100%; }
   }
   @media (max-height: 580px) and (orientation: landscape) {
-    .copper[data-live] .record { padding-block: .6rem 1rem; }
+    .copper[data-live] .record { padding-block: .6rem 1.75rem; }
     .readout { width: 53%; }
     .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }
   }

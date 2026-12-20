@@ -36,7 +36,21 @@ const repairBoot = minifyInlineJs("repair-first-boot", `(() => {
   const start = () => {
     if (started) return;
     started = true;
-    const run = () => import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    const run = () => {
+      const film = document.querySelector("#zoom:is([data-live], [data-pending]:not([data-ready])) canvas");
+      if (root.getBoundingClientRect().bottom < 0 && film && (film.sceneP ?? 0) < 1) {
+        showPoster();
+        const back = new IntersectionObserver((entries) => {
+          if (!entries[entries.length - 1].isIntersecting) return;
+          back.disconnect();
+          started = false;
+          start();
+        });
+        back.observe(root);
+        return;
+      }
+      return import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+    };
     window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
   };
   const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
@@ -117,6 +131,7 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
   /* The drawing fades in when its first frame is ready, as if it had always been there. */
   .rf-stage canvas { opacity: 0; transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
   .rf[data-live] .rf-stage canvas { opacity: 1; }
+  .rf[data-live] .rf-poster[src] ~ canvas { transition: none; }
   .rf-poster:not([src]), .rf[data-live] .rf-poster { display: none; }
 
   .rf-pause {
