@@ -91,6 +91,7 @@ export default defineConfig({
   integrations: [
     sceneIntegration("copper", "src/components/copper/scene.ts", "scene"),
     sceneIntegration("repair", "src/components/repair/scene.ts", "repair-scene"),
+    sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
   ],
   build: {
     // Small static site: inlining the CSS removes the only render-blocking request.

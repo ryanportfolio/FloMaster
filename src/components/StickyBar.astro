@@ -9,6 +9,7 @@ import { facts } from "../data/facts";
   <a class="btn btn--signal" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call</a>
   <a class="btn btn--primary" href="/book"><Icon name="calendar" /> Book</a>
 </div>
+<script is:inline>if("IntersectionObserver"in window&&document.querySelector("[data-hero-actions]")){let b=document.currentScript.previousElementSibling;if(b){b.classList.add("is-cold","is-waiting");b.inert=true;}}</script>
 
 <script>
   const bar = document.querySelector<HTMLElement>("[data-sticky]");

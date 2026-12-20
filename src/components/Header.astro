@@ -4,6 +4,8 @@ import Icon from "./Icon.astro";
 import TagSwitch from "./TagSwitch.astro";
 import Fact from "./Fact.astro";
 import { facts, isPublicBuild } from "../data/facts";
+interface Props { plate?: boolean }
+const { plate = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const nav = [
   { href: "/residential", label: "Home services" },
@@ -44,13 +46,31 @@ const nav = [
     </div>
   </div>
 </header>
-<div class="license-band on-navy">
-  <p class="license wrap">
-    <span class="cls"><Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact></span>
-    <span class="wide" aria-hidden="true">·</span>
-    <span>Master Plumber</span>
-  </p>
-</div>
+{plate ? (
+  <>
+    <div data-scroll-layer>
+      <div data-scroll-content>
+        <div class="license-band on-navy">
+          <p class="license wrap">
+            <span class="cls"><Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact></span>
+            <span class="wide" aria-hidden="true">·</span>
+            <span>Master Plumber</span>
+          </p>
+        </div>
+        <slot />
+      </div>
+    </div>
+    <div data-scroll-spacer aria-hidden="true"></div>
+  </>
+) : (
+  <div class="license-band on-navy">
+    <p class="license wrap">
+      <span class="cls"><Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact></span>
+      <span class="wide" aria-hidden="true">·</span>
+      <span>Master Plumber</span>
+    </p>
+  </div>
+)}
 
 <style>
   /* The bar sticks to the top while scrolling; the license line under it scrolls away. */

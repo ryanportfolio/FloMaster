@@ -6,3 +6,7 @@ declare module "virtual:repair-scene-url" {
   const url: string;
   export default url;
 }
+declare module "virtual:plate-scene-url" {
+  const url: string;
+  export default url;
+}

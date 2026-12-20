@@ -50,7 +50,7 @@ function advance(x, v, dt) {
   return [cSlow * eSlow + cFast * eFast, slow * cSlow * eSlow + fast * cFast * eFast];
 }
 
-export function mountSmoothScroll(layer, spacer, width = '100vw') {
+export function mountSmoothScroll(layer, spacer, width = '100vw', knownHeight = 0) {
   if (!layer || !spacer) throw new TypeError('mountSmoothScroll needs a layer and a spacer');
   const savedLayerStyle = layer.getAttribute('style');
   const savedSpacerStyle = spacer.getAttribute('style');
@@ -62,6 +62,7 @@ export function mountSmoothScroll(layer, spacer, width = '100vw') {
   let target = 0;
   let native = 0;
   let maxScroll = 0;
+  let lastHeight = 0;
   let frame = 0;
   let lastTime = 0;
   let pointerDown = false;
@@ -69,9 +70,10 @@ export function mountSmoothScroll(layer, spacer, width = '100vw') {
   const clampTarget = value => Math.min(0, Math.max(-maxScroll, value));
   // Scroll range for clamping overscroll (elastic scrolling reports positions past either end).
   // The smaller viewport height errs long, so a collapsing mobile toolbar never cuts the bottom off.
-  const updateRange = () => {
+  const updateRange = (knownTotal) => {
     const root = document.documentElement;
-    maxScroll = Math.max(0, root.scrollHeight - Math.min(innerHeight, root.clientHeight));
+    const total = knownTotal || root.scrollHeight;
+    maxScroll = Math.max(0, total - Math.min(innerHeight, root.clientHeight));
   };
   const render = () => {
     layer.style.transform = `translateY(${position}px) translateZ(0)`;
@@ -106,17 +108,21 @@ export function mountSmoothScroll(layer, spacer, width = '100vw') {
   };
   // Document length and scroll range follow the layer's height (fonts, images, sections
   // mounting, width changes). ResizeObserver delivers before paint, so the spacer never lags.
-  const measure = () => {
-    spacer.style.height = `${layer.getBoundingClientRect().height}px`;
-    updateRange();
+  const measure = (entries) => {
+    const h = entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? layer.getBoundingClientRect().height;
+    if (Math.abs(h - lastHeight) < 0.5) return;
+    lastHeight = h;
+    spacer.style.height = `${h}px`;
+    updateRange(h);
   };
 
   // Hold the document length while the layer leaves the flow, so the browser has no reason to
   // clamp the current scroll position; then size the spacer to the fixed layer.
   const start = scrollY;
-  spacer.style.height = `${layer.getBoundingClientRect().height}px`;
+  lastHeight = knownHeight || layer.getBoundingClientRect().height;
+  spacer.style.height = `${lastHeight}px`;
   Object.assign(layer.style, {position: 'fixed', top: '0', left: '0', width, display: 'flex', flexDirection: 'column'});
-  measure();
+  updateRange(lastHeight);
   // Mounting mid-page (reload, restored history) starts at rest on the current position.
   native = scrollY;
   target = position = state = clampTarget(-native);
