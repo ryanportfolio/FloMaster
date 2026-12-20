@@ -12,12 +12,14 @@
 import Logo from "./Logo.astro";
 import Fact from "./Fact.astro";
 import { facts } from "../data/facts";
-interface Props { title: string; id: string; sub?: string; form?: "plumber" | "title"; class?: string }
-const { title, id, sub, form, class: cls } = Astro.props;
+// With `head={false}` nothing is printed above the rows; the title only names the section for
+// screen readers.
+interface Props { title: string; id: string; sub?: string; form?: "plumber" | "title"; head?: boolean; class?: string }
+const { title, id, sub, form, head = true, class: cls } = Astro.props;
 ---
 <div class:list={["stack", cls]}>
-  <section class="slip" aria-labelledby={`${id}-t`}>
-    {form ? (
+  <section class="slip" aria-labelledby={head ? `${id}-t` : undefined} aria-label={head ? undefined : title}>
+    {!head ? null : form ? (
       <>
         <div class="fhead">
           <Logo dark class="fhead-logo" />

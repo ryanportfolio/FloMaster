@@ -4,22 +4,20 @@
 import ServiceHours from "./ServiceHours.astro";
 import Fact from "./Fact.astro";
 import FactBlock from "./FactBlock.astro";
-import { dpor } from "../data/faq";
 interface Props { id: string }
 const { id } = Astro.props;
 ---
-{id === "q-callout" && <p>The call-out fee for any job is <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Every other fee is on the <a href="/pricing">price page</a>; if it isn't listed, I don't charge it.</p>}
+{id === "q-callout" && <p>The call-out fee for any job is <Fact k="calloutFee" />, <Fact k="calloutCredited" />. Every other fee is on the <a href="/pricing">price page</a>.</p>}
 {id === "q-hourly" && <p><Fact k="pricingModel" /></p>}
 {id === "q-card" && <p>Yes. I add <Fact k="cardFee" /> for card payments. <Fact k="payment" />.</p>}
 {id === "q-change" && <FactBlock k="quoting"><p>Not without asking you. If I find something new, I stop, show you, and give you the price before going further.</p></FactBlock>}
 
-{id === "q-callback" && <><p>I call you back <Fact k="callback" />. Outside those hours, I call <Fact k="callbackAfterHours" />.</p><ServiceHours /></>}
+{id === "q-callback" && <><p>I'll try to connect <Fact k="callback" />. Outside those hours, I call <Fact k="callbackAfterHours" />.</p><ServiceHours /></>}
 {id === "q-windows" && <p>You pick a <Fact k="windows" text="two-hour window" /> when you book. I text to confirm, again the evening before, and when I'm on my way with how long I'll be.</p>}
 {id === "q-late" && <p>Emergencies sometimes push my day back. If that happens I text you as soon as I know, with a new time or the option to rebook.</p>}
-{id === "q-cancel" && <p><Fact k="cancellation" />. Reply to any of my texts or call.</p>}
+{id === "q-cancel" && <p><Fact k="cancellation" />.</p>}
 
 {id === "q-night" && <p><Fact k="emergency247" />. After hours, I reply <Fact k="callbackAfterHours" />.</p>}
 {id === "q-afterhours" && <p>Visits cost <Fact k="afterHoursFee" /> <Fact k="afterHoursWhen" />. The <a href="/pricing">price page</a> lists it with every other fee.</p>}
 
 {id === "q-fail" && <p><Fact k="laborWarranty" />: I come back and fix it at no charge. Parts carry the <Fact k="partsWarranty" text="manufacturer's warranty, and I handle the claim" />. <a href="/pricing#guarantee">Full guarantee</a></p>}
-{id === "q-licensed" && <p>Yes. Virginia Master Plumber; check it on the <a href={dpor} rel="noopener">Virginia DPOR license lookup</a>. <Fact k="bonded" /> and <Fact k="insurance" text="insured" />.</p>}
