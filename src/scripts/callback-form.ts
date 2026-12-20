@@ -72,10 +72,11 @@ if (!win.__fmCallbackInit) {
           phone.focus();
           return;
         }
-        await send(
+        const sent = await send(
           { type: "callback", phone: phone.value, what: form.querySelector("textarea")!.value },
           "Callback request sent.",
         );
+        if (sent) form.dispatchEvent(new Event("callback-sent", { bubbles: true }));
       });
       // Enable submit only after the client handler is bound so a fast submit can never trigger a native POST.
       btn.disabled = false;

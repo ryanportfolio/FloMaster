@@ -1,5 +1,7 @@
 /* A single task surface. The desktop rail becomes a short recap on phones. */
 .visit {
+  position: relative;
+  isolation: isolate;
   --blue: #12568f;
   --rail: var(--navy);
   --edge: clamp(1.15rem, 5vw, 2rem);
@@ -70,6 +72,44 @@
 .visit #callback h1 { margin-top: 1.5rem; }
 .visit #callback .cbf { padding: 0; border: 0; box-shadow: none; background: transparent; }
 .visit #callback .cbf-h { display: none; }
+.blueprint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.blueprint > svg { display: block; width: 100%; overflow: visible; }
+.blueprint-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--navy);
+  background: transparent;
+  margin-top: 1rem;
+  cursor: pointer;
+}
+.blueprint-toggle[aria-pressed="true"] path:first-child,
+.blueprint-toggle[aria-pressed="false"] path:last-child { display: none; }
+@media (max-width: 899px) {
+  .blueprint { max-width: 40rem; margin: auto; opacity: .285; }
+  .blueprint.editing { opacity: .14; }
+  .blueprint > svg { position: absolute; right: 0; top: 0; width: 420px; max-width: none; }
+  .blueprint::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(#fffefa, #fffefabf 45px, transparent 100px, transparent 285px, #fffefa94 333px 390px, transparent 454px),
+      linear-gradient(90deg, #fffefac2, #fffefa9e 57%, transparent 81%);
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .blueprint { transition: opacity .22s; }
+}
 @media (max-width: 364px) {
   .visit .call-link svg { display: none; }
   .visit .call-link { font-size: .9rem; }
@@ -84,6 +124,14 @@
     background: linear-gradient(to right, var(--rail) var(--rail-width), #fffefa var(--rail-width));
   }
   .visit-head { max-width: none; padding: 1.7rem var(--gutter); }
+  .blueprint { width: var(--rail-width); padding-top: max(0px, 100px - var(--rail-width) * .215); }
+  .blueprint-toggle {
+    position: absolute;
+    top: 1.8rem;
+    left: calc(var(--rail-width) - 3.25rem);
+    color: white;
+    margin: 0;
+  }
   .visit .visit-logo { --logo-text: white; --logo-dark: var(--sky-300); height: clamp(1.65rem, 3vw, 2.1rem); }
   .visit-head a:first-child { color: white; }
   .visit [data-book] {
