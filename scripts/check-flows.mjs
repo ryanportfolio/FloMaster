@@ -12,7 +12,7 @@ let step = "start preview";
 const results = [];
 const check = (name, ok, detail = "") => { step = name; results.push({ name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` (${detail})` : ""}`); };
 const withTimeouts = (page) => { page.setDefaultTimeout(timeout); page.setDefaultNavigationTimeout(timeout); return page; };
-const openTiming = "I'll call you back within 1 hour during working hours.";
+const openTiming = "I'll text / call you back within 1 hour during working hours";
 const closedTiming = "It's outside my working hours. I'll call you back within 24 hours.";
 
 async function run() {
