@@ -297,7 +297,8 @@ export function initChart(root: HTMLElement): Chart {
     return cand.filter(clear).sort((a, b) => rank(a) - rank(b));
   }
   function labelSet(c: Cam, p: Plan | null): Set<Label> {
-    if (!p) return new Set([...restSet].filter((l) => sited(l, c, [l.bx, l.by])));
+    // Before an answer every covered city keeps its name; only a name on the water may be left out.
+    if (!p) return new Set([...restSet].filter((l) => l.city || sited(l, c, [l.bx, l.by])));
     const out = new Set<Label>(), taken: Box[] = [];
     const mb = markBoxOf(p, 3);
     if (mb) taken.push(mb);
