@@ -94,7 +94,7 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
     font: 700 1rem/1.3 var(--font-body); color: var(--vs-line);
   }
   .vs-state::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
-  [aria-pressed="true"] .vs-state { background: var(--vs-line); color: var(--navy-950); }
+  [aria-pressed="true"] .vs-state { background: var(--vs-line); color: var(--vs-on, var(--navy-950)); }
   [aria-pressed="true"] .vs-state::before { background: transparent; }
 
   /* The drawing: even outlines, flat tones, light from the top left. */
