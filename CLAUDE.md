@@ -38,7 +38,7 @@ A clean `npm run build`, then the checks in `.claude/reference/commands.md` that
 
 ## Environment & deploy target
 
-Hosted on Vercel, with email through Resend and storage in Upstash. Merging to `main` does not publish: see `.claude/reference/deployment.md`.
+Hosted on Vercel, with email through Resend and a request counter in Upstash. Merging to `main` does not publish: see `.claude/reference/deployment.md`.
 
 - flomastersva.com stays open without a password (user decision, 2026-12-22) and `noindex` until launch. Any other review deployment must be private (password or access control) and `noindex`.
 - Placeholder phone numbers use the fictional 555-0100 to 555-0199 range.

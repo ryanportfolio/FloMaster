@@ -77,16 +77,6 @@ export const photoFacts = {
   beforeAfter: f("P28", "Before and after", "AI-generated stand-in", "Can you photograph one real job in four shots from the same spot (the problem, the cause up close, the repair, the finished test), and will that customer agree to them being shown?", ["Home", "Service pages"]),
 };
 
-export const allFacts: Fact[] = (() => {
-  const seen = new Set<string>();
-  return [...Object.values(facts), ...Object.values(photoFacts)].filter(x => {
-    const k = x.code + x.label;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-})();
-
 export { workingHours } from "./requestRules.js";
 export const hoursRows = [
   { d: "Mon, Tue", t: "12PM - 5PM" },

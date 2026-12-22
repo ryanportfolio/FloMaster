@@ -1,8 +1,7 @@
 // Load reveal checks (src/scripts/reveal.js, global.css "Load reveal") in headed Chrome, phone and
 // desktop: tier order as it shows on screen, the first screen at rest by the planned end, no layout
 // shift, presented frames at 4x CPU on phone, no script, reduced motion (the same reveal plays),
-// taps on Call during the reveal, the X-ray find, the sticky bar and the admin
-// page left out. Run after `astro build`.
+// taps on Call during the reveal, the X-ray find and the sticky bar. Run after `astro build`.
 // CHECK_BASE=http://localhost:<port> runs the checks against another served build.
 import fs from "node:fs";
 import os from "node:os";
@@ -257,16 +256,6 @@ try {
     await page.waitForTimeout(500);
     const after = await page.evaluate(() => document.querySelector("[data-sticky]").classList.contains("is-waiting"));
     check("phone /: sticky bar waits for the hero actions, then shows", waiting && !after, `at load ${waiting ? "waiting" : "shown"}, after scroll ${after ? "waiting" : "shown"}`);
-    await ctx.close();
-  }
-
-  // 9. The admin page has no reveal
-  {
-    const ctx = await browser.newContext(phone);
-    const page = await ctx.newPage();
-    await page.goto(base + "/antonio-1q79h4to", { waitUntil: "load" });
-    const s = await page.evaluate(() => ({ rv: document.documentElement.classList.contains("fm-rv"), api: !!window.fmReveal }));
-    check("admin page: no load reveal", !s.rv && !s.api);
     await ctx.close();
   }
 } finally {
