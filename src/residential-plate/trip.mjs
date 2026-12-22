@@ -197,5 +197,5 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   const opens = phone ? [fee, leaks, heater, tub, drains, sewer].map((b) => A(b.bottom, 0.8)) : [leaks, heater, tub, drains, sewer, order].map((b) => A(b.top, 0.74));
   const scenes = phone ? [S.meter - 1.2, S.cold + 0.6, S.wall + 0.4, S.trap - 3.2, S.root - 1.8] : [S.riser - 0.6, S.cold + 1.2, S.valve - 1.6, S.trap - 1.2, S.lateral + 3];
   const chapters = [{ y: -1e9, c: 0 }, ...opens.map((y, i) => ({ y, c: i < 5 ? read((keys.find((k) => k.s >= scenes[i] - 0.01) ?? keys.at(-1)).y, 0, 1) : end.c }))];
-  return { pose, keys, pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
+  return { pose, keys, marks: ys.map((y) => read(y, 0, 1)), pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
 }

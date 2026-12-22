@@ -93,6 +93,7 @@ uniform float near;
 out vec4 o;
 float rnd(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
+float hump(float d){return exp(-d*d);}
 void main(){
   float s=m.x,v=m.y,w=m.z,u=g.w,soft=m.w,full=g.x,ny=g.y,t=run.y,px=w*cam.z,aa=1.3/max(px,1.),pool=step(5.,full);
   float x=(run.x-s)/w,fine=smoothstep(4.,13.,px);
@@ -114,10 +115,10 @@ void main(){
   // Threads of light drawn out along the current, and a steady sheen on the lit side.
   float thread=smoothstep(.60,.86,ns(p*vec2(.75,3.6)+vec2(3.,bend*2.)));
   c+=vec3(.42,.72,.86)*thread*.62*fine*(.35+.65*round);
-  float sheen=exp(-pow((v-g.z*.5)/.13,2.))*(.35+.75*n);
+  float sheen=hump((v-g.z*.5)/.13)*(.35+.75*n);
   c+=vec3(.62,.84,.94)*sheen*.55*mix(.5,1.,fine)*(1.-pool);
   // The surface, and the broken white water at the front.
-  float skin=exp(-pow(over/(aa+.045),2.))*(1.-pool)*(1.-soft);
+  float skin=hump(over/(aa+.045))*(1.-pool)*(1.-soft);
   c=mix(c,vec3(.86,.96,1.),skin*.75);
   float froth=smoothstep(5.5,.3,x)*(1.-pool),grain=ns(vec2(u*3.2-t*1.8,v*4.+t*.7))*.6+ns(vec2(u*7.-t*3.,v*8.))*.4;
   c=mix(c,vec3(.93,.98,1.),froth*smoothstep(.50-.16*froth,.86-.1*froth,grain)*.8*mix(.6,1.,fine));

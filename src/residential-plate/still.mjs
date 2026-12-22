@@ -66,6 +66,6 @@ export function still(name) {
     one.forEach((p, i) => { const a = px(p), b = px(two[i]); if (near(a) || near(b)) runs.at(-1).push([a, b]); else if (runs.at(-1).length) runs.push([]); });
     return runs.filter((r) => r.length > 1).map((r) => [...thin(r.map((q) => q[0])), ...thin(r.map((q) => q[1])).reverse()]);
   });
-  const wet = `<path fill="#1c6ea6" fill-opacity=".85" d="${banks.map((o) => "M" + o.map((q) => q.map((v) => +v.toFixed(1)).join(" ")).join("L") + "Z").join("")}"/>`;
+  const wet = `<path fill="#48aef2" fill-opacity=".3" d="${banks.map((o) => "M" + o.map((q) => q.map((v) => +v.toFixed(1)).join(" ")).join("L") + "Z").join("")}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${wet}${paths(0)}${paths(1)}</g></svg>`;
 }
