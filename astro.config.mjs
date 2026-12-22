@@ -98,6 +98,7 @@ export default defineConfig({
     sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
     sceneIntegration("plate-worker", "src/residential-plate/worker.mjs", "plate-worker"),
     sceneIntegration("hull-check", "src/components/hull-check.ts", "hull-check"),
+    sceneIntegration("callback-form", "src/scripts/callback-form.ts", "callback-form"),
   ],
   build: {
     // Small static site: inlining the CSS removes the only render-blocking request.

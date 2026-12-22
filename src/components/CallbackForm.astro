@@ -3,12 +3,27 @@
 // Working hours are judged in Virginia time, not the visitor's clock.
 import Fact from "./Fact.astro";
 import { workingHours } from "../data/facts";
-import { bundleInlineScript } from "../scripts/inline-bundle";
-interface Props { id: string; urgent?: boolean }
-const { id, urgent = false } = Astro.props;
-const callbackScript = await bundleInlineScript("callback-form.ts");
+import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
+import callbackUrl from "virtual:callback-form-scene-url";
+interface Props { id: string; urgent?: boolean; lazy?: boolean }
+const { id, urgent = false, lazy = false } = Astro.props;
+const callbackScript = lazy
+  ? minifyInlineJs("callback-boot-lazy", `(() => {
+      const f = document.querySelector("[data-callback][data-cb-url]");
+      if (!f) return;
+      const u = f.dataset.cbUrl;
+      let p = null;
+      const load = () => (p ||= import(u).catch(() => { p = null; }));
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "150% 0px" });
+        io.observe(f);
+        f.addEventListener("focusin", load, { capture: true, once: true });
+        f.addEventListener("pointerdown", load, { capture: true, once: true, passive: true });
+      } else load();
+    })();`)
+  : await bundleInlineScript("callback-form.ts");
 ---
-<form class="cbf panel" data-callback novalidate method="post" action="/book#callback" data-hours={JSON.stringify(workingHours)}>
+<form class="cbf panel" data-callback data-cb-url={lazy ? callbackUrl : undefined} novalidate method="post" action="/book#callback" data-hours={JSON.stringify(workingHours)}>
   <h3 class="cbf-h">Ask for a callback</h3>
   {urgent && <p>Leave a message anytime. I can't guarantee an immediate response.</p>}
   <div class="field">

@@ -17,7 +17,7 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
       <h2 id={`${id}-h`}>Contact</h2>
       <a class="hull num" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>
     </div>
-    <CallbackForm id={formId} />
+    <CallbackForm id={formId} lazy={waveTop} />
   </div>
 </section>
 
