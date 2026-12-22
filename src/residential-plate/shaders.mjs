@@ -23,7 +23,7 @@ float after(float s){return smoothstep(-.4,.9,path.x-s);}
 vec2 place(vec2 p,vec2 m,float s){
   if(s>=0.&&kind<.5){
     float g=(s-path.x)/path.y,k=exp(-g*g),v=abs(r.x),o=max(k*.8,after(s)*.24);
-    return p+m*(sign(r.x)*(o+(1.-o)*v)-r.x)*path.z*step(.001,v);
+    return p+m*(sign(r.x)*(o+(1.-o)*v)-r.x)*step(.001,v);
   }
   vec2 e=p-drop.xy;
   float l=length(e)+1e-4;

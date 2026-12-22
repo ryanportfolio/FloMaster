@@ -4,7 +4,7 @@ import { layout } from "./plan.mjs";
 import { labels } from "./labels.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
-import { FLOATS, write } from "./pack.mjs";
+import { FLOATS, pack, write } from "./pack.mjs";
 import { FRAG, VERT } from "./shaders.mjs";
 
 const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"];
@@ -38,8 +38,13 @@ async function build(gl) {
 }
 
 // The lines are cut in a worker (this same file, loaded a second time), so the page stays free.
-const cut = (tall) => new Promise((ok, no) => {
+if (typeof document === "undefined") self.onmessage = ({ data }) => {
+  const sheet = pack(data);
+  self.postMessage(sheet, [sheet.data]);
+};
+const cut = (tall, signal) => new Promise((ok, no) => {
   const w = new Worker(import.meta.url, { type: "module" });
+  signal.addEventListener("abort", () => { w.terminate(); no(Error("plate no longer needed")); }, { once: true });
   w.onmessage = ({ data }) => { w.terminate(); ok(data); };
   w.onerror = () => { w.terminate(); no(Error("plate worker failed")); };
   w.postMessage(tall);
@@ -51,17 +56,22 @@ export async function pressPlate(root, spring, fallback) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "default" });
   if (!gl) return fallback(root);
   const stop = new AbortController(), on = { signal: stop.signal };
-  let phone = innerWidth < 851, program, sheet, running = false;
+  let phone = innerWidth < 851, program, sheet, running = false, job = new AbortController();
   // A context lost while the lines are still being cut must end in the still drawings too.
   const end = () => {
     if (stop.signal.aborted) return;
     stop.abort();
+    job.abort();
     if (running) close();
     fallback(root);
+    // Hand the graphics memory back; nothing draws here again.
+    if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
   canvas.addEventListener("webglcontextlost", end, { ...on, once: true });
+  // The reader can also ask for less motion while the plate is still loading.
+  for (const q of [reduce, forced]) q.addEventListener("change", () => { if (q.matches) end(); }, on);
   try {
-    [program, sheet] = await Promise.all([build(gl), cut(phone)]);
+    [program, sheet] = await Promise.all([build(gl), cut(phone, job.signal)]);
   } catch (e) {
     if (!stop.signal.aborted) console.warn("Plate: still drawing kept.", e);
     return end();
@@ -139,7 +149,7 @@ export async function pressPlate(root, spring, fallback) {
     gl.uniform4f(u.cam, v.cx, v.cy, v.z, (phone ? 2.1 : 2.7) * (1 + 0.28 * Math.min(1, Math.max(0, v.z - 100) / 60)));
     gl.uniform4f(u.view, w, h, ratio, pitch);
     gl.uniform4f(u.drop, v.at[0], v.at[1], d.r, 1);
-    gl.uniform4f(u.path, v.s, d.r * 2.5, l.radius(v.s) || 1, reveal);
+    gl.uniform4f(u.path, v.s, d.r * 2.5, 0, reveal);
     gl.uniform3fv(u.ink, ink);
     // Whole objects only: one that the words (or the edge of a picture) would cut into is left out.
     const shown = v.show, keep = (name) => shown.reduce((a, o) => (o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
@@ -148,7 +158,7 @@ export async function pressPlate(root, spring, fallback) {
       const X0 = w / 2 + (box[0] - v.cx) * v.z, X1 = w / 2 + (box[2] - v.cx) * v.z, Y0 = h / 2 - (box[3] - v.cy) * v.z, Y1 = h / 2 - (box[1] - v.cy) * v.z, all = (X1 - X0) * (Y1 - Y0) || 1;
       const part = (a, b, c, d) => (Math.max(0, Math.min(X1, c) - Math.max(X0, a)) * Math.max(0, Math.min(Y1, d) - Math.max(Y0, b))) / all;
       let hid = 0;
-      for (const b of blocks) hid += part(b[0], b[1] - hold - 14, b[2] + 14, b[3] - hold + 14);
+      for (const b of blocks) hid += part(b[0] - 14, b[1] - hold - 14, b[2] + 14, b[3] - hold + 14);
       if (phone) hid = Math.max(hid, 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0));
       // A phone picture has one subject; the rest of the furniture belongs to the whole house.
       const others = phone ? 1 - Math.min(1, Math.max(0, (v.z - 12) / 8)) : 1;
@@ -228,12 +238,14 @@ export async function pressPlate(root, spring, fallback) {
   let shape = 0;
   const resize = async () => {
     const narrow = innerWidth < 851, turn = ++shape;
+    job.abort();
+    job = new AbortController();
     if (narrow !== phone) {
       // The old drawing does not fit the new layout: clear it until the new lines are cut.
       trip = null;
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const a of names) { a.on = false; a.e.className = ""; }
-      try { const next = await cut(narrow); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { return end(); }
+      try { const next = await cut(narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
       l = layout(phone);
       gl.bindBuffer(gl.ARRAY_BUFFER, lines);
@@ -247,7 +259,6 @@ export async function pressPlate(root, spring, fallback) {
   running = true;
   addEventListener("resize", () => { if (h !== innerHeight) resize(); }, on);
   document.addEventListener("visibilitychange", () => { frame(performance.now()); wake(); }, on);
-  for (const q of [reduce, forced]) q.addEventListener("change", () => { if (q.matches) end(); }, on);
   tag();
   measure();
   if (scroll > innerHeight * 0.4) reveal = 1;

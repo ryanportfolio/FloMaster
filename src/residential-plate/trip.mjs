@@ -25,7 +25,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   const { S, P } = l, phone = l.tall, u = phone ? clamp(w / 390, 0.8, 1.7) : Math.min(w / 1440, h / 860), keys = [], windows = [];
   const { fee, services, order, actions } = blocks, [leaks, heater, tub, drains, sewer] = services;
   // Scroll position that puts page height `at` at fraction f of the visible screen.
-  const hi = phone ? head : 0, lo = phone ? foot : h, edge = phone ? 48 / (lo - hi) : 0, A = (at, f) => at - mix(hi, lo, clamp(f, edge, 1 - edge));
+  const hi = phone ? head : 0, lo = phone ? foot : h, edge = phone ? Math.min(0.45, 48 / Math.max(1, lo - hi)) : 0, A = (at, f) => at - mix(hi, lo, clamp(f, edge, 1 - edge));
 
   // A key is a scroll position, a place on the route, a scale and a spot for the drop:
   //   { x, f }      stands at that spot of the screen (fractions of it)
@@ -37,7 +37,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   };
   const box = phone ? [-1, -23.2, 53.6, 76] : [-1.2, -12.4, 98.6, 55.2];
   const fit = (x0, y0, x1, y1, ax, page) => {
-    const z = Math.min((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (box[3] - box[1])), bw = (box[2] - box[0]) * z, mid = (y0 + y1) / 2;
+    const z = Math.max(0.5, Math.min((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (box[3] - box[1]))), bw = (box[2] - box[0]) * z, mid = (y0 + y1) / 2;
     return { z, spot: { F: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], x: (mix(x0, x1 - bw, ax) + bw / 2) / w, ...(page ? { page: mid } : { f: mid / h }) } };
   };
   const at = (s, dx = 0, dy = 0) => { const q = l.point(s); return [q[0] + dx, q[1] + dy]; };
@@ -48,7 +48,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     // subject to a gap. Beside the words there is only the pipe with the drop in it.
     const wide = w > h, gap = (a, b) => ({ top: a, bottom: b, mid: (a + b) / 2, tall: b - a });
     const g = [gap(fee.bottom, leaks.top), gap(leaks.bottom, heater.top), gap(heater.bottom, tub.top), gap(tub.bottom, drains.top), gap(drains.bottom, sewer.top), gap(sewer.bottom, order.top)];
-    const first = wide ? fit(w * 0.5, 4, w - 12, h - lead - 4, 0.6, true) : fit(8, actions + 14, w - 8, h - lead - 4, 0.74, true);
+    const first = wide ? fit(w * 0.5, 4, w - 12, h - lead - 4, 0.6, true) : fit(8, actions + 14, w - 8, Math.max(h - lead - 4, actions + 174), 0.74, true);
     // The last picture reaches down beside the short first lines of the last heading.
     const house = { top: g[5].top + 6, bottom: order.free - 2 }, last = fit(6, house.top, w - 4, house.bottom, 1, true);
     const hero = wide ? (h - lead) / 2 : (actions + fee.top) / 2, strip = (f) => ({ x: L, f }), ride = (i) => ({ x: L, page: g[i].mid });
@@ -59,7 +59,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     key(h * 0.05, 0.1, first.z, first.spot);
     key(A(hero, 0.45), S.tap * 0.35, zm, main);
     key(A(hero, 0.33), S.tap + 0.2, zm, main);
-    open(wide ? -1e3 : actions, fee.top, -1e4, A(hero, 0.1), ["main"]);
+    open(wide ? -1e3 : actions, wide || fee.top - actions > 90 ? fee.top : actions, -1e4, A(hero, 0.1), ["main"]);
     // Meter.
     const m = { F: at(S.meter, 0.25, -0.75), x: 0.5, page: g[0].mid }, zg = (n, i = n) => Math.min(g[i].tall / 5, w / 7.6) * 1;
     key(A(hero, 0.2), S.tap + 2.6, 80 * u, { x: L, page: hero });

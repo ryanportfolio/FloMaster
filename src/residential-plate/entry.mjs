@@ -3,14 +3,8 @@
 // loads the same file again as a worker, where it only cuts the lines and hands them back.
 import { initPlateScroll } from "./scroll-entry.mjs";
 import { fallbackPlate, schedulePlateScene } from "./scene.mjs";
-import { pack } from "./pack.mjs";
 
-if (typeof document === "undefined") {
-  self.onmessage = ({ data }) => {
-    const sheet = pack(data);
-    self.postMessage(sheet, [sheet.data]);
-  };
-} else openPage();
+if (typeof document !== "undefined") openPage();
 
 function openPage() {
 function mountAndStart() {

@@ -301,7 +301,7 @@ export function draw(l) {
   // ───────── Drains inside the house ─────────
   {
     g.part("route");
-    const joint = (x, y, r = 1.2, len = 0.55) => { const s = l.at(x, y, S.stack), q = l.point(s), tx = q[3], ty = -q[2]; g.band([q[0] - tx * len / 2, q[1] - ty * len / 2], [q[0] + tx * len / 2, q[1] + ty * len / 2], l.radius(s) * r, l.radius(s) * r, { n: 6, ink: iron }); };
+    const joint = (x, y, r = 1.2, len = 0.55, from = S.stack) => { const s = l.at(x, y, from), q = l.point(s), tx = q[3], ty = -q[2]; g.band([q[0] - tx * len / 2, q[1] - ty * len / 2], [q[0] + tx * len / 2, q[1] + ty * len / 2], l.radius(s) * r, l.radius(s) * r, { n: 6, ink: iron }); };
     const sx = X(50), grow = l.at(47.95, 23.13, S.vent), into = l.at(49.2, 23.09, S.vent), by = l.point(into)[1], rs = R.stack;
     // Sockets of the tee, above and below the branch, and the hub at its side.
     for (const [a, b] of [[by + 0.95, by + 1.4], [by - 1.75, by - 1.3]]) g.band([sx, b], [sx, a], rs * 1.2, rs * 1.2, { n: 5, ink: iron });
@@ -315,7 +315,7 @@ export function draw(l) {
       g.mask(web);
     }
     for (const [x, y] of [[50, 13.4], [50, 7.3], [52.6, 2.51], [57.6, 2.3], [63.6, -7.78]]) joint(x, y);
-    joint(39, 23.5, 1.18, 0.4);
+    joint(39, 23.5, 1.18, 0.4, S.arm);
     reducer(grow, R.branch, rs, 0.5);
     reducer(l.at(60.6, -0.05, S.foot), rs, R.sewer, 0.85);
     // Hangers under the joists.

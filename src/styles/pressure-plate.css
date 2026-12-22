@@ -625,8 +625,10 @@
     /* The pictures between the price lists. */
     --picture: min(55vw, 360px, 58svh);
   }
-  .press-ready .mouth {
+  .mouth {
     padding-top: 2.1rem;
+  }
+  .press-ready .mouth {
     min-height: calc(100svh - var(--sticky-h) - 3rem);
   }
   .account,
@@ -669,13 +671,14 @@
 }
 
 @media (max-width: 850px) and (max-height: 480px) {
-  .press-ready .mouth {
+  .mouth {
     padding-top: 1rem;
   }
 }
 
 /* Still drawings: the same plate, for readers without the moving one. */
 .still {
+  display: block;
   margin: 0;
 }
 .press-ready .still {
@@ -875,9 +878,12 @@ html:not(.press-ready) .last-order {
     display: grid;
     grid-template-columns: 1.15fr 1fr;
     column-gap: 1.5rem;
-    width: auto;
-    margin-inline: 0;
+    width: auto !important;
+    margin-inline: 0 !important;
     padding-inline: 0;
+  }
+  .pressure-print .mouth-copy {
+    max-width: none;
   }
   .pressure-print :is(.estimate, .last-order) {
     width: auto;
@@ -897,6 +903,7 @@ html:not(.press-ready) .last-order {
   }
   .pressure-print .still--house {
     grid-row: 1;
+    z-index: auto;
   }
   .pressure-print .still img {
     filter: brightness(0);
