@@ -1,0 +1,15 @@
+---
+// A straight run of pipe from x = 0, lit from above, or its broken end. What is put inside
+// lies between the far wall and the torn front.
+interface Props { w: number; torn?: boolean }
+const { w, torn } = Astro.props;
+const edge = torn
+  ? `H${w - 5}L${w} -14L${w - 8} -9L${w - 1} -3L${w - 10} 2L${w - 4} 8L${w - 12} 13L${w - 3} 20H0`
+  : `H${w}V20H0`;
+---
+{torn && <path class="p-far" d={`M${w - 26} -17H${w + 1}L${w + 5} -10L${w} -4L${w + 6} 3L${w + 1} 10L${w + 4} 17H${w - 26}Z`} />}
+<slot />
+<path class="p-0" d={`M0 -20${edge}Z`} />
+<path class="p-a" d={`M0 -13H${torn ? w - 5 : w}V-7H0Z`} /><path class="p-b" d={`M0 9H${torn ? w - 9 : w}V18.6H0Z`} />
+<path class="p-line" d={torn ? `M0 -20${edge}M${w - 8} -9L${w - 19} -6L${w - 24} -10M${w - 10} 2L${w - 22} 4` : `M0 -20H${w}M0 20H${w}`} />
+{torn && <rect x={w - 6} y="-15" width="2" height="30" fill="none" data-lip />}

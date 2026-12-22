@@ -1,0 +1,155 @@
+---
+// One valve seen from its handle side, drawn round its turning axis at 0,0 (units, not px).
+// The pipe and body lie along x with the water running right; ValveStates.astro stands them upright
+// where the main drops down the page. With `main` the drawing also carries its stretch of the main:
+// the wheel brings it in from the edge of the page, the lever takes it on to the broken end.
+import Run from "./Run.astro";
+import Nut from "./Nut.astro";
+import StillStream from "./StillStream.astro";
+interface Props { kind: "wheel" | "lever"; main?: boolean }
+const { kind, main = false } = Astro.props;
+const wheel = kind === "wheel";
+const one = (n: number) => +n.toFixed(1), whole = Math.round;
+const pol = (r: number, deg: number, f = one) => `${f(r * Math.cos((deg * Math.PI) / 180))} ${f(r * Math.sin((deg * Math.PI) / 180))}`;
+const hex = (r: number, turn = 0) => "M" + [0, 1, 2, 3, 4, 5].map((i) => pol(r, i * 60 + turn)).join("L") + "Z";
+
+// A cast handwheel: a round rim with ten finger notches, five spokes.
+const rim = `M${pol(73.5, -74)}` + Array.from({ length: 10 }, (_, i) => { const a = i * 36 - 74; return `A73.5 73.5 0 0 1 ${pol(73.5, a + 16)}C${pol(73.6, a + 21)} ${pol(69.4, a + 21)} ${pol(69.4, a + 26)}S${pol(73.6, a + 31)} ${pol(73.5, a + 36)}`; }).join("") + "Z";
+const hole = "M57 0A57 57 0 1 0 -57 0A57 57 0 1 0 57 0Z";
+const spokes = [0, 1, 2, 3, 4].map((i) => {
+  const a = i * 72 - 54;
+  return `M${pol(17, a - 19)}L${pol(59, a - 4.2)}L${pol(59, a + 4.2)}L${pol(17, a + 19)}Z`;
+}).join("");
+
+// Runs of pipe: [start, length] along x.
+const H = wheel ? (main ? [-3000, 3150] : [-400, 800]) : main ? [-162, 230] : [-400, 800];
+const V = wheel ? [-96, 196] : [-1200, 1276];
+const L = { h: 136, v: 46 };
+---
+<svg class="vs-art" viewBox="-104 -104 208 208" aria-hidden="true">
+  {wheel && (
+    <defs>
+      <path id="vs-rim" d={rim + hole} fill-rule="evenodd" />
+      <path id="vs-spokes" d={spokes} />
+    </defs>
+  )}
+  <g class="vs-fixed">
+    {(main ? [["h", H], ["v", V]] : [["", H]]).map(([k, r]) => (
+      <g class={k && `vs-only-${k}`} transform={`translate(${(r as number[])[0]} 0)`}>
+        <Run w={(r as number[])[1]} />
+      </g>
+    ))}
+    {main && wheel && (
+      <g class="vs-only-v">
+        <path class="p-bend p-o" d="M-92 0A30 30 0 0 1 -122 -30" /><path class="p-bend" d="M-92 0A30 30 0 0 1 -122 -30" /><path class="p-bend p-a" d="M-92 -10A20 20 0 0 1 -105 -15" /><path class="p-bend p-a" d="M-122 -3A40 40 0 0 1 -132 -30" /><path class="p-bend p-b" d="M-92 13.5A43.5 43.5 0 0 1 -120 3" /><path class="p-bend p-b" d="M-104 -18A17 17 0 0 1 -108.5 -30" />
+        <g transform="translate(-122 -30) matrix(0 -1 1 0 0 0)"><Run w={3000} /><Nut x={-7} w={14} h={50} /></g>
+        <Nut x={-101} w={14} h={50} />
+      </g>
+    )}
+    {main && !wheel && (
+      <>
+        <StillStream />
+        <clipPath id="st-c"><path d="M0 -30H300V104H0Z" /></clipPath>
+        <Nut x={-173} w={26} h={50} class="vs-only-h" />
+        <g class="vs-only-h" transform="translate(56 0)"><Run w={L.h} torn><use class="st" href="#st-w" x={L.h - 12} /></Run><use class="st" href="#st-f" x="236" y="156" /></g>
+        <g class="vs-only-v">
+          <g transform="translate(108 30) matrix(0 1 1 0 0 0)"><Run w={L.v} torn><g class="st" clip-path="url(#st-c)"><use href="#st-w" x={L.v - 10} /></g></Run><use class="st" href="#st-f" x="130" y="106" /></g>
+          <path class="p-bend p-o" d="M76 0A32 32 0 0 1 108 32" /><path class="p-bend" d="M76 0A32 32 0 0 1 108 32" /><path class="p-bend p-a" d="M76 -10A42 42 0 0 1 107 4" /><path class="p-bend p-a" d="M91 16A22 22 0 0 1 98 32" /><path class="p-bend p-b" d="M76 13.5A18.5 18.5 0 0 1 88 18" /><path class="p-bend p-b" d="M110 2A45.5 45.5 0 0 1 121.5 32" />
+          <Nut x={61} w={14} h={50} />
+          <g transform="translate(108 30) matrix(0 1 1 0 0 0)"><Nut x={-7} w={14} h={50} /></g>
+        </g>
+      </>
+    )}
+    {wheel ? (
+      <>
+        <Nut x={-98} w={26} h={56} /><Nut x={72} w={26} h={56} />
+        <path class="p-1" d="M-74 -25H-46C-34 -42 34 -42 46 -25H74V25H46C34 42 -34 42 -46 25H-74Z" />
+        <path class="p-a" d="M-70 -17H-42C-32 -32 32 -32 42 -17H70V-12H-70Z" /><path class="p-b" d="M-72 15H72V23H45C32 40 -32 40 -45 23H-72Z" />
+        <path class="p-1" d={hex(35, 30)} /><path class="p-a" d={`M${pol(31, 210)}L${pol(31, 270)}L${pol(31, 330)}L${pol(24, 330)}L${pol(24, 270)}L${pol(24, 210)}Z`} />
+      </>
+    ) : (
+      <>
+        <Nut x={-68} w={24} h={58} /><Nut x={44} w={24} h={58} />
+        <path class="p-1" d="M-44 -22C-36 -27 -22 -29 0 -29S36 -27 44 -22V22C36 27 22 29 0 29S-36 27 -44 22Z" />
+        <path class="p-a" d="M-41 -17C-24 -23 24 -23 41 -17V-11C24 -16 -24 -16 -41 -11Z" /><path class="p-b" d="M-42 13C-24 19 24 19 42 13V21C24 28 -24 28 -42 21Z" />
+        <circle class="p-1" r="21" />
+      </>
+    )}
+  </g>
+
+  <g class="vs-dir">
+    {wheel ? <path d={`M${pol(88, -126, whole)}A88 88 0 0 1 ${pol(88, -58, whole)}M${pol(98, -66, whole)}L${pol(88, -56, whole)}L${pol(76, -64, whole)}`} />
+      : <path d={`M${pol(90, 204, whole)}A90 90 0 0 1 ${pol(90, 252, whole)}M${pol(101, 245, whole)}L${pol(90, 254, whole)}L${pol(79, 246, whole)}`} />}
+  </g>
+
+  {wheel ? (
+    <>
+      <circle class="vs-move" r="73" fill="transparent" />
+      <g class="vs-shade"><g class="vs-move"><use href="#vs-rim" /><use href="#vs-spokes" /><circle r="17" /></g></g>
+      <g class="vs-move">
+        <use class="h-1" href="#vs-spokes" />
+        <path class="h-ridge" d={[0, 1, 2, 3, 4].map((i) => `M${pol(22, i * 72 - 54)}L${pol(55, i * 72 - 54)}`).join("")} />
+        <use class="h-1 h-rim" href="#vs-rim" />
+      </g>
+      <g class="h-light"><path d={`M${pol(66.5, 176, whole)}A66.5 66.5 0 0 1 ${pol(66.5, 300, whole)}`} /><path class="h-dark" d={`M${pol(66.5, 8, whole)}A66.5 66.5 0 0 1 ${pol(66.5, 118, whole)}`} /></g>
+      <g class="vs-move">
+        <circle class="h-pit" cx="-45.6" cy="-45.6" r="3.6" data-grip />
+        <circle class="h-1" r="18" /><path class="h-nut" d={hex(10.5)} /><circle class="h-pit" r="4.4" />
+      </g>
+    </>
+  ) : (
+    <>
+      <g class="vs-shade"><g class="vs-turned"><g class="vs-move"><path d="M0 -17A17 17 0 0 1 0 17L-30 9H-40V-9H-30Z" /><rect x="-104" y="-14" width="68" height="28" rx="13" /></g></g></g>
+      <g class="vs-turned"><g class="vs-move">
+        <path class="h-1" d="M0 -17A17 17 0 0 1 0 17L-28 9H-42V-9H-28Z" />
+        <rect class="h-1" x="-104" y="-14" width="68" height="28" rx="13" />
+        <path class="h-glint" d="M-91 -5.5H-52" /><path class="h-ribs" d="M-88 3V8.5M-80 3V8.5M-72 3V8.5M-64 3V8.5M-56 3V8.5" />
+        <circle cx="-84" cy="0" r="2" fill="none" data-grip />
+        <path class="h-nut" d={hex(10.5, 30)} /><circle class="h-pit" r="4.4" />
+      </g></g>
+    </>
+  )}
+  <circle r="2" fill="none" data-axis />
+</svg>
+
+<style is:global>
+  .vs-art .p-0 { fill: var(--p-base); }
+  .vs-art .p-1 { fill: var(--p-base); stroke: var(--p-line); stroke-width: 3; }
+  .vs-art .p-a { fill: var(--p-lit); }
+  .vs-art .p-b { fill: var(--p-shade); }
+  .vs-art .p-line { fill: none; stroke: var(--p-line); stroke-width: 3; }
+
+  .vs-art .h-1 { fill: color-mix(in srgb, var(--h-hot) calc(var(--near, 0) * 100%), var(--h-base)); stroke: var(--h-line); stroke-width: 2.5; }
+  .vs-art .h-rim { stroke-width: 3; }
+  .vs-art .h-ridge, .vs-art .h-glint, .vs-art .h-light { fill: none; stroke: var(--h-lit); stroke-width: 3; }
+  .vs-art .h-light { stroke-width: 4.5; pointer-events: none; }
+  .vs-art .h-glint { stroke-width: 4; }
+  .vs-art .h-dark, .vs-art .h-ribs { fill: none; stroke: var(--h-shade); }
+  .vs-art .h-ribs { stroke-width: 2.5; }
+  .vs-art .h-nut { fill: var(--h-lit); stroke: var(--h-line); stroke-width: 2.5; }
+  .vs-art .h-pit { fill: var(--h-line); }
+  .vs-art .vs-dir { fill: none; stroke: var(--vs-arrow); stroke-width: 4.5; opacity: max(0.28, 1 - 1.7 * var(--c, 0)); pointer-events: none; }
+
+  /* The handle floats over the body on its own shadow; held, it sits closer. */
+  .vs-art .vs-shade { fill: var(--h-cast); transform: translate(5px, 9px); transition: transform 0.18s ease-out; }
+  .vs-valve:hover .vs-shade { transform: translate(6px, 13px); }
+  .vs-valve.is-held .vs-shade { transform: translate(3px, 5px); }
+  .vs-art .h-1, .vs-art .vs-dir { transition: fill 0.18s, stroke 0.18s; }
+  .vs-valve .vs-move { cursor: grab; }
+  .vs-valve:active .vs-move, .vs-valve.is-held, .vs-valve.is-held * { cursor: grabbing; }
+  .vs-valve:is(.is-held, :focus-visible) .h-1 { fill: var(--h-hot); }
+
+  /* Which way the main runs at the valves: down the page, or level on a wide screen with a mouse. */
+  .vs-fixed { transform: rotate(90deg) scaleY(-1); }
+  .vs-valve--lever :is(.vs-dir, .vs-turned) { transform: rotate(90deg); }
+  .vs-valve--wheel .vs-dir { transform: rotate(62deg); }
+  @media (min-width: 900px) and (pointer: fine) {
+    .vs-fixed, .vs-valve .vs-dir, .vs-valve--lever .vs-turned { transform: none; }
+  }
+
+  @media (forced-colors: active) {
+    .vs-art { forced-color-adjust: none; --p-line: CanvasText; --p-base: Canvas; --p-lit: Canvas; --p-shade: Canvas; --p-dark: Canvas; --h-base: Canvas; --h-lit: CanvasText; --h-shade: CanvasText; --h-line: CanvasText; --h-cast: transparent; --h-hot: Canvas; --vs-arrow: LinkText; }
+    .vs-art .h-pit { fill: CanvasText; }
+    .vs-art .h-nut { fill: Canvas; }
+  }
+</style>

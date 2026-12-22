@@ -5,9 +5,19 @@
 // Lab numbers only: field INP/LCP at the 75th percentile exist only after launch.
 import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
+import net from "node:net";
 import lighthouse from "lighthouse";
 
-const PORT = 9333;
+// A free port from the system for Chrome's debugging connection, so two checkouts
+// running this at once never measure through the same browser.
+const freePort = () => new Promise((resolve, reject) => {
+  const s = net.createServer().once("error", reject).listen(0, "127.0.0.1", () => {
+    const { port } = s.address();
+    s.close(() => resolve(port));
+  });
+});
+
+const PORT = await freePort();
 const server = await startPreview();
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "perf", args: [`--remote-debugging-port=${PORT}`] });
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];

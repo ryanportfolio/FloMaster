@@ -10,7 +10,7 @@
 | `npx astro preview --port 4321` | Serve `dist/` locally. Astro 7 allows one preview server; `npx astro preview stop` stops it |
 | `npm run logo` | Rebuild `src/assets/logo.svg` and `public/favicon.svg` from `scripts/build-logo.mjs` |
 
-Checks (run after `npm run build`; each starts and stops its own preview server and uses headed Chrome offscreen; `FM_PORT=<port>` replaces the default 4321, so two checkouts can run checks at once, except `check-perf.mjs`, whose Chrome always uses debugging port 9333: run that one in a single checkout at a time):
+Checks (run after `npm run build`; each starts and stops its own preview server and uses headed Chrome offscreen; `FM_PORT=<port>` replaces the default 4321, so two checkouts can run checks at once; a preview that is already running is reused only if every file in `dist/` comes back from it byte for byte, and `check-perf.mjs` gives Chrome a free debugging port on each run):
 
 | Command | Checks |
 |---|---|
