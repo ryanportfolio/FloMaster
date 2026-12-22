@@ -8,6 +8,7 @@ import Icon from "../components/Icon.astro";
 import CardBack from "../components/CardBack.astro";
 import ZipCheck from "../components/ZipCheck.astro";
 import ZoomStory from "../components/ZoomStory.astro";
+import Water from "../components/water/Water.astro";
 import SectionHead from "../components/SectionHead.astro";
 import ProofBar from "../components/ProofBar.astro";
 import XrayHero from "../components/XrayHero.astro";
@@ -34,8 +35,8 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   <!--
     Section rhythm (surface / layout). No two neighbours share both.
     hero navy / photo · proof bar raised / license + five-column list · repair first paper / drawing + panel ·
-    copper repair / full-screen scroll sequence · services navy / feature grid ·
-    callback sky / hull number + form card ·
+    copper repair / full-screen scroll sequence · services under water / feature grid, then a drain ·
+    callback sky, the dry floor / hull number + form card ·
     meet paper / layered photo · emergency navy / valve panel + steps ·
     area paper / list + panel · closing tint / navy card
   -->
@@ -96,7 +97,8 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   <ZoomStory />
 
   <!-- Services -->
-  <section class="band band--navy navy on-navy" aria-labelledby="svc-h">
+  <section class="band band--navy navy on-navy svc-water" aria-labelledby="svc-h">
+    <Water />
     <div class="wrap">
       <SectionHead title="Services" id="svc-h" />
       <ul class="svc-grid">
@@ -121,7 +123,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
     </div>
   </section>
 
-  <!-- Contact: the callback band, cut into the navy above. -->
+  <!-- Contact: the callback band, on the floor the water above drained from. -->
   <CallbackHull id="home-callback" formId="cb-home" waveTop />
 
   <!-- Meet Antonio -->
@@ -297,7 +299,8 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   .steps li::before { content: counter(step); position: absolute; left: 0.6rem; top: 0.8rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sky-100); color: var(--navy-900); font: 800 1.25rem/2.4rem var(--font-slab); text-align: center; }
   .steps .step-hl::before { background: var(--white); box-shadow: inset 0 0 0 1px var(--sky-300); }
 
-  /* Services on the navy band */
+  /* Services on the navy band; the water (Water.astro) is drawn behind the content. */
+  .svc-water > .wrap { position: relative; z-index: 1; }
   .svc-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 640px) {
     .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
