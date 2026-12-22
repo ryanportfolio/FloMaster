@@ -535,6 +535,7 @@ export function initChart(root: HTMLElement): Chart {
   }
 
   function answer(a: Answer) {
+    if (!W) measure(); // an answer can come before the first size report
     api.answer = a;
     // A superseded answer's promise resolves at once (no chain that grows with every answer).
     resolveSettled({ superseded: true });

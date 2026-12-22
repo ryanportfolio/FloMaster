@@ -27,7 +27,7 @@ export const POINTS = 9, MOST = 700;
 /** Two corners a point: x, y, how far off the middle, half the width there, strength. */
 export const corners = new Float32Array(MOST * POINTS * 2 * 5);
 
-/** Fills `corners` and returns the number of strokes. `flow` runs from -1 (falling fast) to 1, `drift` is how far they have run, in px. */
+/** Fills `corners` and returns the number of strokes. `flow` runs from -1 (falling fast) to 1, `drift` is how far they have run, in points of the paths. */
 export function strokes(v: View, flow: number, drift: number): number {
   const k = v.W / v.cam[2], ox = v.W / 2 - v.cam[0] * k, oy = v.H / 2 - v.cam[1] * k, pow = Math.abs(flow), dir = flow < 0 ? -1 : 1;
   const strength = smooth(0.05, 0.4, pow), small = clamp(v.W / 640, 0.62, 1);
@@ -40,7 +40,7 @@ export function strokes(v: View, flow: number, drift: number): number {
     for (let j = 0; j < p.strokes && count < MOST; j++) {
       // Every second river stroke waits until the view gives it room.
       const extra = p.tier === 4 && j % 2 ? smooth(0.55, 0.8, k) : 1;
-      const raw = (drift / (3 * k) + p.seed * p.last) / p.last + (j + 0.55 * hash(j * 5.7 + p.seed * 37)) / p.strokes, turn = Math.floor(raw), at = (raw - turn) * p.last;
+      const raw = (drift + p.seed * p.last) / p.last + (j + 0.55 * hash(j * 5.7 + p.seed * 37)) / p.strokes, turn = Math.floor(raw), at = (raw - turn) * p.last;
       const h = hash(turn * 7.3 + j * 3.1 + p.seed * 91), ends = Math.min(6, p.last * 0.3);
       const alpha = strength * show * extra * (p.tier === 4 ? 0.75 + 0.25 * h : 0.35 + 0.4 * h) * smooth(0, ends, at) * smooth(0, ends, p.last - at);
       if (alpha < 0.04) continue;

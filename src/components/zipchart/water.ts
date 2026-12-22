@@ -9,7 +9,7 @@ import { strokes, corners, MOST, POINTS, type View } from "./strokes";
 export interface Look {
   /** The waterline's place between high and low water (0 to 1), and its highest place in the last hours. */
   line: number; wet: number;
-  /** How the tide runs, -1 (falling hard) to 1 (rising hard), and how far it has carried the strokes, in px. */
+  /** How the tide runs, -1 (falling hard) to 1 (rising hard), and how far it has carried the strokes, in points of their paths. */
   flow: number; drift: number;
   /** How far the two quiet lines have come in, and a slow clock in seconds. */
   ride: number; clock: number;
