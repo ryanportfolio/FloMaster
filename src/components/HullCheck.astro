@@ -10,14 +10,14 @@ import hullCheckUrl from "virtual:hull-check-scene-url";
 import { minifyInlineJs } from "../scripts/inline-bundle";
 const tel = `tel:${facts.phoneHref.value}`;
 const hullBoot = minifyInlineJs("hull-boot", `(() => {
-  let mod = null;
+  let mod = null, tries = 0;
   document.querySelectorAll("[data-hull]").forEach((root) => {
     const form = root.querySelector("[data-zipform]");
     const input = form && form.querySelector("input[name=zip]");
     const url = root.dataset.hullUrl;
     if (!form || !input || !url) return;
     let seq = 0;
-    const load = () => (mod ||= import(url).catch(() => { mod = null; return null; }));
+    const load = () => (mod ||= import(tries++ ? url + "?r=" + tries : url).catch(() => { mod = null; return null; }));
     form.addEventListener("focusin", load, { once: true });
     form.addEventListener("pointerdown", load, { once: true, passive: true });
     input.addEventListener("input", () => {

@@ -16,8 +16,8 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
   const root = document.querySelector(".vs[data-handle]");
   if (!root) return;
   const u = root.dataset.handle;
-  let p = null, ready = false, pending = null;
-  const load = () => (p ||= import(u).then(() => {
+  let p = null, tries = 0, ready = false, pending = null;
+  const load = () => (p ||= import(tries++ ? u + "?r=" + tries : u).then(() => {
     ready = true;
     const b = pending; pending = null;
     if (b) b.click();

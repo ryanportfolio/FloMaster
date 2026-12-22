@@ -460,31 +460,40 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       fboW = width; fboH = height;
     }
     // Pass 1: render backdrop, pipes, surface and solder fillets into pipeTex.
-    gl!.activeTexture(gl!.TEXTURE1);
-    gl!.bindTexture(gl!.TEXTURE_2D, null);
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
-    gl!.viewport(0, 0, width, height);
-    gl!.useProgram(pipeProg);
-    gl!.uniform2f(u1.res, width, height);
-    gl!.uniform3fv(u1.cam, cam);
-    gl!.uniform3fv(u1.rt, rt);
-    gl!.uniform3fv(u1.up, top);
-    gl!.uniform3fv(u1.fw, fw);
-    gl!.uniform3fv(u1.tru, up);
-    gl!.uniform4f(u1.view, TAN, shift[0], shift[1], rightEnd);
-    gl!.uniformMatrix2fv(u1.tilt, false, tiltMat);
-    gl!.uniform1f(u1.clock, t);
-    gl!.uniform4f(u1.parts, leftEnd, partsY, partsZ, cut);
-    gl!.uniform3fv(u1.old, old);
-    gl!.uniform3fv(u1.fresh, fresh);
-    gl!.uniform4f(u1.work, clean, pressure, x, y);
-    gl!.uniform4f(u1.joint, solderR, solderL, tintR, tintL);
-    gl!.uniform4f(u1.hot, hotR, hotL, flame, wire);
-    gl!.uniform4f(u1.torch, heat[0], torchY, torchZ, unit);
-    gl!.uniform2f(u1.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
-    gl!.uniform4f(u1.water, surface * k, waterDepth, waterZ, k);
-    gl!.uniform4f(u1.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
-    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+    // Scissor out rows deep under opaque water that Pass 2 returns early on without sampling uBase.
+    const cutY = waterZ > 0 ? Math.min(height, Math.max(0, Math.floor(surface * k - (waterDepth * 1.2 + (swell + 9 * stir + 16) * k)))) : 0;
+    if (cutY < height) {
+      gl!.activeTexture(gl!.TEXTURE1);
+      gl!.bindTexture(gl!.TEXTURE_2D, null);
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
+      gl!.viewport(0, 0, width, height);
+      if (cutY > 0) {
+        gl!.enable(gl!.SCISSOR_TEST);
+        gl!.scissor(0, cutY, width, height - cutY);
+      }
+      gl!.useProgram(pipeProg);
+      gl!.uniform2f(u1.res, width, height);
+      gl!.uniform3fv(u1.cam, cam);
+      gl!.uniform3fv(u1.rt, rt);
+      gl!.uniform3fv(u1.up, top);
+      gl!.uniform3fv(u1.fw, fw);
+      gl!.uniform3fv(u1.tru, up);
+      gl!.uniform4f(u1.view, TAN, shift[0], shift[1], rightEnd);
+      gl!.uniformMatrix2fv(u1.tilt, false, tiltMat);
+      gl!.uniform1f(u1.clock, t);
+      gl!.uniform4f(u1.parts, leftEnd, partsY, partsZ, cut);
+      gl!.uniform3fv(u1.old, old);
+      gl!.uniform3fv(u1.fresh, fresh);
+      gl!.uniform4f(u1.work, clean, pressure, x, y);
+      gl!.uniform4f(u1.joint, solderR, solderL, tintR, tintL);
+      gl!.uniform4f(u1.hot, hotR, hotL, flame, wire);
+      gl!.uniform4f(u1.torch, heat[0], torchY, torchZ, unit);
+      gl!.uniform2f(u1.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
+      gl!.uniform4f(u1.water, surface * k, waterDepth, waterZ, k);
+      gl!.uniform4f(u1.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      if (cutY > 0) gl!.disable(gl!.SCISSOR_TEST);
+    }
 
     // Pass 2: composite spray, drip, torch, wire, tone-mapping, X-ray and rising water to screen.
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
