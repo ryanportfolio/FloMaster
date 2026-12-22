@@ -54,8 +54,6 @@ const stills: Record<string,string> = {
 };
 const notes: Record<string,string> = {
   drains: "Sinks, tubs, showers, toilets, laundry and floor drains.",
-  'water-heaters': "No hot water, a leaking tank, or rust in the water. I'll tell you whether a repair makes sense for a heater of that age. If it doesn't, I'll install a replacement to code with a new expansion tank and shut-off valve.",
-  'leaks-and-pipes': "A single leak gets a single repair. I find it and fix that section. I'll only suggest a repipe if the pipe itself is failing.",
   fixtures: "I repair what can be repaired. If you're replacing a fixture, I'll fit the one you chose or recommend a reliable one.",
   'sewer-lines': "Gurgling drains, sewage smells, or a yard that's wet over the line. If someone has told you the whole line needs replacing, I'm glad to give a second opinion."
 };
@@ -91,7 +89,7 @@ const notes: Record<string,string> = {
             <span class="folio" aria-hidden="true">0{i+1}</span>
             <h2><a href={`/residential/${s.slug}`}><span class="cut-letter">{s.title}</span></a></h2>
           </div>
-          <div class="account-body"><p class="account-note">{notes[s.slug]}</p>
+          <div class="account-body">{notes[s.slug] && <p class="account-note">{notes[s.slug]}</p>}
             <div class="tariff"><table><caption class="register"><span aria-hidden="true">Typical prices</span><span class="visually-hidden">Typical prices for {s.title.toLowerCase()}</span></caption><tbody>
               {s.prices.map((p) => (
                 <tr>
