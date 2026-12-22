@@ -1,5 +1,4 @@
-// The six updates a booked customer gets (design brief section 5, "Appointment
-// updates"), in order. Wording is the live /appointment page's sample wording;
+// The six updates a booked customer gets, in order. Wording is the live /appointment page's sample wording;
 // business facts inside the texts render through Fact in TextBody.astro.
 export const steps = [
   { id: "requested", n: 1, label: "Requested", when: "Right after booking" },

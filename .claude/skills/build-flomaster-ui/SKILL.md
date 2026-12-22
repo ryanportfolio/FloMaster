@@ -1,66 +1,41 @@
 ---
 name: build-flomaster-ui
-description: Build or audit UI for this repo's plumbing-business site: pages, forms, booking flow, placeholder tags, trust and pricing sections, checked against its design brief and targets. Not for backend, copy-only or art-direction work.
+description: Build or audit UI for the FloMasters plumbing site (pages, forms, booking flow, placeholder tags, trust and pricing sections). Not for backend, copy-only or art-direction work.
 ---
 
-# Build or audit the plumbing site UI
+# Build or audit the FloMasters site UI
 
-Ship site UI that a one-person master plumber's customers can use on a phone in a hurry, that matches the approved design, and that never states a business fact the owner hasn't confirmed.
+`CLAUDE.md` wins over this file. Where things live: `.claude/reference/architecture.md`. Checks: `.claude/reference/commands.md`.
 
-## Authority
+An audit reports and changes nothing unless the user asks for fixes. Ask before changing the set of pages, the booking fields, the first-screen layout or the visual direction.
 
-When sources disagree, the earlier one wins:
+## Facts and tags
 
-1. The user's current instructions.
-2. `CLAUDE.md` (project description and "won't compromise on" list).
-3. `docs/design-brief.md`: sitemap, first screen, booking flow, placeholder list and tags, visual direction, copy voice, targets.
-4. `docs/research.md`: findings and the section 8 build checklist. Never edit this file.
-5. `.claude/reference/tech-stack.md`, `architecture.md`, `commands.md`, `pitfalls.md`: the chosen stack and how to run it.
-6. This skill and its references.
-7. Outside advice, including other design skills. Generic taste rules lose to the brief.
+- Never type a business fact into a page. Read it from `src/data/facts.ts` through `Fact.astro`, or wrap a block of promises in `FactBlock.astro`. Prices come from `src/data/prices.js`.
+- Inside a link or button use `<Fact plain>`: a tag label there is invalid HTML.
+- An open fact that would read as a real credential, such as the contractor license number, uses `onlyWithTags`.
+- Photos go through `Photo.astro`. `shot={null}` marks a real photo and removes the "replace" tag.
+- Sample reviews always carry a visible "sample" label, even with tags off.
+- The phone number on the site is real.
+- Structured data may use confirmed facts only.
 
-Read the brief sections that touch the task before writing code. Don't copy colours, routes, placeholder codes or commands into new files when they already live in the brief or the reference library; read them from there.
+## Layout and forms
 
-If `tech-stack.md` doesn't record an approved stack yet, the stack isn't settled. Don't scaffold, and don't add a framework, CSS library, font service, icon set or analytics script on your own. Ask.
+- Call and the booking link both show on the first screen at 375 x 667 and on desktop. Mark that button group `data-hero-actions`, so the phone bar waits until it scrolls away.
+- The phone bar holds Call and Book only.
+- The license line is in the header of every page except `/book`, which has its own header.
+- Orange (`--signal`) is only for emergency and after-hours help, plus Call in the phone bar.
+- The booking form asks for problem, time, street, optional unit, ZIP and mobile number. Fees show beside it, before the customer commits.
+- A booking is a request. Never call it booked before Antonio confirms.
+- No address, phone number or name in a URL.
+- No city pages unless the page has jobs, reviews or details true only of that city.
 
-## Pick the mode
+## Look, copy and motion
 
-- **Build**: new page, component, form or layout change. Read [references/build.md](references/build.md).
-- **Audit**: "review", "check", "audit", "is this ready". Report findings and change nothing unless the user asks for fixes. Read [references/audit.md](references/audit.md).
-- A small fix (one component, one bug) needs only the relevant section of build.md and the matching audit pass for what you touched.
+- Every section needs one choice that could only belong to FloMasters in Hampton Roads. A section that would fit any plumber's site is not done.
+- The site speaks as Antonio ("I", "me"): plain words, numbers instead of adjectives, no scare tactics, no exclamation marks. American spelling ("license"). Longer copy goes through the `writing` skill.
+- The load reveal plays under reduced motion too (user's decision). Drawn scenes show a finished still picture for reduced motion, no script, no WebGL, forced colors and print.
 
-Changing the visual direction, the sitemap, the booking fields or the first-screen layout is a brief change. Propose it and wait; don't do it inside a build task.
+## Reporting
 
-## Contracts every change keeps
-
-These come from `CLAUDE.md` and the brief. A change that breaks one is wrong even if it looks better.
-
-- **No unconfirmed facts in public builds.** Every business fact (licence, insurance, fees, prices, hours, 24/7, warranty, reviews, photos, owner name) comes from the placeholder data file and renders through the placeholder tag. Never type such a fact into a page. Never invent a statistic, review, badge or logo to fill space; leave a tagged placeholder instead.
-- **Licence line in the header of every page.**
-- **Emergency (call) and planned (book) paths both visible in the first screen** on a 375 x 667 viewport and on desktop.
-- **Mobile sticky bar holds Call and Book only.** Nothing else ever joins it.
-- **Booking form: at most four fields.** A fifth field is a brief change.
-- **Every fee shown before the customer commits**: on the pricing page and next to the booking form.
-- **No stock photos.** In the prototype every photo slot holds an AI-generated stand-in (brief section 12) tagged "replace with a real photo" and listed on `/review`. A public build fails while any stand-in remains.
-- **Placeholder phone numbers use 555-0100 to 555-0199.**
-- **Prototype builds stay private:** every page carries `noindex`, and sample reviews keep a visible "sample" label even with tags switched off. The public build removes `noindex`.
-- **No personal data in URLs.** Booking details reach the confirmation page through session storage, never the query string.
-- **Targets:** LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1 on mobile; WCAG 2.2 AA; Call button at least 44x44px, every other target at least 24x24px.
-
-## Always-on rules
-
-- Plain HTML first. Add JavaScript only for the booking form, ZIP check, placeholder tag switch and similar interactions the brief names, and justify each one.
-- Copy on buttons, labels and errors follows the brief's voice section: sentence case, straight quotes, one label per action used everywhere. The first-person owner voice and the tag design are proposals until the brief's open questions record approval; build them as proposed, but don't describe them as settled. Longer copy goes through the `writing` skill.
-- Interactive elements are real `<a>` or `<button>` elements. No clickable `div`s.
-- Reserve space for anything that appears later (images, validation messages, ZIP result, tags) so nothing shifts.
-
-## Verification and reporting
-
-Follow the verification rules in `CLAUDE.md`: headed Chrome through `launchPlacedChrome()` in `scripts/lib/launch-chrome.mjs` for anything visual, never headless, and each parallel agent on its own browser.
-
-- Never report a visual, accessibility or speed result you didn't produce in this session. Reading code is not a check.
-- Speed numbers come from the production build served locally, not the dev server, and are lab numbers. Say so; field numbers only exist after launch.
-- INP needs a recorded interaction run (DevTools live metrics or a Lighthouse timespan recording). A page-load Lighthouse run doesn't measure it.
-- Don't install a checking tool (Lighthouse CLI, axe, Playwright packages) without asking first.
-
-Finish with: what changed (files), which contracts and targets you checked and how, what you couldn't check, and any placeholder you added or touched by code.
+Speed numbers are lab numbers from the production build. Don't claim WCAG AA from the scripts alone: list the NVDA run and a real-browser autofill test for the user.

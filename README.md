@@ -1,9 +1,6 @@
 # FloMasters Plumbing and Drains
 
-Website prototype for FloMasters, Antonio Spence's one-person plumbing business in Hampton Roads, Virginia. It is a base design to show the owner: every fact he hasn't confirmed yet appears as an ideal-case placeholder with a "confirm this" tag, and every photo is an AI-generated stand-in to be replaced with a real one.
-
-- Research: [docs/research.md](docs/research.md)
-- Design brief: [docs/design-brief.md](docs/design-brief.md)
+Website for FloMasters, Antonio Spence's one-person plumbing business in Hampton Roads, Virginia. Live at https://flomastersva.com as a prototype for him to review: facts he hasn't confirmed carry a "confirm this" tag, and AI-generated photos stand in for most of the real ones.
 
 ## Run it
 
@@ -13,20 +10,10 @@ npm run build
 npx astro preview
 ```
 
-Open http://localhost:4321. Add `?tags=on` to any page, or use "Items to confirm" in the bar at the top, to see what the owner needs to supply. `/review` lists every item as a printable checklist.
+Open http://localhost:4321. Add `?tags=on` to any page to see what the owner still has to confirm.
 
-`npm run build:public` builds the site for launch. It refuses to run until every fact is confirmed and every sample review and stand-in photo is replaced.
-
-Commands and checks: [.claude/reference/commands.md](.claude/reference/commands.md).
-
-## Request delivery
-
-Vercel runs `api/requests.js` for visit and callback requests. Set three server-only environment variables in the target deployment and redeploy:
-
-- `RESEND_API_KEY`: a sending key for the verified sender.
-- `RESEND_FROM`: one plain email address on that domain.
-- `RESEND_TO`: one monitored inbox. Leave unset until the mailbox works. Use a separate test inbox for previews.
-
-The function also needs Vercel’s `x-real-ip` and the existing Upstash integration (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It limits each network address to 10 attempts per 10 minutes. Without mail configuration or a working counter, valid submissions return 503. Astro preview alone does not serve the function. A success means Resend accepted the email, not that it reached the inbox or a time was reserved. Check delivery and bounces in Resend. Retries of unchanged details on the same form reuse the Resend idempotency key; a reload starts a new form.
-
-Run `node --test scripts/requests.test.mjs` and, after building, `node scripts/check-flows.mjs`. Both simulate delivery without sending mail.
+- [Commands and checks](.claude/reference/commands.md)
+- [How it fits together](.claude/reference/architecture.md)
+- [Hosting and publishing](.claude/reference/deployment.md)
+- [Environment variables](.claude/reference/secrets.md)
+- [Research](docs/research.md)
