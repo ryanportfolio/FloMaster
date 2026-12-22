@@ -8,7 +8,7 @@ Won't compromise on:
 
 - No invented business facts on a public site. Unconfirmed claims (licence, fees, prices, 24/7, warranty, reviews) stay tagged placeholders until the owner confirms them.
 - No stock photos, no fake or filtered reviews. AI-generated images appear only as tagged stand-ins in the prototype and are replaced by real photos before any public launch. Line drawings (the booking, About and price list art) are permanent artwork, not stand-ins, and carry no tag (owner decision, 2026-12-20).
-- Licence number on every page (no page shows it today); every fee listed.
+- Licence number on every page (no page shows it today; his business card gives master plumber #2710081569); every fee listed.
 - Emergency (phone) and planned (booking) paths split from the first screen.
 - Mobile Core Web Vitals good (LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1) and WCAG 2.2 AA.
 
@@ -32,7 +32,7 @@ A clean `npm run build`, then the checks in `.claude/reference/commands.md` that
 - Do what was asked: no extra refactors, features or abstractions. Reproduce a bug before fixing it.
 - If a test or requirement is wrong, say so. Never hard-code to pass it.
 - Scratch work goes in `.tmp/` (gitignored).
-- Finished and verified → commit, push, and open or update the PR (`gh pr list --head <branch>` first). Stage only your own changes. Squash-merge.
+- Finished and verified → commit, push, and open or update the PR (`gh pr list --head <branch>` first). Not before, and stage only your own changes. Merge only when asked, with squash.
 - Never force-push or run destructive git operations without an explicit request.
 - PowerShell mangles `"` inside commit messages and PR bodies: write them to a `.tmp/` file and use `git commit -F` / `gh pr create --body-file`.
 

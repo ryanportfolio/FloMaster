@@ -23,7 +23,7 @@ An audit reports and changes nothing unless the user asks for fixes. Ask before 
 
 - Call and the booking link both show on the first screen at 375 x 667 and on desktop. Mark that button group `data-hero-actions`, so the phone bar waits until it scrolls away.
 - The phone bar holds Call and Book only.
-- The license line is in the header of every page except `/book`, which has its own header.
+- The shared header has a license line; `/book` has its own header without one.
 - Orange (`--signal`) is only for emergency and after-hours help, plus Call in the phone bar.
 - The booking form asks for problem, time, street, optional unit, ZIP and mobile number. Fees show beside it, before the customer commits.
 - A booking is a request. Never call it booked before Antonio confirms.
@@ -34,8 +34,8 @@ An audit reports and changes nothing unless the user asks for fixes. Ask before 
 
 - Every section needs one choice that could only belong to FloMasters in Hampton Roads. A section that would fit any plumber's site is not done.
 - The site speaks as Antonio ("I", "me"): plain words, numbers instead of adjectives, no scare tactics, no exclamation marks. American spelling ("license"). Longer copy goes through the `writing` skill.
-- The load reveal plays under reduced motion too (user's decision). Drawn scenes show a finished still picture for reduced motion, no script, no WebGL, forced colors and print.
+- The load reveal plays under reduced motion too (user's decision). A drawn scene needs a finished still picture for reduced motion, no script, no WebGL, forced colors and print. The two home repair scenes don't have one for forced colors yet.
 
 ## Reporting
 
-Speed numbers are lab numbers from the production build. Don't claim WCAG AA from the scripts alone: list the NVDA run and a real-browser autofill test for the user.
+Speed numbers are lab numbers from the production build. Don't claim WCAG AA from the scripts alone: check 200% zoom and wider text spacing by hand, and list the NVDA run and a real-browser autofill test for the user.
