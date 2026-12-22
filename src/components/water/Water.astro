@@ -15,11 +15,13 @@ const boot = minifyInlineJs("water-boot", `(() => {
   const fail = () => {
     started = true;
     if (!section.hasAttribute("data-wet")) return;
-    const next = section.nextElementSibling, before = next.getBoundingClientRect().top;
+    const next = section.nextElementSibling, before = next.getBoundingClientRect().top, head = document.querySelector("header");
+    // Once the last of the Services content is off the top, the visitor is at the drain or past it.
+    const past = section.querySelector(".svc-more").getBoundingClientRect().bottom <= (head ? head.getBoundingClientRect().bottom : 0);
     section.removeAttribute("data-wet");
     // The extra height goes back. Keep whatever the visitor is looking at where it is.
     const moved = next.getBoundingClientRect().top - before;
-    if (before < innerHeight && moved) scrollBy({ top: moved, behavior: "instant" });
+    if (past && moved) scrollBy({ top: moved, behavior: "instant" });
   };
   addEventListener("beforeprint", () => { img.loading = "eager"; });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches) return;
@@ -44,22 +46,21 @@ const boot = minifyInlineJs("water-boot", `(() => {
   else addEventListener("load", early, { once: true });
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "100% 0px" });
   near.observe(section);
-  // The pipe film could not start here (no WebGL): neither would this.
+  // The pipe film could not start here (no WebGL), or it failed later: neither would this go on.
   if (zoom) {
     const ready = () => {
-      if (!zoom.hasAttribute("data-ready")) return;
+      if (!zoom.hasAttribute("data-ready") || zoom.hasAttribute("data-live")) return;
       seen.disconnect();
-      if (zoom.hasAttribute("data-live")) return;
       root.dispatchEvent(new Event("water-stop"));
       fail();
     };
     const seen = new MutationObserver(ready);
-    seen.observe(zoom, { attributes: true, attributeFilter: ["data-ready"] });
+    seen.observe(zoom, { attributes: true, attributeFilter: ["data-ready", "data-live"] });
     ready();
   }
 })();`);
 ---
-<div class="water" data-water data-scene={sceneUrl} aria-hidden="true">
+<div class="water" data-water data-scene={sceneUrl} data-reveal="off" aria-hidden="true">
   <div class="water-pin"><canvas></canvas><i class="water-bar"></i></div>
   <div class="water-still"><img src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /></div>
 </div>

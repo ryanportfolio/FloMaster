@@ -5,7 +5,7 @@ precision highp float;
 uniform vec2 uT; // time, how many squares the sheet has each way
 out vec2 vFrom;
 void main(){
-  int N=int(uT.y),c=gl_VertexID/6,k=gl_VertexID%6;
+  int N=max(int(uT.y),1),c=gl_VertexID/6,k=gl_VertexID%6;
   vec2 q=vec2(c%N,c/N)+vec2(k==1||k==3||k==4,k==2||k==4||k==5);
   vec2 p=q/uT.y*1.2-.1,a=p*6.2831853,m=vec2(0.);
   // Whole numbers of waves, so the picture repeats without a seam. caustic.frag has the same list.

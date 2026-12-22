@@ -5,7 +5,7 @@ import { clamp01, picture, sm } from "./story";
 // in it is, and one wave clock for both pictures, so their light lines up where they meet. `sceneBelow`
 // tells it that this water is there to carry its light on.
 type CopperCanvas = HTMLCanvasElement & { sceneP?: number; sceneWater?: { level: number; phase: number; light: number; soft: number; drawing: boolean }; scenePhase?: number; sceneBelow?: boolean };
-interface Photo { box: HTMLElement; c: HTMLCanvasElement; top: number; height: number; w: number; h: number; k: number; ready: string; near: boolean; seen: boolean; came: number; t: number; on: boolean; drawn: boolean }
+interface Photo { box: HTMLElement; c: HTMLCanvasElement; top: number; height: number; w: number; h: number; k: number; asked: string; ready: string; near: boolean; seen: boolean; came: number; t: number; on: boolean; drawn: boolean }
 const PIXELS = 2.55e6;
 // In the order the visitor needs them.
 const PARTS = ["deep", "light", "metal", "side", "dry", "shape", "wet", "sheen", "tube", "hole"];
@@ -17,7 +17,7 @@ const STIRRED = [4.2, 1.1], ENTER = [7.5, 1.8], ENTER_MS = 1400, CALM_MS = 480, 
 // version back.
 export async function mount(root: HTMLElement, fail: () => void) {
   const section = root.closest("section")!, canvas = root.querySelector("canvas")!, pin = root.querySelector<HTMLElement>(".water-pin")!,
-    bar = root.querySelector<HTMLElement>(".water-bar")!, more = section.querySelector<HTMLElement>(".svc-more")!,
+    bar = root.querySelector<HTMLElement>(".water-bar")!, more = section.querySelector<HTMLElement>(".svc-more")!, title = section.querySelector<HTMLElement>("h2")!,
     zoom = document.querySelector<HTMLElement>("#zoom"), plate = document.querySelector<HTMLElement>("#zoom .plate"), copper = document.querySelector<CopperCanvas>("#zoom canvas"),
     motion = matchMedia("(prefers-reduced-motion: reduce)"), contrast = matchMedia("(forced-colors: active)");
   if (motion.matches || contrast.matches) return fail();
@@ -41,7 +41,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
   // The graphics card is busy with the pipe scene while that starts: come before it or after it.
   for (const since = touched; !free(since, "deep");) {
     await wait();
-    if (!section.hasAttribute("data-wet")) return;
+    if (!section.hasAttribute("data-wet")) return removeEventListener("scroll", stirs);
   }
   const started = await startRenderer(canvas);
   removeEventListener("scroll", stirs);
@@ -66,20 +66,21 @@ export async function mount(root: HTMLElement, fail: () => void) {
     c.width = c.height = 1;
     c.setAttribute("aria-hidden", "true");
     box.append(c);
-    return { box, c, top: 0, height: 0, w: 1, h: 1, k: 1, ready: "", near: false, seen: false, came: 0, t: 0, on: false, drawn: false };
+    return { box, c, top: 0, height: 0, w: 1, h: 1, k: 1, asked: "", ready: "", near: false, seen: false, came: 0, t: 0, on: false, drawn: false };
   });
 
   const built = new Set<string>();
   let visible = false, failed = false, raf = 0, last = 0, prev = 0, period = 16.67, checkLayout = true, first = true;
   let held = false, slow = 0, fast = 0, scale = 1, busy = false, watchdog = 0, sent = 0, pending: Record<string, unknown> | null = null;
   let T = 0, energy = 0, stir = 0, t = 0, phase = 0, lastY = scrollY, fresh = true, loading = false;
-  let top = 0, bottom = 0, moreBottom = 0, stick = 0, stageW = 1, stageH = 1, inset = 0, plateH = 1, photoPixels = 0;
+  let top = 0, bottom = 0, moreBottom = 0, titleBottom = 0, stick = 0, stageW = 1, stageH = 1, inset = 0, plateH = 1, photoPixels = 0;
 
   function layout() {
     const y = scrollY, r = section.getBoundingClientRect();
     top = r.top + y;
     bottom = r.bottom + y;
     moreBottom = more.getBoundingClientRect().bottom + y;
+    titleBottom = title.getBoundingClientRect().bottom + y;
     stick = parseFloat(getComputedStyle(pin).top) || 0;
     stageW = Math.max(1, pin.clientWidth);
     stageH = Math.max(1, pin.clientHeight);
@@ -95,7 +96,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
       p.height = boxes[i].height;
       p.w = Math.max(1, Math.round(boxes[i].width * k));
       p.h = Math.max(1, Math.round(boxes[i].height * k));
-      p.k = p.w / boxes[i].width;
+      p.k = p.w / Math.max(1, boxes[i].width);
     });
     checkLayout = false;
   }
@@ -109,16 +110,20 @@ export async function mount(root: HTMLElement, fail: () => void) {
   }
 
   // Photos are fetched, decoded and handed to the graphics card one at a time, before they arrive.
+  const wanted = (p: Photo) => p.box.querySelector("img")!.currentSrc + p.w + "x" + p.h;
   function loadNext() {
     if (loading || failed || !built.has("deep")) return;
+    // The boxes may have changed size, or had none yet while the page held their layout back.
+    if (checkLayout) layout();
     const p = photos.find((q) => {
       const img = q.box.querySelector("img");
-      return q.near && !q.on && img?.complete && img.naturalWidth && q.ready !== img.currentSrc + q.w + "x" + q.h;
+      return q.near && !q.on && q.w > 1 && q.h > 1 && img?.complete && img.naturalWidth && q.asked !== wanted(q);
     });
     if (!p) return;
     const src = p.box.querySelector("img")!.currentSrc;
     loading = true;
-    p.ready = src + p.w + "x" + p.h;
+    p.asked = wanted(p);
+    p.ready = "";
     w.postMessage({ type: "load", i: photos.indexOf(p), src, w: p.w, h: p.h });
   }
 
@@ -136,7 +141,8 @@ export async function mount(root: HTMLElement, fail: () => void) {
     if (data?.type === "built") return answer?.(true);
     if (data?.type === "photo") {
       loading = false;
-      if (!data.ok) photos[data.i].box.dataset.plain = "";
+      if (data.ok) photos[data.i].ready = photos[data.i].asked;
+      else photos[data.i].box.dataset.plain = "";
       return loadNext();
     }
     if (data?.type === "bent") {
@@ -166,6 +172,13 @@ export async function mount(root: HTMLElement, fail: () => void) {
   };
   w.onerror = (e) => { console.warn("Water:", e.message); answer?.(false); stop(); };
 
+  // In a window taller than Services the white heading is still on screen when the fall is due: hold
+  // the surface above it until the heading has left, then catch up while the water drains.
+  function fall(place: number) {
+    const from = Math.min(0.5, 1 - (moreBottom - titleBottom) / plateH);
+    if (from <= -0.3 || place >= 0.62) return place;
+    return place < from ? Math.min(place, -0.3) : -0.3 + (0.92 * (place - from)) / (0.62 - from);
+  }
   function render(time: number) {
     if (checkLayout) layout();
     const dt = prev ? time - prev : 16.67;
@@ -178,7 +191,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
       const elapsed = last ? Math.min(time - last, 60) : 16.67, y = scrollY;
       last = time;
       // Until every program is there the water has not begun to fall; then it catches up.
-      const whole = built.size === PARTS.length, place = (y + stick + plateH - moreBottom) / plateH, goal = whole ? place : Math.min(place, -0.32);
+      const whole = built.size === PARTS.length, place = fall((y + stick + plateH - moreBottom) / plateH), goal = whole ? place : Math.min(place, -0.32);
       const speed = fresh ? 0 : Math.abs(y - lastY) / elapsed;
       lastY = y;
       // The water has weight: it follows the page with a short, soft delay.
@@ -224,7 +237,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
         const under = sm(-0.1 * p.height, 0.6 * p.height, at + p.height * 0.75 - surface) * Math.min(1, p.height / 230 + 0.15);
         const swell = under * (STIRRED[0] * stir + ENTER[0] * enter), chop = under * (STIRRED[1] * stir + ENTER[1] * enter);
         p.t += elapsed * 0.001 * (0.75 + 0.9 * stir + 0.05 * i);
-        const on = seen && swell > STILL && !!p.ready && !("plain" in p.box.dataset);
+        const on = seen && swell > STILL && !!p.ready && p.ready === wanted(p) && !("plain" in p.box.dataset);
         if (on) {
           stirred = true;
           p.on = true;
@@ -301,7 +314,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
     if (now && !visible) fresh = true;
     visible = now;
     if (visible) touch();
-    else { cancelAnimationFrame(raf); raf = 0; }
+    else { cancelAnimationFrame(raf); raf = 0; pending = null; }
   });
   io.observe(root);
   const near = new IntersectionObserver((entries) => {
@@ -332,19 +345,22 @@ export async function mount(root: HTMLElement, fail: () => void) {
       if (last === queue.fmGpuQueue) break;
       await (last = queue.fmGpuQueue);
     }
-    await (queue.fmGpuQueue = new Promise<void>((ok) => {
-      answer = () => ok();
+    const done = new Promise<boolean>((ok) => {
+      answer = ok;
       w.postMessage({ type: "build", name });
-      setTimeout(ok, 5000);
-    }));
+      setTimeout(ok, 15000, false);
+    });
+    // The others in the queue wait five seconds at most; this scene gives up after fifteen.
+    queue.fmGpuQueue = Promise.race([done, new Promise((ok) => setTimeout(ok, 5000))]);
+    const ok = await done;
     answer = null;
     if (failed) return;
+    if (!ok) return stop();
     built.add(name);
     loadNext();
     // Draw once now, so the water is there before the section is.
     if (name === "deep" && !raf) try { render(performance.now()); } catch { stop(); }
-    touchless();
+    // Something new can be drawn, but the visitor did nothing: do not restart the clock.
+    wake();
   }
-  // Something new can be drawn, but the visitor did nothing: do not restart the clock.
-  function touchless() { if (T > -0.3) wake(); }
 }
