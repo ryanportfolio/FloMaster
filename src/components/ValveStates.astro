@@ -6,12 +6,33 @@
 // Antonio confirms it.
 import FactBlock from "./FactBlock.astro";
 import ValveArt from "./valve/ValveArt.astro";
+import handleUrl from "virtual:valve-handle-scene-url";
+import { minifyInlineJs } from "../scripts/inline-bundle";
 interface Props { tone?: "navy" | "light"; level?: 2 | 3; step?: string; class?: string }
 const { tone = "light", level = 2, step, class: cls } = Astro.props;
 const Title = level === 3 ? "h3" : "h2";
 const main = tone === "navy";
+const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", `(() => {
+  const root = document.querySelector(".vs[data-handle]");
+  if (!root) return;
+  const u = root.dataset.handle;
+  let p = null;
+  const load = () => (p ||= import(u).catch(() => { p = null; }));
+  window.fmValvesReady = load;
+  ${main ? `if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
+    io.observe(root);
+    root.addEventListener("pointerdown", load, { capture: true, once: true, passive: true });
+    root.addEventListener("focusin", load, { capture: true, once: true });
+    root.addEventListener("click", (e) => {
+      if (p) return;
+      const b = e.target?.closest?.("[data-valve]");
+      if (b) { e.stopImmediatePropagation(); load().then(() => b.click()); }
+    }, { capture: true, once: true });
+  } else load();` : `load();`}
+})();`);
 ---
-<div class:list={["vs", `vs--${tone}`, cls]}>
+<div class:list={["vs", `vs--${tone}`, cls]} data-handle={handleUrl}>
   <div class="vs-box">
     <Title class="vs-title">{step && <span class="vs-step">{step}</span>}<span>Turn off the main water shut-off</span></Title>
     <p class="vs-where">It's usually where the water line comes into the house: garage, utility room, under the kitchen sink or crawlspace.</p>
@@ -39,9 +60,7 @@ const main = tone === "navy";
   <slot />
 </div>
 
-<script>
-  import "./valve/handle";
-</script>
+<script is:inline set:html={valveBoot}></script>
 
 <style>
   /* Colours: pipe line, body, lit, shade; handle body, lit, shade, outline. The navy set and the layout on
