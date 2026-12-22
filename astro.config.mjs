@@ -36,7 +36,7 @@ function sceneIntegration(name, srcPath, file) {
       plugins: [{
         name: "copper-frag-raw",
         setup(b) {
-          b.onResolve({ filter: /\.frag\?raw$/ }, (args) => ({
+          b.onResolve({ filter: /\.(frag|vert)\?raw$/ }, (args) => ({
             path: path.resolve(args.resolveDir, args.path.replace(/\?raw$/, "")),
             namespace: "frag-raw",
           }));
@@ -91,6 +91,7 @@ export default defineConfig({
   integrations: [
     sceneIntegration("copper", "src/components/copper/scene.ts", "scene"),
     sceneIntegration("repair", "src/components/repair/scene.ts", "repair-scene"),
+    sceneIntegration("water", "src/components/water/scene.ts", "water-scene"),
     sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
   ],
   build: {

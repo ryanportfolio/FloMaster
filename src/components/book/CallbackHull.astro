@@ -2,8 +2,9 @@
 // "Contact" on a pale sky band with the area code 757, which the region goes by, painted
 // enormous and faint across it like a hull number, running off both edges. The full number is the
 // call link; the callback form beside it is the site's standard one (CallbackForm.astro), lifted on
-// a deep shadow. With `waveTop`, the band's top edge is cut by the navy band above it (the home page,
-// after Services); the bottom edge is always cut by one wave into the paper below.
+// a deep shadow. With `waveTop` (the home page, after Services), the band carries on the pale floor
+// the water above it drained from, with no edge of its own at the top; the bottom edge is always cut
+// by one wave into the paper below.
 import CallbackForm from "../CallbackForm.astro";
 import { facts } from "../../data/facts";
 interface Props { id?: string; formId?: string; waveTop?: boolean }
@@ -22,22 +23,18 @@ const { id = "callback", formId = "cb-book", waveTop = false } = Astro.props;
 
 <style>
   .cbh { position: relative; overflow: clip; padding-block: var(--band-space) calc(var(--band-space) + 24px); background: var(--sky-100); }
-  .cbh--wave { padding-top: calc(var(--band-space) + 24px); }
+  .cbh--wave { padding-top: 2.5rem; }
   /* One wave period per 96 px, as on the page headers. */
-  .cbh::after, .cbh--wave::before {
+  .cbh::after {
     content: ""; position: absolute; left: 0; right: 0; height: 24px; pointer-events: none;
   }
-  /* Plain SVG backgrounds match --paper (#f6f8fb) and --navy (#1b3556) in src/styles/global.css. */
+  /* The plain SVG background matches --paper (#f6f8fb) in src/styles/global.css. */
   .cbh::after {
     bottom: -1px;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%23f6f8fb' d='M0 14C12 3.33 36 3.33 48 14S84 24.67 96 14V24H0Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
   }
-  .cbh--wave::before {
-    top: -1px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%231b3556' d='M0 0H96V10C84 20.67 60 20.67 48 10S12 -0.67 0 10Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
-  }
   @media (forced-colors: active) {
-    .cbh::after, .cbh--wave::before { display: none; }
+    .cbh::after { display: none; }
   }
   /* The hull number: set so large it runs off the band, faint enough that the text reads over it. */
   .cbh-757 {

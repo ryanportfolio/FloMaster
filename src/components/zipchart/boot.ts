@@ -1,3 +1,5 @@
-// Starts every hull chart on the page. Loaded by ZipChart.astro after the page has loaded.
+// Starts every hull chart on the page, and the sea on it. Loaded by ZipChart.astro after the page
+// has loaded.
 import { initChart } from "./chart";
-document.querySelectorAll<HTMLElement>("[data-zipchart]").forEach(initChart);
+import { initSea } from "./sea";
+document.querySelectorAll<HTMLElement>("[data-zipchart]").forEach((root) => initSea(root, initChart(root)));

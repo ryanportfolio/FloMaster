@@ -22,6 +22,9 @@ uniform vec4 uXray;   // window centre along the pipe, half width, strength, wat
 uniform sampler2D uNoise;
 uniform vec2 uWick;   // angle round the pipe where the wire touches: right, left
 uniform vec4 uWater;  // rising water: surface height and fully opaque depth (canvas px), amount, canvas px per CSS px
+uniform vec4 uDeep;   // light in the deep water, 0 until the rise covers the next band's edge; how far this picture
+                      // has left with the page, so the shafts stay put on the screen; the band's edge (CSS px);
+                      // how far shafts and bubbles fade there while both pictures move
 uniform vec4 uWave;   // wave phase, wave height (CSS px), pointer x (CSS px), how hard the pointer stirs
 uniform vec3 uPipe;   // the pipe on screen (CSS px): height at the left edge, slope, half thickness
 
@@ -239,6 +242,25 @@ void fillet(float sgn,float fill,float aw,float hot,inout vec3 col){
 
 float chord(float r,float b,float h){return (sqrt(max(r*r-h*h,0.))-sqrt(max(b*b-h*h,0.)))/sqrt(r*r-b*b);}
 
+// Deep water below the rise. water.frag draws the same light in the band under this picture, so the
+// shafts carry on across the join. How bright it is depends only on the place on the screen, and
+// is even over the top third, where both pictures move: that one comes a frame or two late, and any
+// difference would show as a line where they meet.
+vec3 under(vec2 w,float ph){
+  float on=uDeep.x,tall=uRes.y/uWater.w,lit=on*exp(-max(.7*tall-w.y,.14*tall)/(.4*tall));
+  float sl=w.x+w.y*.42;
+  float net=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
+  float clean=1.-uDeep.w*(1.-smoothstep(40.,150.,w.y-uDeep.y-uDeep.z));
+  net=net*net*3.2*clean;
+  vec2 bc=vec2(w.x*.03,w.y*.03-ph*1.3),bi=floor(bc);
+  float br=hash(bi);
+  vec2 bo=fract(bc)-.5-.5*(vec2(hash(bi+5.),hash(bi+9.))-.5)-vec2(.07*sin(ph*4.+br*40.),0.);
+  float rad=.05+.09*br,bub=step(.7,br)*(1.-smoothstep(.0,.03,abs(length(bo)-rad)))*(.5+.5*smoothstep(-rad,rad,bo.y));
+  vec3 c=mix(NAVY,vec3(.10,.26,.44),.8*lit);
+  c+=vec3(.14,.30,.44)*net*(.07*on+.93*lit*lit);
+  return c+vec3(.55,.78,.95)*bub*clean*(.05*on+.6*lit*lit);
+}
+
 vec3 render(vec2 frag){
   vec2 s=(frag-.5*uRes)/uRes.y*2.-uView.yz;
   ro=uCam;rd=normalize(uFw+uView.x*(s.x*uRt+s.y*uUp));
@@ -427,13 +449,15 @@ void main(){
   // Water rises up the picture ahead of the next band. near and far are CSS px below the near and
   // far edge of its surface; the strip between them is the surface seen from just above.
   float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-99.,far=-99.,deep=1.,body=0.;
+  vec3 below=NAVY;
   if(uWater.z>0.){
     near=(uWater.x-f.y)/k+uWave.y*(.62*sin(wx*.021+ph)+.38*sin(wx*.047-ph*1.7));
     // A pointer dragged across the picture sends ripples out along the surface.
     near+=uWave.w*9.*cos(abs(wx-uWave.z)*.075-ph*7.)*gauss((wx-uWave.z)/130.);
     far=near+9.+uWave.y*(1.+.7*sin(wx*.013-ph*.6)+.3*sin(wx*.034+ph*1.3));
     deep=uWater.y/k;
-    if(near>=deep){pixel=vec4(NAVY,1.);return;}
+    below=under(vec2(wx,wy+uDeep.y),ph);
+    if(near>=deep){pixel=vec4(below+(hash(f)-.5)*.010,1.);return;}
     body=smoothstep(-1.,1.,near);
   }
   wet=body;
@@ -446,16 +470,16 @@ void main(){
   if(far>-70.){
     float sink=smoothstep(0.,deep,near);
     // Shafts of light through the surface, and a few bubbles on their way up.
-    float sl=wx+wy*.42;
+    float wl=wy+uDeep.y,sl=wx+wl*.42;
     float net=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
     net=net*net*3.2;
-    vec2 bc=vec2(wx*.03,wy*.03-ph*1.3),bi=floor(bc);
+    vec2 bc=vec2(wx*.03,wl*.03-ph*1.3),bi=floor(bc);
     float br=hash(bi);
     vec2 bo=fract(bc)-.5-.5*(vec2(hash(bi+5.),hash(bi+9.))-.5)-vec2(.07*sin(ph*4.+br*40.),0.);
     float rad=.05+.09*br,bub=step(.7,br)*(1.-smoothstep(.0,.03,abs(length(bo)-rad)))*(.5+.5*smoothstep(-rad,rad,bo.y));
     float shallow=body*(1.-sink)*(1.-sink);
     col+=vec3(.14,.30,.44)*net*shallow+vec3(.55,.78,.95)*bub*shallow*smoothstep(4.,26.,near);
-    col=mix(col,mix(vec3(.10,.26,.44),NAVY,smoothstep(0.,.7,sink)),body*(.06+.94*sink*sink*sink));
+    col=mix(col,mix(vec3(.10,.26,.44),below,smoothstep(0.,.7,sink)),body*(.06+.94*sink*sink*sink));
     float top=smoothstep(-1.,1.,far)*(1.-body);
     col=mix(col,vec3(.40,.62,.82)+.10*sin(wx*.03+ph*2.3),top*(.42+.2*sin(wx*.017-ph)));
     // Where the surface crosses the copper it glints, and lights the metal just above it.
