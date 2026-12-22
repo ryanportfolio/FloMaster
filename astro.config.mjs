@@ -97,6 +97,7 @@ export default defineConfig({
     sceneIntegration("valve-handle", "src/components/valve/handle.ts", "valve-handle"),
     sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
     sceneIntegration("plate-worker", "src/residential-plate/worker.mjs", "plate-worker"),
+    sceneIntegration("hull-check", "src/components/hull-check.ts", "hull-check"),
   ],
   build: {
     // Small static site: inlining the CSS removes the only render-blocking request.

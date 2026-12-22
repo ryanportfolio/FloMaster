@@ -6,9 +6,31 @@
 import Fact from "./Fact.astro";
 import ZipChart from "./ZipChart.astro";
 import { facts } from "../data/facts";
+import hullCheckUrl from "virtual:hull-check-scene-url";
+import { minifyInlineJs } from "../scripts/inline-bundle";
 const tel = `tel:${facts.phoneHref.value}`;
+const hullBoot = minifyInlineJs("hull-boot", `(() => {
+  let mod = null;
+  document.querySelectorAll("[data-hull]").forEach((root) => {
+    const form = root.querySelector("[data-zipform]");
+    const input = form && form.querySelector("input[name=zip]");
+    const url = root.dataset.hullUrl;
+    if (!form || !input || !url) return;
+    const load = () => (mod ||= import(url).catch(() => { mod = null; return null; }));
+    form.addEventListener("focusin", load, { once: true });
+    form.addEventListener("pointerdown", load, { once: true, passive: true });
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\\D/g, "").slice(0, 5);
+      load();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      load().then((m) => m && m.check(root));
+    });
+  });
+})();`);
 ---
-<section class="band band--paper hc" data-hull>
+<section class="band band--paper hc" data-hull data-hull-url={hullCheckUrl}>
   <div class="wrap hc-grid">
     <form class="hc-check" data-zipform novalidate method="post" action="/service-area">
       <h2>Check your ZIP code</h2>
@@ -35,48 +57,7 @@ const tel = `tel:${facts.phoneHref.value}`;
   </div>
 </section>
 
-<script>
-  import { lookup, type Answer } from "../data/zipLookup";
-  document.querySelectorAll<HTMLElement>("[data-hull]").forEach((root) => {
-    const form = root.querySelector<HTMLFormElement>("[data-zipform]")!;
-    const input = form.querySelector<HTMLInputElement>("input[name=zip]")!;
-    const out = root.querySelector<HTMLElement>("[data-result]")!;
-    const box = root.querySelector<HTMLElement>("[data-answer]")!;
-    const cityLine = root.querySelector<HTMLElement>("[data-out-city]")!;
-    const chart = root.querySelector<HTMLElement>("[data-zipchart]");
-    const tpl = (a: Answer) =>
-      form.querySelector<HTMLTemplateElement>(`[data-ans-${a.kind}]`)!.innerHTML
-        .replaceAll("{city}", "city" in a ? a.city : "")
-        .replaceAll("{zip}", "zip" in a ? a.zip : "");
-    let shown = "";
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const a = lookup(input.value);
-      if (a.kind === "bad") input.setAttribute("aria-invalid", "true");
-      else input.removeAttribute("aria-invalid");
-      // The written answer first, in the live region. The same answer again is cleared and
-      // refilled a frame later, so a screen reader reads it again.
-      const html = tpl(a);
-      if (html === shown) {
-        out.textContent = "";
-        // Refill only if no newer answer was written in between.
-        requestAnimationFrame(() => { if (shown === html) out.innerHTML = html; });
-      } else out.innerHTML = html;
-      shown = html;
-      out.dataset.kind = a.kind;
-      box.dataset.out = a.kind;
-      cityLine.textContent = a.kind === "yes" || a.kind === "maybe" ? a.city : a.kind === "no" ? "ZIP not listed" : "";
-      // Then the chart, in the same task; its glide starts after this paint.
-      const detail = { kind: a.kind, zip: "zip" in a ? a.zip : "", city: "city" in a ? a.city : "" };
-      if (chart) (chart as HTMLElement & { zcLast?: typeof detail }).zcLast = detail;
-      chart?.dispatchEvent(new CustomEvent("zc:answer", { detail }));
-    });
-    // Digits only, five at most, so a pasted "23510-1234" or "VA 23510" still checks.
-    input.addEventListener("input", () => {
-      input.value = input.value.replace(/\D/g, "").slice(0, 5);
-    });
-  });
-</script>
+<script is:inline set:html={hullBoot}></script>
 
 <style is:global>
   /* Global: every selector starts with .hc. */
