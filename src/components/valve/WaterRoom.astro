@@ -1,0 +1,120 @@
+---
+// The water room of the emergency section: the floor the water gathers on, a still picture of it, and the
+// canvas that valve/scene.ts paints once the section is near. Decorative; the valves are plain buttons without it.
+import sceneUrl from "virtual:flood-scene-url";
+// Waves in shorthand: every t mirrors the one before it. The line runs on outside the picture, so one shape
+// serves as body, crest and glow.
+const front = "M-60 38q60 -5 110 0t110 1 96 -2 104 1 92 1 108 -1 100 1 96 -2 112 1 90 1 104 -2 98 1 106 1 94 -1 102 0 100 0V230H-60Z";
+const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140 -1 145 0 135 0V230H-60Z";
+---
+<div class="flood" data-flood data-scene={sceneUrl} aria-hidden="true">
+  <svg class="fl-still" viewBox="0 0 1440 200" preserveAspectRatio="none">
+    <defs><linearGradient id="fl-deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6d93" /><stop offset="1" stop-color="#1b3556" /></linearGradient><path id="fl-w" d={front} /></defs>
+    <g class="fl-tide"><path class="fl-sheet" d={back} /><use class="fl-body" href="#fl-w" /><use class="fl-glow" href="#fl-w" /><use class="fl-crest" href="#fl-w" /></g>
+  </svg>
+  <canvas></canvas>
+</div>
+
+<script>
+  const host = document.querySelector<HTMLElement>("[data-flood]"), section = host?.closest<HTMLElement>(".emerg");
+  if (host && section) {
+    // The still picture keeps step with the valves until, or in place of, the live one.
+    section.addEventListener("valve", () => {
+      const [a, b] = [...section.querySelectorAll<HTMLElement & { valveClosed: number }>("[data-valve]")].map((v) => v.valveClosed);
+      section.style.setProperty("--q", a === 1 || b === 1 ? "0" : ((1 - a ** 2.6) * Math.cos((Math.min(1, b * 1.06) * Math.PI) / 2) ** 2).toFixed(3));
+    });
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const win = window as unknown as { fmGpuQueue?: Promise<unknown> };
+      const run = () => import(/* @vite-ignore */ host.dataset.scene!).then((m) => m.mount(host)).catch(() => {});
+      win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
+    }, { rootMargin: "120% 0px" });
+    io.observe(section);
+  }
+</script>
+
+<style>
+  /* On a phone the floor lies between the valves and the next steps, from edge to edge. */
+  .flood { --deep: 72px; --strip: 20px; --above: 46px; position: relative; z-index: -1; height: 172px; margin-inline: calc(50% - 50vw); pointer-events: none; }
+  canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% + var(--above)); }
+  .flood::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; border-top: 3px solid var(--slate); background: repeating-linear-gradient(-45deg, rgb(91 127 174 / 0.75) 0 1.5px, transparent 1.5px 9px); }
+  .fl-still { position: absolute; bottom: 0; left: 50%; width: max(100%, 1440px); height: calc(var(--deep) + 38px); transform: translateX(-50%); }
+  .fl-still path { vector-effect: non-scaling-stroke; }
+  .fl-tide { transform: translateY(calc((1 - min(1, var(--q, 1) * 4)) * 100px)); }
+  .flood { overflow: clip; overflow-clip-margin: 60px; }
+  .fl-sheet { fill: #4c6f90; opacity: 0.75; }
+  .fl-body { fill: url(#fl-deep); }
+  .fl-crest { fill: none; stroke: #fff; stroke-width: 3; }
+  .fl-glow { fill: none; stroke: #7fc0f0; stroke-width: 9; opacity: 0.35; }
+  @media screen and (forced-colors: none) { .flood[data-live] .fl-still { visibility: hidden; } }
+  @media print, (forced-colors: active) { canvas, .fl-glow { display: none; } }
+
+  @media (min-width: 760px) and (min-height: 500px) { .flood { --deep: 104px; --strip: 26px; height: 236px; } }
+  @media (min-width: 900px) and (pointer: fine) {
+    .flood { --deep: 160px; --strip: 30px; position: absolute; inset: auto 0 0; margin: 0; height: 380px; --above: 0px; }
+    .flood::after { display: none; }
+  }
+  @media (forced-colors: active) {
+    .flood { forced-color-adjust: none; }
+    .fl-sheet, .fl-body { fill: Canvas; opacity: 1; }
+    .fl-crest { stroke: LinkText; }
+    .flood::after { border-color: CanvasText; background: none; }
+  }
+  @media print {
+    .fl-sheet, .fl-body { fill: #dfe8f2; } .fl-crest { stroke: #3d5f8c; }
+  }
+</style>
+
+<style is:global>
+  .vs--navy {
+    --p-line: #6d92bf; --p-base: #203c60; --p-lit: #4d79a9; --p-shade: #142942;
+    --h-base: var(--sky); --h-lit: #d9eefa; --h-shade: #3c79a6; --h-line: #081322; --h-cast: rgb(4 11 21 / 0.5); --h-hot: #8cc8ea;
+    --vs-line: var(--sky); --vs-arrow: var(--sky-300); --vs-text: var(--white); --vs-soft: var(--sky-300);
+  }
+  .vs-art .p-far { fill: var(--p-dark, #081322); stroke: var(--p-line); stroke-width: 2; }
+  .vs-art .p-bend { fill: none; stroke: var(--p-base); stroke-width: 38; stroke-linecap: butt; }
+  .vs-art .p-bend.p-o { stroke: var(--p-line); stroke-width: 43; }
+  .vs-art .p-bend.p-a { stroke: var(--p-lit); stroke-width: 6; stroke-linecap: round; }
+  .vs-art .p-bend.p-b { stroke: var(--p-shade); stroke-width: 9; }
+
+  /* The valves on the main. --w and --h are the size of one drawing. The main comes in from the left, drops through
+     both valves and turns to its broken end, so a finger, the falling water and the pool share a phone screen. */
+  .emerg .vs-grid { --w: 166px; --h: 150px; padding-top: 2.9rem; }
+  .emerg .vs-grid .vs-valve { grid-template-columns: var(--w) 1fr; min-height: var(--h); }
+  .emerg .vs-grid .vs-art { width: var(--w); height: var(--h); margin-left: -8px; }
+  .emerg .vs-grid .vs-text { padding-left: 1rem; position: relative; }
+  .vs-only-h { display: none; }
+  /* Wide enough for the next steps to stand beside the valves; a tablet gets bigger valves too. */
+  @media (min-width: 700px) { .emerg .vs-box { width: calc((100% - var(--space-4)) * 0.5556); } }
+  @media (min-width: 760px) and (min-height: 500px) { .emerg .vs-grid { --w: 222px; --h: 200px; } }
+  @media (max-width: 359px) { .emerg .vs-grid { display: grid; gap: 0.6rem; } .emerg .vs-grid .vs-text { padding-left: 0.4rem; } }
+
+  /* With a mouse on a wide screen the main runs level across the section, words above it, water below. */
+  @media (min-width: 900px) and (pointer: fine) {
+    .vs-only-h { display: inline; }
+    .vs-only-v { display: none; }
+    .emerg .vs-box { width: auto; }
+    .emerg .vs-where { max-width: 38rem; }
+    .emerg .vs-box .vs-title { font-size: min(var(--step-2), 5.35cqw); }
+    .emerg .vs-grid { --w: 35.776cqw; --h: var(--w); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0; }
+    .emerg .vs-grid .vs-valve { outline-offset: 9px; grid-template-columns: 1fr; grid-template-rows: 1fr auto; align-items: start; }
+    .emerg .vs-grid .vs-art { grid-row: 2; margin: 1.15rem 0 0; }
+    .emerg .vs-grid .vs-text { padding: 0 5.75rem 0 0; width: 100%; }
+    .emerg .vs-grid .vs-state { position: absolute; right: 0.5rem; top: -0.15rem; margin: 0; font-size: 0.9375rem; }
+  }
+  @media (forced-colors: active) {
+    .emerg { background: Canvas !important; }
+    .emerg :not(.btn, .btn *, svg *) { color: CanvasText !important; }
+  }
+  @media print {
+    .vs--navy { --p-line: #3d5f8c; --p-base: #fff; --p-lit: #fff; --p-shade: #dfe8f2; --p-dark: #fff; --h-base: #fff; --h-lit: #1b3556; --h-shade: #5b7fae; --h-line: #1b3556; --h-cast: transparent; --vs-arrow: #1b3556; --vs-line: #1b3556; --vs-text: #13233a; --vs-soft: #44546a; }
+    .vs-art *, .fl-still *, .vs-state { print-color-adjust: exact; }
+    .vs-art .h-1 { fill: var(--h-base) !important; transition: none !important; }
+    .emerg .vs-state { background: none !important; color: #13233a !important; }
+    .emerg .vs-valve { outline: 0 !important; }
+    .emerg { background: none !important; color: #13233a; }
+    .emerg :is(h2, h3, .emerg-step) { color: #13233a !important; }
+    .emerg .emerg-step::before { color: #13233a !important; }
+  }
+</style>

@@ -1,0 +1,11 @@
+---
+// A hexagon seen side on: three flats, the top one lit.
+interface Props { x: number; w: number; h: number; class?: string }
+const { x, w, h, class: cls } = Astro.props;
+const q = h / 4;
+---
+<g class={cls}>
+  <rect class="p-1" x={x} y={-h / 2} width={w} height={h} rx="3" />
+  <rect class="p-a" x={x + 3} y={-h / 2 + 3} width={w - 6} height={q - 5} /><rect class="p-b" x={x + 3} y={q + 2} width={w - 6} height={q - 5} />
+  <path class="p-line" d={`M${x} ${-q}h${w}M${x} ${q}h${w}`} />
+</g>

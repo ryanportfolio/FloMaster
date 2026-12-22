@@ -92,6 +92,7 @@ export default defineConfig({
     sceneIntegration("copper", "src/components/copper/scene.ts", "scene"),
     sceneIntegration("repair", "src/components/repair/scene.ts", "repair-scene"),
     sceneIntegration("water", "src/components/water/scene.ts", "water-scene"),
+    sceneIntegration("flood", "src/components/valve/scene.ts", "valve-scene"),
     sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
   ],
   build: {
