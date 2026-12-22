@@ -1,5 +1,5 @@
 // The trip: which stretch of the route, which view of the sheet and which spot on the screen
-// belong to each scroll position. Everything is measured from the real text blocks, so the drop
+// belong to each scroll position. "The drop" below is the front of the water. Everything is measured from the real text blocks, so it
 // stays clear of the words at any width. `film` then measures the trip by how far the picture really
 // moves, so it can be played at one calm speed whatever the hand on the wheel does.
 import { clamp, mix } from "./engrave.mjs";

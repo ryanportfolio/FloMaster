@@ -500,7 +500,7 @@
   }
 }
 
-/* The trip: words on one side of the sheet, the drop on the other. The gaps between services are
+/* The trip: words on one side of the sheet, the water on the other. The gaps between services are
    where it crosses. */
 .pressure-print {
   --column: min(43.5vw, 46rem);

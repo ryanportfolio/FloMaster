@@ -7,18 +7,19 @@ import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
 import { FLOATS, pack, write } from "./pack.mjs";
 import { FRAG, VERT } from "./shaders.mjs";
+import { WATER_FLOATS, WATER_FRAG, WATER_VERT, ribbon } from "./water.mjs";
 
-const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"];
+const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"], WET = ["cam", "view", "run", "text", "lamp", "show", "near"];
 const rgb = (h) => [16, 8, 0].map((k) => ((h >> k) & 255) / 255);
-// Same order as INK in engrave.mjs, then the drop's body and its highlight.
+// Same order as INK in engrave.mjs, then the open water and its highlight.
 const INKS = [0xd8cdb4, 0x8e9296, 0xf0a675, 0xd3cfc4, 0x6fb9e4, 0xf4fcff, 0x6d6c66, 0xffcb9c, 0xb89c78, 0xf3ecdb, 0x7fa08f, 0x4a6078, 0xe8c987, 0x8fd2f6, 0, 0].map(rgb);
 const COOL = rgb(0xa9e2ff), HOT = rgb(0xffd3a0), WHITE = [1, 1, 1];
 const LIVE = 9000;
 
 const wait = () => new Promise((ok) => setTimeout(ok, 16));
-async function build(gl) {
+async function build(gl, vert, frag) {
   const program = gl.createProgram(), parallel = gl.getExtension("KHR_parallel_shader_compile");
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
     const s = gl.createShader(type);
     gl.shaderSource(s, source);
     gl.compileShader(s);
@@ -57,7 +58,7 @@ export async function pressPlate(root, spring, fallback) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "default" });
   if (!gl) return fallback(root);
   const stop = new AbortController(), on = { signal: stop.signal };
-  let phone = innerWidth < 851, program, sheet, running = false, job = new AbortController();
+  let phone = innerWidth < 851, program, water, sheet, running = false, job = new AbortController();
   // A context lost while the lines are still being cut must end in the still drawings too.
   const end = () => {
     if (stop.signal.aborted) return;
@@ -72,15 +73,14 @@ export async function pressPlate(root, spring, fallback) {
   // The reader can also ask for less motion while the plate is still loading.
   for (const q of [reduce, forced]) q.addEventListener("change", () => { if (q.matches) end(); }, on);
   try {
-    [program, sheet] = await Promise.all([build(gl), cut(phone, job.signal)]);
+    [program, water, sheet] = await Promise.all([build(gl, VERT, FRAG).then(async (p) => [p, await build(gl, WATER_VERT, WATER_FRAG)]), cut(phone, job.signal)]).then(([p, s]) => [...p, s]);
   } catch (e) {
     if (!stop.signal.aborted) console.warn("Plate: still drawing kept.", e);
     return end();
   }
   if (gl.isContextLost()) end();
   if (stop.signal.aborted) return;
-  gl.useProgram(program);
-  const u = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)]));
+  const u = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)])), wu = Object.fromEntries(WET.map((n) => [n, gl.getUniformLocation(water, n)]));
   const lines = gl.createBuffer(), moving = gl.createBuffer(), live = new Float32Array(LIVE * FLOATS), bytes = new Uint8Array(live.buffer);
   gl.bindBuffer(gl.ARRAY_BUFFER, lines);
   gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
@@ -89,6 +89,14 @@ export async function pressPlate(root, spring, fallback) {
   for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // The water's ribbon keeps its own set of inputs.
+  const bed = gl.createVertexArray(), banks = gl.createBuffer();
+  let stream;
+  gl.bindVertexArray(bed);
+  gl.bindBuffer(gl.ARRAY_BUFFER, banks);
+  [4, 4, 3].forEach((size, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, WATER_FLOATS * 4, i * 16); });
+  gl.bindVertexArray(null);
+  const lay = () => { stream = ribbon(l); gl.bindBuffer(gl.ARRAY_BUFFER, banks); gl.bufferData(gl.ARRAY_BUFFER, stream.data, gl.STATIC_DRAW); };
   const from = (start) => {
     const o = start * FLOATS * 4, st = FLOATS * 4;
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, st, o);
@@ -99,19 +107,20 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], names = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, stir = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
-  let c = -1, speed = 0, stop1 = -1, chapter = 0, met = 0, since = 0, lift = false;
+  let c = -1, speed = 0, stop1 = -1, turn = 0, way = 1, chapter = 0, met = 0, since = 0, lift = false;
   const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot, c, speed, busy: lift || speed !== 0 }) });
   // The resting place for a page height: the next one as soon as the reader sets off for it, in
-  // either direction, so small moves back and forth do not send the picture to and fro.
+  // either direction. A move back counts from 24 px, so a small one does not turn the picture round.
   function aim(y, now) {
     const s = trip.stops, last = s.length - 1;
     let i = 0;
     while (i < last - 1 && y >= s[i + 1].y) i++;
-    const f = (y - s[i].y) / (s[i + 1].y - s[i].y), next = stop1 < 0 ? i + (f > 0.5) : stop1 <= i ? i + (f > 0.2) : i + (f > 0.8);
-    stop1 = next;
+    if ((y - turn) * way > 0) turn = y;
+    else if (Math.abs(y - turn) > 24) { way = -way; turn = y; }
+    stop1 = i + ((y - s[i].y) / (s[i + 1].y - s[i].y) > (stop1 < 0 ? 0.5 : way > 0 ? 0.2 : 0.8) ? 1 : 0);
     const part = trip.chapters.findLastIndex((k) => y >= k.y);
     if (part !== chapter) { chapter = part; met = 0; since = now; }
   }
@@ -128,11 +137,11 @@ export async function pressPlate(root, spring, fallback) {
     if (lift) {
       reveal = Math.max(0, reveal - dt / 0.45);
       if (!reveal) {
-        const way = Math.sign(left), scene = chapters[chapter].c;
+        const side = Math.sign(left), scene = chapters[chapter].c;
         lift = false;
-        met = way;
-        speed = way * pace;
-        c = (way > 0 ? scene : Math.min(Math.max(goal, scene), scene + pace * 2)) - speed * 1.1;
+        met = side;
+        speed = side * pace;
+        c = (side > 0 ? scene : Math.min(Math.max(goal, scene), scene + pace * 2)) - speed * 1.1;
       }
     } else reveal = Math.min(1, reveal + dt / 0.75);
     const want = Math.sign(left) * Math.min(pace, Math.sqrt(1.6 * gain * Math.abs(left)));
@@ -178,7 +187,7 @@ export async function pressPlate(root, spring, fallback) {
     blocks = [{ ...copy, bottom: line.bottom }, { top: line.bottom, bottom: copy.bottom, right: under }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.free, right: short }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
   }
 
-  // Room around the drop: 1 clear of the words, 0 behind them, where it is left out.
+  // Room around the front of the water: 1 clear of the words, 0 behind them, where it is left out.
   const room = (x, y, r, hold) => blocks.reduce((a, b) => { const d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - hold - y, 0, y - b[3] + hold)), t = Math.min(1, Math.max(0, (d / r - 0.15) / 0.6)); return Math.min(a, t * t * (3 - 2 * t)); }, 1);
 
   function frame(now) {
@@ -187,22 +196,22 @@ export async function pressPlate(root, spring, fallback) {
     aim(hold, now);
     if (c < 0) c = trip.stops[stop1].c;
     const v = trip.pose(trip.at(c), hold);
-    v.lean = (speed / trip.pace) * v.at[3];
     canvas.style.transform = plaque.style.transform = `translate3d(0,${hold}px,0)`;
-    // Fill the drop's strokes.
+    // The stream, the splash and the plume.
     let n = 0;
     const o = { d: 99, flag: 4, hash: 0, ink: 0, r: 1, id: 0 };
-    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), now / 1000, stir), clear = room(v.x, v.y, Math.max(8, d.r * v.z), hold), tone = clear * Math.min(1, reveal * 2);
+    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), clock, stir), clear = room(v.x, v.y, Math.max(8, d.r * v.z), hold), tone = clear * Math.min(1, reveal * 2) * (weights[sheet.parts.findIndex((p) => p.name === "tub")] ?? 1);
     for (const [pts, ink] of strokes) { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2] * tone], [pts[i][0], pts[i][1], pts[i][2] * tone], o); }
     const heat = l.heat(v.s), ink = INKS.flat();
     for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
+    gl.useProgram(program);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const pitch = phone ? 3.5 : 3.9, near = Math.min(1, Math.max(0, (v.z - 14) / 26));
     gl.uniform4f(u.cam, v.cx, v.cy, v.z, (phone ? 2.1 : 2.7) * (1 + 0.28 * Math.min(1, Math.max(0, v.z - 100) / 60)));
     gl.uniform4f(u.view, w, h, ratio, pitch);
-    gl.uniform4f(u.drop, v.at[0], v.at[1], d.r, 1);
+    gl.uniform4f(u.drop, v.at[0], v.at[1], 0.001, 1);
     gl.uniform4f(u.path, v.s, d.r * 2.5, 0, reveal);
     gl.uniform3fv(u.ink, ink);
     // Whole objects only: one that the words (or the edge of a picture) would cut into is left out.
@@ -222,12 +231,27 @@ export async function pressPlate(root, spring, fallback) {
     const no = (name) => sheet.parts.findIndex((p) => p.name === name);
     weights[no("strap")] = Math.min(weights[no("strap")], weights[no("expansion")]);
     gl.uniform1fv(u.part, weights);
-    gl.uniform4fv(u.show, [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, 0] : [0, 0, 0, 0])));
+    const open = [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, 0] : [0, 0, 0, 0]));
+    gl.uniform4fv(u.show, open);
     gl.uniform1f(u.near, phone ? 112 : 1e5);
     const quiet = [...blocks].map((b) => [b[0], b[1] - hold, b[2], b[3] - hold]).sort((a, b) => Math.max(a[1] - h / 2, h / 2 - a[3]) - Math.max(b[1] - h / 2, h / 2 - b[3])).slice(0, 5).flat();
     gl.uniform4fv(u.text, quiet);
     if (phone) gl.uniform4f(u.calm, 5, 13, 9, 1 - 0.14 * near); else gl.uniform4f(u.calm, 7 + 5 * near, 12 + 52 * near, 14 + 16 * near, 1 - 0.3 * near);
-    gl.uniform4f(u.lamp, v.x, v.y, d.r * v.z * (1 - 0.35 * d.early * (1 - d.wide)) * (1 - d.loose) * clear, Math.min(w, h) * (phone ? 0.75 : 0.62));
+    gl.uniform4f(u.lamp, v.x, v.y, 0.01, Math.min(w, h) * (phone ? 0.75 : 0.62));
+    // The water goes down first; the lines are printed over it.
+    gl.useProgram(water);
+    gl.uniform4f(wu.cam, v.cx, v.cy, v.z, 0);
+    gl.uniform4f(wu.view, w, h, ratio, 0);
+    gl.uniform4f(wu.run, v.s, clock, Math.min(1, reveal * 1.4), weights[no("tub")]);
+    gl.uniform4fv(wu.text, quiet);
+    gl.uniform4f(wu.lamp, v.x, v.y, 0, 0);
+    gl.uniform4fv(wu.show, open);
+    gl.uniform1f(wu.near, phone ? 112 : 1e5);
+    gl.bindVertexArray(bed);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, stream.count);
+    gl.drawArrays(gl.TRIANGLE_STRIP, stream.count, stream.pool);
+    gl.bindVertexArray(null);
+    gl.useProgram(program);
     const x0 = v.cx - w / 2 / v.z, x1 = v.cx + w / 2 / v.z, y0 = v.cy - h / 2 / v.z, y1 = v.cy + h / 2 / v.z, need = (pitch * 0.76) / v.z;
     gl.bindBuffer(gl.ARRAY_BUFFER, lines);
     for (const t of sheet.index) {
@@ -267,16 +291,21 @@ export async function pressPlate(root, spring, fallback) {
     stir *= Math.exp(-dt / 0.4);
     if (stir < 0.04) stir = 0;
     if (trip && stop1 >= 0) advance(dt, now);
+    // The water runs on for a few seconds after the picture has arrived, then comes to rest.
+    idle = speed || reveal < 1 ? 0 : idle + dt;
+    flow = Math.max(0, Math.min(1, flow + (idle > 3 ? -dt / 1.2 : dt / 0.6)));
+    clock += dt * flow;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0 || flow > 0 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
     const goal = spring.targetY.get(), next = Math.abs(goal - y) < 0.6 ? -goal : -y;
     if (Math.abs(scroll - next) < 0.01) return;
     scroll = next;
+    idle = 0;
     // One drawing per frame: when the picture is travelling too, its step comes after this one and
     // draws both. If it came first this time, draw again and let it follow from now on.
     if (raf && Math.abs(document.timeline.currentTime - ticked) > 1.5) return;
@@ -307,6 +336,7 @@ export async function pressPlate(root, spring, fallback) {
       try { const next = await cut(narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
       l = layout(phone);
+      lay();
       gl.bindBuffer(gl.ARRAY_BUFFER, lines);
       gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
       tag();
@@ -318,6 +348,7 @@ export async function pressPlate(root, spring, fallback) {
   running = true;
   addEventListener("resize", () => { if (h !== innerHeight) resize(); }, on);
   document.addEventListener("visibilitychange", () => { frame(performance.now()); wake(); }, on);
+  lay();
   tag();
   measure();
   if (scroll > innerHeight * 0.4) reveal = 1;

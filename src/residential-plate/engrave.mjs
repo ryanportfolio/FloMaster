@@ -10,9 +10,9 @@
 export const INK = { line: 0, tone: 1, copper: 2, iron: 3, water: 4, glint: 5, earth: 6, warm: 7, wood: 8, china: 9, leaf: 10, far: 11, brass: 12, thread: 13 };
 
 // Behaviour flags read by the shader.
-export const FLUID = 1; // bows around the drop
-export const AFTER = 2; // appears only once the drop has passed
-export const FIXED = 3; // part of the route, but does not part for the drop
+export const FLUID = 1; // opens behind the front of the water
+export const AFTER = 2; // appears only once the water has come
+export const FIXED = 3; // part of the route, but never opens
 
 export const mix = (a, b, t) => a + (b - a) * t;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -264,7 +264,7 @@ export class Plate {
     if (mask) this.maskTube(tr, R);
   }
 
-  // The water left behind in a pipe the drop has passed: shown only behind it.
+  // The thread of light in a pipe the water has reached.
   thread(tr, R, way, low = 0, ink = INK.thread) {
     for (const [i, a] of [0, -0.13, 0.13].entries()) {
       let run = [];

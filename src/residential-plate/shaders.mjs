@@ -1,5 +1,5 @@
 // One small program draws every line. The vertex stage thins line sets that would crowd at this
-// scale and parts the lines of a pipe around the drop; the fragment stage lets strokes run out
+// scale and opens each pipe behind the front of the water, its walls staying where they are; the fragment stage lets strokes run out
 // raggedly before they reach a block of text. Each line knows its object (0 is the drop's own
 // pipe), and objects are shown or left out as a whole.
 export const VERT = `#version 300 es
@@ -22,7 +22,7 @@ float kind,own;
 float after(float s){return smoothstep(-.4,.9,path.x-s);}
 vec2 place(vec2 p,vec2 m,float s){
   if(s>=0.&&kind<.5){
-    float g=(s-path.x)/path.y,k=exp(-g*g),v=abs(r.x),o=max(k*.8,after(s)*.24);
+    float v=abs(r.x),o=after(s)*.64;
     return p+m*(sign(r.x)*(o+(1.-o)*v)-r.x)*step(.001,v);
   }
   vec2 e=p-drop.xy;
@@ -30,6 +30,8 @@ vec2 place(vec2 p,vec2 m,float s){
   if(kind==1.)p+=e/l*drop.z*1.1*exp(-l*l/(drop.z*drop.z*9.));
   return p;
 }
+// Where a pipe opens its inner lines fade instead of bending together, so the walls run straight.
+float gone(float s){float a=after(s);return 1.-min(1.,5.*a*(1.-a))*(1.-smoothstep(.72,.92,abs(r.x)));}
 vec2 screen(vec2 p){return ((p-cam.xy)*vec2(cam.z,-cam.z)+view.xy*.5)*view.z;}
 void main(){
   own=floor(c.y/8.+.01);
@@ -39,7 +41,8 @@ void main(){
   t*=mix(fine*smoothstep(0.,.3,path.w*1.3-b.z),1.,live);
   vec2 p=screen(place(a.xy,n.xy,r.y)),e=screen(place(a.zw,n.zw,r.z));
   t*=part[int(own+.5)];
-  if(r.y>=0.&&kind==2.)t*=vec2(after(r.y+.5),after(r.z+.5));
+  if(r.y>=0.&&kind<.5)t*=vec2(gone(r.y),gone(r.z));
+  if(r.y>=0.&&kind==2.)t*=vec2(after(r.y+.5),after(r.z+.5))*(1.-.8*smoothstep(12.,24.,cam.z));
   vec2 w=t*cam.w*view.z,d=e-p;
   float len=max(length(d),1e-3),hw=max(max(w.x,w.y),1.)*.5+1.;
   vec2 u=d/len,g=vec2(gl_VertexID&1,gl_VertexID>>1);
