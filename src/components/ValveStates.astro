@@ -7,49 +7,52 @@
 import FactBlock from "./FactBlock.astro";
 import ValveArt from "./valve/ValveArt.astro";
 import handleUrl from "virtual:valve-handle-scene-url";
-import { minifyInlineJs } from "../scripts/inline-bundle";
+import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
 interface Props { tone?: "navy" | "light"; level?: 2 | 3; step?: string; class?: string }
 const { tone = "light", level = 2, step, class: cls } = Astro.props;
 const Title = level === 3 ? "h3" : "h2";
 const main = tone === "navy";
-const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", `(() => {
-  const root = document.querySelector(".vs[data-handle]");
-  if (!root) return;
-  const u = root.dataset.handle;
-  let p = null, tries = 0, ready = false, down = false, drag = false, sx = 0, sy = 0;
-  const pending = [];
-  const load = () => (p ||= import(tries++ ? u + "?r=" + tries : u).then(() => {
-    ready = true;
-    pending.splice(0).forEach((b) => b.click());
-    return true;
-  }).catch(() => { p = null; pending.length = 0; return false; }));
-  window.fmValvesReady = load;
-  root.addEventListener("pointerdown", (e) => {
-    if (ready) return;
-    down = true; drag = false; sx = e.clientX; sy = e.clientY;
-    load();
-  }, { capture: true, passive: true });
-  root.addEventListener("pointermove", (e) => {
-    if (!ready && down && !drag && Math.hypot(e.clientX - sx, e.clientY - sy) > 5) drag = true;
-  }, { capture: true, passive: true });
-  for (const k of ["pointerup", "pointercancel"]) root.addEventListener(k, () => { down = false; }, { capture: true, passive: true });
-  root.addEventListener("click", (e) => {
-    if (ready) return;
-    const b = e.target?.closest?.("[data-valve]");
-    if (!b) return;
-    e.stopImmediatePropagation();
-    if (drag && e.detail) { drag = false; return; }
-    pending.push(b);
-    load();
-  }, { capture: true });
-  ${main ? `if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
-    io.observe(root);
-    root.addEventListener("focusin", load, { capture: true, once: true });
-  } else load();` : `load();`}
-})();`);
+const valveBoot = main
+  ? minifyInlineJs("valve-boot-lazy", `(() => {
+      const root = document.querySelector(".vs[data-handle]");
+      if (!root) return;
+      const u = root.dataset.handle;
+      let p = null, tries = 0, ready = false, down = false, drag = false, sx = 0, sy = 0;
+      const pending = [];
+      const load = () => (p ||= import(tries++ ? u + "?r=" + tries : u).then(() => {
+        ready = true;
+        pending.splice(0).forEach((b) => b.click());
+        return true;
+      }).catch(() => { p = null; pending.length = 0; return false; }));
+      window.fmValvesReady = load;
+      root.addEventListener("pointerdown", (e) => {
+        drag = false;
+        if (ready) return;
+        down = true; sx = e.clientX; sy = e.clientY;
+        load();
+      }, { capture: true, passive: true });
+      root.addEventListener("pointermove", (e) => {
+        if (down && !drag && Math.hypot(e.clientX - sx, e.clientY - sy) > 5) drag = true;
+      }, { capture: true, passive: true });
+      for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { down = false; }, { capture: true, passive: true });
+      root.addEventListener("click", (e) => {
+        if (drag && e.detail) { drag = false; e.stopImmediatePropagation(); return; }
+        if (ready) return;
+        const b = e.target?.closest?.("[data-valve]");
+        if (!b) return;
+        e.stopImmediatePropagation();
+        pending.push(b);
+        load();
+      }, { capture: true });
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
+        io.observe(root);
+        root.addEventListener("focusin", load, { capture: true, once: true });
+      } else load();
+    })();`)
+  : await bundleInlineScript("../components/valve/handle.ts");
 ---
-<div class:list={["vs", `vs--${tone}`, cls]} data-handle={handleUrl}>
+<div class:list={["vs", `vs--${tone}`, cls]} data-handle={main ? handleUrl : undefined}>
   <div class="vs-box">
     <Title class="vs-title">{step && <span class="vs-step">{step}</span>}<span>Turn off the main water shut-off</span></Title>
     <p class="vs-where">It's usually where the water line comes into the house: garage, utility room, under the kitchen sink or crawlspace.</p>
