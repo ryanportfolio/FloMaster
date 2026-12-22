@@ -40,7 +40,7 @@ A clean `npm run build`, then the checks in `.claude/reference/commands.md` that
 
 Hosted on Vercel, with email through Resend and storage in Upstash. Merging to `main` does not publish: see `.claude/reference/deployment.md`.
 
-- Any review deployment must be private (password or access control) and `noindex`. The live domain breaks the first half today: it opens without a password.
+- flomastersva.com stays open without a password (user decision, 2026-12-22) and `noindex` until launch. Any other review deployment must be private (password or access control) and `noindex`.
 - Placeholder phone numbers use the fictional 555-0100 to 555-0199 range.
 - Ask before installing app-runtime dependencies. Hand database changes to the user as a script instead of running them.
 - Publishing anything, changing the host, and sending real texts or emails always need the user.
