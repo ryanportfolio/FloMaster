@@ -54,6 +54,7 @@ function workerMain(vs: string, fs: string) {
         gl.deleteShader(s);
       }
       gl.linkProgram(prog);
+      gl.flush();
       const finish = () => {
         const g = gl!;
         if (g.isContextLost() || !g.getProgramParameter(prog, g.LINK_STATUS)) return post({ type: "fail", log: g.getProgramInfoLog(prog) });
@@ -71,7 +72,7 @@ function workerMain(vs: string, fs: string) {
         if (gl!.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) finish();
         else setTimeout(poll, 20);
       };
-      poll();
+      setTimeout(poll, 20);
     } else if (m.type === "frame" && gl && canvas) {
       if (canvas.width !== m.w || canvas.height !== m.h) {
         canvas.width = m.w;

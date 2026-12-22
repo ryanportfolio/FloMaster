@@ -93,7 +93,10 @@ export default defineConfig({
     sceneIntegration("repair", "src/components/repair/scene.ts", "repair-scene"),
     sceneIntegration("water", "src/components/water/scene.ts", "water-scene"),
     sceneIntegration("flood", "src/components/valve/scene.ts", "valve-scene"),
+    sceneIntegration("valve-handle", "src/components/valve/handle.ts", "valve-handle"),
     sceneIntegration("plate", "src/residential-plate/entry.mjs", "pressure-plate"),
+    sceneIntegration("plate-worker", "src/residential-plate/worker.mjs", "plate-worker"),
+    sceneIntegration("hull-check", "src/components/hull-check.ts", "hull-check"),
   ],
   build: {
     // Small static site: inlining the CSS removes the only render-blocking request.

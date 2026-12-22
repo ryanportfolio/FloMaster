@@ -20,6 +20,13 @@ export const shots = {
 };
 const plates = {};
 
+const num = (v) => {
+  const s = v.toFixed(1).replace(/\.0$/, "").replace(/^(-?)0\./, "$1.");
+  return s === "-0" ? "0" : s;
+};
+const pair = (a, b) => (b.startsWith("-") ? a + b : `${a} ${b}`);
+const ipair = (a, b) => (b < 0 ? `${a}${b}` : `${a} ${b}`);
+
 export function still(name) {
   const { tall = false, cx, cy, z, w, h, at, pitch = 5 } = shots[name], l = layout(tall), g = (plates[tall] ??= draw(l)), s0 = at(l), groups = new Map(), end = name.startsWith("house") ? 1e9 : s0;
   const parts = []; drop(l, { s: s0, z }, (p, ink) => parts.push([p, ink]), 0, 0);
@@ -33,11 +40,11 @@ export function still(name) {
         const keep = [run[0]];
         for (let i = 1; i < run.length - 1; i++) { const a = keep.at(-1), b = run[i], c = run[i + 1], l2 = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l2 > 0.45 || Math.hypot(b[0] - a[0], b[1] - a[1]) > 300) keep.push(b); }
         keep.push(run.at(-1));
-        let x = Math.round(keep[0][0]), y = Math.round(keep[0][1]), d = `M${x} ${y}`;
-        if (key === 1) d = "M" + keep.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L");
-        else for (const q of keep.slice(1)) { const nx = Math.round(q[0]), ny = Math.round(q[1]); if (nx === x && ny === y) continue; d += ny === y ? `h${nx - x}` : nx === x ? `v${ny - y}` : `l${nx - x} ${ny - y}`; x = nx; y = ny; }
+        let x = Math.round(keep[0][0]), y = Math.round(keep[0][1]), d = `M${ipair(x, y)}`, has = false;
+        if (key === 1) { d = "M" + keep.map((q) => pair(num(q[0]), num(q[1]))).join("L"); has = keep.length > 1; }
+        else for (const q of keep.slice(1)) { const nx = Math.round(q[0]), ny = Math.round(q[1]); if (nx === x && ny === y) continue; d += ny === y ? `h${nx - x}` : nx === x ? `v${ny - y}` : `l${ipair(nx - x, ny - y)}`; x = nx; y = ny; has = true; }
         const id = `${key}|${ink}|${was}`;
-        if (d.length > 6) groups.set(id, (groups.get(id) || "") + d);
+        if (has) groups.set(id, (groups.get(id) || "") + d);
       }
       run = [];
     };
@@ -53,7 +60,7 @@ export function still(name) {
   }
   const heat = l.heat(s0) > 0.5;
   for (const [p, ink] of parts) add(p, ink, 1.1, 1);
-  const paths = (k) => [...groups].filter(([id]) => (id.startsWith("1|") ? 1 : 0) === k).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])).map(([id, v]) => { const [, ink, t] = id.split("|"); return `<path d="${v}" stroke="${ink === "14" ? (heat ? "#ffd3a0" : "#a9e2ff") : ink === "15" ? "#fff" : INKS[ink]}" stroke-width="${(0.35 + t * 0.52).toFixed(2)}"/>`; }).join("");
+  const paths = (k) => [...groups].filter(([id]) => (id.startsWith("1|") ? 1 : 0) === k).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])).map(([id, v]) => { const [, ink, t] = id.split("|"); return `<path d="${v}" stroke="${ink === "14" ? (heat ? "#ffd3a0" : "#a9e2ff") : ink === "15" ? "#fff" : INKS[ink]}" stroke-width="${(0.35 + t * 0.52).toFixed(2).replace(/^0\./, ".")}"/>`; }).join("");
   // The water, only where the picture shows it and with no more corners than its bends need.
   const px = ([x, y]) => [w / 2 + (x - cx) * z, h / 2 - (y - cy) * z], near = ([x, y]) => x > -60 && x < w + 60 && y > -60 && y < h + 60;
   const thin = (p) => {
@@ -66,6 +73,6 @@ export function still(name) {
     one.forEach((p, i) => { const a = px(p), b = px(two[i]); if (near(a) || near(b)) runs.at(-1).push([a, b]); else if (runs.at(-1).length) runs.push([]); });
     return runs.filter((r) => r.length > 1).map((r) => [...thin(r.map((q) => q[0])), ...thin(r.map((q) => q[1])).reverse()]);
   });
-  const wet = `<path fill="#48aef2" fill-opacity=".3" d="${banks.map((o) => "M" + o.map((q) => q.map((v) => +v.toFixed(1)).join(" ")).join("L") + "Z").join("")}"/>`;
+  const wet = `<path fill="#48aef2" fill-opacity=".3" d="${banks.map((o) => "M" + o.map((q) => pair(num(q[0]), num(q[1]))).join("L") + "Z").join("")}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${wet}${paths(0)}${paths(1)}</g></svg>`;
 }

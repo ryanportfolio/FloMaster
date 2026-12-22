@@ -6,12 +6,53 @@
 // Antonio confirms it.
 import FactBlock from "./FactBlock.astro";
 import ValveArt from "./valve/ValveArt.astro";
+import handleUrl from "virtual:valve-handle-scene-url";
+import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
 interface Props { tone?: "navy" | "light"; level?: 2 | 3; step?: string; class?: string }
 const { tone = "light", level = 2, step, class: cls } = Astro.props;
 const Title = level === 3 ? "h3" : "h2";
 const main = tone === "navy";
+const valveBoot = main
+  ? minifyInlineJs("valve-boot-lazy", `(() => {
+      const root = document.querySelector(".vs[data-handle]");
+      if (!root) return;
+      const u = root.dataset.handle;
+      let p = null, tries = 0, ready = false, down = false, drag = false, sx = 0, sy = 0;
+      const pending = [];
+      const load = () => (p ||= import(tries++ ? u + "?r=" + tries : u).then(() => {
+        ready = true;
+        pending.splice(0).forEach((b) => b.click());
+        return true;
+      }).catch(() => { p = null; pending.length = 0; return false; }));
+      window.fmValvesReady = load;
+      root.addEventListener("pointerdown", (e) => {
+        drag = false;
+        if (ready) return;
+        down = true; sx = e.clientX; sy = e.clientY;
+        load();
+      }, { capture: true, passive: true });
+      root.addEventListener("pointermove", (e) => {
+        if (down && !drag && Math.hypot(e.clientX - sx, e.clientY - sy) > 5) drag = true;
+      }, { capture: true, passive: true });
+      for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { down = false; }, { capture: true, passive: true });
+      root.addEventListener("click", (e) => {
+        if (drag && e.detail) { drag = false; e.stopImmediatePropagation(); return; }
+        if (ready) return;
+        const b = e.target?.closest?.("[data-valve]");
+        if (!b) return;
+        e.stopImmediatePropagation();
+        pending.push(b);
+        load();
+      }, { capture: true });
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
+        io.observe(root);
+        root.addEventListener("focusin", load, { capture: true, once: true });
+      } else load();
+    })();`)
+  : await bundleInlineScript("../components/valve/handle.ts");
 ---
-<div class:list={["vs", `vs--${tone}`, cls]}>
+<div class:list={["vs", `vs--${tone}`, cls]} data-handle={main ? handleUrl : undefined}>
   <div class="vs-box">
     <Title class="vs-title">{step && <span class="vs-step">{step}</span>}<span>Turn off the main water shut-off</span></Title>
     <p class="vs-where">It's usually where the water line comes into the house: garage, utility room, under the kitchen sink or crawlspace.</p>
@@ -39,22 +80,15 @@ const main = tone === "navy";
   <slot />
 </div>
 
-<script>
-  import "./valve/handle";
-</script>
+<script is:inline set:html={valveBoot}></script>
 
 <style>
   /* Colours: pipe line, body, lit, shade; handle body, lit, shade, outline. The navy set and the layout on
-     the main are in valve/WaterRoom.astro, which only the home page loads. */
-  .vs--light {
-    --p-line: var(--slate); --p-base: #dfe8f2; --p-lit: var(--white); --p-shade: #bccbdd;
-    --h-base: var(--navy); --h-lit: #7fa3cc; --h-shade: var(--navy-950); --h-line: var(--white); --h-cast: rgb(27 53 86 / 0.18); --h-hot: var(--navy-700);
-    --vs-bg: var(--white); --vs-edge: var(--line); --vs-line: var(--navy); --vs-arrow: var(--navy); --vs-text: var(--ink); --vs-soft: var(--ink-soft);
-  }
+     the main are in valve/WaterRoom.astro, which only the home page loads; light-tone card styles live in
+     valve/ValveLightStyles.astro. */
   .vs-box { container-type: inline-size; }
 
   .vs-title { display: flex; align-items: flex-start; gap: 0.85rem; margin: 0 0 0.5rem; font-size: var(--step-2); line-height: 1.15; color: var(--vs-text); }
-  .vs--light .vs-title { color: var(--navy-900); }
   .vs-step { flex: none; display: grid; place-content: center; width: 2.5rem; height: 2.5rem; margin-top: -0.1rem; border-radius: 50%; background: var(--sky); color: var(--navy-950); font-size: 1.25rem; line-height: 1; }
   .vs-where { margin: 0 0 1.25rem; font-size: var(--step--1); line-height: 1.5; color: var(--vs-soft); }
 
@@ -72,35 +106,8 @@ const main = tone === "navy";
     font: 700 1rem/1.3 var(--font-body); color: var(--vs-line);
   }
   .vs-state::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
-  [aria-pressed="true"] .vs-state { background: var(--vs-line); color: var(--navy-950); }
-  .vs--light [aria-pressed="true"] .vs-state { color: var(--white); }
+  [aria-pressed="true"] .vs-state { background: var(--vs-line); color: var(--vs-on, var(--navy-950)); }
   [aria-pressed="true"] .vs-state::before { background: transparent; }
-
-  /* Light tiles (emergency page): stacked in a very narrow column, drawing beside the text on a phone, two across when there is room. */
-  .vs--light .vs-grid { display: grid; gap: 0.75rem; margin-bottom: 0.25rem; }
-  .vs--light .vs-valve {
-    grid-template-columns: 1fr; gap: 0.5rem; padding: 0.6rem 0.9rem 0.6rem 0.5rem;
-    background: var(--vs-bg); border: 2px solid var(--vs-edge); border-radius: var(--radius); overflow: hidden;
-    box-shadow: var(--ring), var(--shadow-1); transition: border-color 0.15s;
-  }
-  .vs--light .vs-valve:hover { border-color: var(--slate); }
-  .vs--light .vs-valve[aria-pressed="true"] { border-color: var(--vs-line); }
-  .vs--light :global(.vs-art) { width: 100%; max-width: 11rem; justify-self: center; height: auto; clip-path: inset(-1rem -20rem 0); } /* an upright pipe ends above the words */
-  @container (min-width: 15.9rem) {
-    .vs--light .vs-valve { grid-template-columns: minmax(6rem, 9rem) minmax(max-content, 1fr); gap: 0.1rem 1.1rem; }
-  }
-  /* Name and state stand beside the drawing, the advice is a caption across the foot of the card. */
-  @container (min-width: 15.9rem) and (max-width: 29.99rem) {
-    .vs--light .vs-text { display: contents; }
-    .vs--light :global(.vs-art) { grid-row: 1 / 3; }
-    .vs--light .vs-name { align-self: end; }
-    .vs--light .vs-state { align-self: start; justify-self: start; }
-    .vs--light .vs-how { grid-area: 3 / 1 / 4 / 3; width: 0; min-width: calc(100% + 1.4rem); margin: 0 0 -0.6rem -0.5rem; padding: 0.6rem 0.9rem; background: var(--vs-bg); border-top: 2px solid var(--vs-edge); }
-  }
-  @container (min-width: 30rem) {
-    .vs--light .vs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .vs--light .vs-valve { grid-template-columns: 1fr; align-content: start; gap: 0.75rem; padding: 0.9rem 1rem 1rem; }
-  }
 
   /* The drawing: even outlines, flat tones, light from the top left. */
   :global(.vs-art) { display: block; overflow: visible; }

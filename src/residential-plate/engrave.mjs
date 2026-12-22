@@ -98,8 +98,11 @@ export function trace(points, radius, gap = 0.2) {
 }
 
 const CELL = 2;
+// Flat grid covering plate coordinates [-16..112] x [-32..96] (64x64 cells); overflow falls back to Map.
+const GX0 = -8, GY0 = -16, GN = 64;
 export class Plate {
   strokes = [];
+  cells = new Array(GN * GN);
   grid = new Map();
   seed = 1;
   // What is being cut: 0 the drop's own pipe and its fittings, 1 the building and the ground, from
@@ -115,80 +118,174 @@ export class Plate {
     this.gain = gain;
   }
 
+  cellAt(gx, gy) {
+    const ix = gx - GX0, iy = gy - GY0;
+    if ((ix | iy) >= 0 && ix < GN && iy < GN) return this.cells[ix * GN + iy];
+    return this.grid.get(gx * 4096 + gy);
+  }
+
+  hasMaskInBox(ax, ay, bx, by) {
+    const x0 = Math.floor((ax < bx ? ax : bx) / CELL), x1 = Math.floor((ax > bx ? ax : bx) / CELL);
+    const y0 = Math.floor((ay < by ? ay : by) / CELL), y1 = Math.floor((ay > by ? ay : by) / CELL);
+    for (let i = x0; i <= x1; i++) {
+      const ix = i - GX0;
+      if (ix >= 0 && ix < GN) {
+        const base = ix * GN;
+        for (let j = y0; j <= y1; j++) {
+          const iy = j - GY0;
+          if (iy >= 0 && iy < GN) { if (this.cells[base + iy]) return true; }
+          else if (this.grid.has(i * 4096 + j)) return true;
+        }
+      } else {
+        for (let j = y0; j <= y1; j++) if (this.grid.has(i * 4096 + j)) return true;
+      }
+    }
+    return false;
+  }
+
   // A stroke: points are [x, y, tone] or [x, y, tone, nx, ny, v, s] on the route.
   put(points, { ink = INK.line, d = 99, flag = 0, hash = rnd(this.seed++), r = 0 } = {}) {
-    if (points.length < 2) return;
-    const { id, gain } = this;
-    if (gain !== 1) points = points.map((p) => { const q = [...p]; q[2] *= gain; return q; });
-    let run = [], was = null;
+    const plen = points.length;
+    if (plen < 2) return;
+    const { id, gain, clip } = this;
+    if (gain !== 1) points = points.map((p) => { const q = p.slice(); q[2] *= gain; return q; });
+    let run = [];
     const flush = () => { if (run.length > 1) this.strokes.push({ p: run, ink, d, flag, hash, r, id }); run = []; };
-    for (let i = 0; i < points.length; i++) {
+    let prevHid = false;
+    for (let i = 0; i < plen; i++) {
       const b = points[i], hid = this.hidden(b[0], b[1]);
-      if (was) {
-        const a = points[i - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 0.16);
-        let prevT = 0, prevH = was.hid;
-        for (let k = 1; k <= n; k++) {
-          const t = k / n, h = k === n ? hid : this.hidden(mix(a[0], b[0], t), mix(a[1], b[1], t));
-          if (h !== prevH) {
-            let lo = prevT, hi = t;
-            for (let j = 0; j < 5; j++) { const m = (lo + hi) / 2; if (this.hidden(mix(a[0], b[0], m), mix(a[1], b[1], m)) === prevH) lo = m; else hi = m; }
-            const c = a.map((v, q) => mix(v, b[q], lo));
-            run.push(c);
-            if (h) flush(); else run = [c];
-            prevH = h;
+      if (i > 0) {
+        const a = points[i - 1], ax = a[0], ay = a[1], bx = b[0], by = b[1];
+        if (clip || prevHid || hid || this.hasMaskInBox(ax, ay, bx, by)) {
+          const dx = bx - ax, dy = by - ay, l = Math.sqrt(dx * dx + dy * dy), n = Math.ceil(l / 0.16);
+          let prevT = 0, prevH = prevHid;
+          for (let k = 1; k <= n; k++) {
+            const t = k / n, h = k === n ? hid : this.hidden(ax + dx * t, ay + dy * t);
+            if (h !== prevH) {
+              let lo = prevT, hi = t;
+              for (let j = 0; j < 5; j++) { const m = (lo + hi) * 0.5; if (this.hidden(ax + dx * m, ay + dy * m) === prevH) lo = m; else hi = m; }
+              const c = a.length === 3
+                ? [ax + dx * lo, ay + dy * lo, a[2] + (b[2] - a[2]) * lo]
+                : a.map((v, q) => v + (b[q] - v) * lo);
+              run.push(c);
+              if (h) flush(); else run = [c];
+              prevH = h;
+            }
+            prevT = t;
           }
-          prevT = t;
         }
       }
       if (!hid) run.push(b);
-      was = { hid };
+      prevHid = hid;
     }
     flush();
   }
 
   hidden(x, y) {
     if (this.clip?.(x, y)) return true;
-    const list = this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(y / CELL));
-    if (list) for (const m of list) if (x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1 && m.in(x, y)) return true;
+    const gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+    const list = this.cellAt(gx, gy);
+    if (list) {
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        if (x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1 && m.in(x, y)) return true;
+      }
+    }
     return false;
   }
 
   // Keep later strokes out of a polygon.
   mask(poly, gap = 0.05) {
+    const n = poly.length;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let i = 0; i < n; i++) {
+      const x = poly[i][0], y = poly[i][1];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    const gap2 = gap * gap;
+    // Fast path for axis-aligned rectangles (the majority of structural masks).
+    if (n === 4 && poly[0][1] === poly[1][1] && poly[1][0] === poly[2][0] && poly[2][1] === poly[3][1] && poly[3][0] === poly[0][0]) {
+      this.addMask({
+        x0: x0 - gap, y0: y0 - gap, x1: x1 + gap, y1: y1 + gap,
+        in: gap
+          ? (x, y) => {
+            if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return true;
+            const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+            const dy = y < y0 ? y0 - y : y > y1 ? y - y1 : 0;
+            return dx * dx + dy * dy < gap2;
+          }
+          : (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1,
+      });
+      return;
+    }
+    // Precompute edge geometry in flat Float64Arrays for fast point-in-polygon + squared distance.
+    const axA = new Float64Array(n), ayA = new Float64Array(n), bxA = new Float64Array(n), byA = new Float64Array(n);
+    const exA = new Float64Array(n), eyA = new Float64Array(n), invL2 = new Float64Array(n), slope = new Float64Array(n);
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = poly[i][0], ay = poly[i][1], bx = poly[j][0], by = poly[j][1];
+      const ex = bx - ax, ey = by - ay;
+      axA[i] = ax; ayA[i] = ay; bxA[i] = bx; byA[i] = by;
+      exA[i] = ex; eyA[i] = ey;
+      invL2[i] = 1 / (ex * ex + ey * ey || 1);
+      slope[i] = ey ? ex / ey : 0;
+    }
     const inside = (x, y) => {
-      let odd = false, near = 1e9;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [ax, ay] = poly[i], [bx, by] = poly[j];
-        if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
-        if (gap) { const ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)); near = Math.min(near, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+      let odd = false;
+      for (let i = 0; i < n; i++) {
+        const ay = ayA[i], by = byA[i];
+        if ((ay > y) !== (by > y) && x < slope[i] * (y - ay) + axA[i]) odd = !odd;
       }
-      return odd || near < gap;
+      if (odd) return true;
+      if (!gap) return false;
+      for (let i = 0; i < n; i++) {
+        const rx = x - axA[i], ry = y - ayA[i], ex = exA[i], ey = eyA[i];
+        let t = (rx * ex + ry * ey) * invL2[i];
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const dx = rx - ex * t, dy = ry - ey * t;
+        if (dx * dx + dy * dy < gap2) return true;
+      }
+      return false;
     };
     this.addMask({ x0: x0 - gap, y0: y0 - gap, x1: x1 + gap, y1: y1 + gap, in: inside });
   }
 
   // Keep later strokes out of a tube drawn along a trace.
   maskTube(tr, r, gap = 0.07) {
-    const R = r + gap;
+    const R = r + gap, R2 = R * R;
     for (let i = 0; i < tr.length - 1; ) {
       // Merge straight runs into one capsule.
       let j = i + 1;
       while (j < tr.length - 1 && Math.abs((tr[j + 1][0] - tr[i][0]) * (tr[j][1] - tr[i][1]) - (tr[j + 1][1] - tr[i][1]) * (tr[j][0] - tr[i][0])) < 1e-4) j++;
-      const [ax, ay] = tr[i], ex = tr[j][0] - ax, ey = tr[j][1] - ay, q = ex * ex + ey * ey || 1, first = i === 0, last = j === tr.length - 1;
+      const ax = tr[i][0], ay = tr[i][1], ex = tr[j][0] - ax, ey = tr[j][1] - ay, invQ = 1 / (ex * ex + ey * ey || 1), first = i === 0, last = j === tr.length - 1;
       this.addMask({
         x0: Math.min(ax, ax + ex) - R, x1: Math.max(ax, ax + ex) + R, y0: Math.min(ay, ay + ey) - R, y1: Math.max(ay, ay + ey) + R,
-        in: (x, y) => { const u = ((x - ax) * ex + (y - ay) * ey) / q; if ((u < 0 && first) || (u > 1 && last)) return false; const t = clamp(u); return Math.hypot(x - ax - ex * t, y - ay - ey * t) < R; },
+        in: (x, y) => {
+          const rx = x - ax, ry = y - ay, u = (rx * ex + ry * ey) * invQ;
+          if ((u < 0 && first) || (u > 1 && last)) return false;
+          const t = u < 0 ? 0 : u > 1 ? 1 : u;
+          const dx = rx - ex * t, dy = ry - ey * t;
+          return dx * dx + dy * dy < R2;
+        },
       });
       i = j;
     }
   }
 
   addMask(m) {
-    for (let i = Math.floor(m.x0 / CELL); i <= Math.floor(m.x1 / CELL); i++) for (let j = Math.floor(m.y0 / CELL); j <= Math.floor(m.y1 / CELL); j++) {
-      const k = i * 4096 + j, l = this.grid.get(k);
-      if (l) l.push(m); else this.grid.set(k, [m]);
+    const x0 = Math.floor(m.x0 / CELL), x1 = Math.floor(m.x1 / CELL);
+    const y0 = Math.floor(m.y0 / CELL), y1 = Math.floor(m.y1 / CELL);
+    for (let i = x0; i <= x1; i++) {
+      const ix = i - GX0;
+      for (let j = y0; j <= y1; j++) {
+        const iy = j - GY0;
+        if ((ix | iy) >= 0 && ix < GN && iy < GN) {
+          const idx = ix * GN + iy, l = this.cells[idx];
+          if (l) l.push(m); else this.cells[idx] = [m];
+        } else {
+          const k = i * 4096 + j, l = this.grid.get(k);
+          if (l) l.push(m); else this.grid.set(k, [m]);
+        }
+      }
     }
   }
 
