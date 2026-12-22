@@ -1,0 +1,258 @@
+// The live plate: one canvas pinned to the window, one program, one block of lines. A frame is
+// drawn only when the page has moved (or for a moment after, while the water settles).
+import { layout } from "./plan.mjs";
+import { labels } from "./labels.mjs";
+import { plan } from "./trip.mjs";
+import { drop } from "./drop.mjs";
+import { FLOATS, write } from "./pack.mjs";
+import { FRAG, VERT } from "./shaders.mjs";
+
+const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"];
+const rgb = (h) => [16, 8, 0].map((k) => ((h >> k) & 255) / 255);
+// Same order as INK in engrave.mjs, then the drop's body and its highlight.
+const INKS = [0xd8cdb4, 0x8e9296, 0xf0a675, 0xd3cfc4, 0x6fb9e4, 0xf4fcff, 0x6d6c66, 0xffcb9c, 0xb89c78, 0xf3ecdb, 0x7fa08f, 0x4a6078, 0xe8c987, 0x8fd2f6, 0, 0].map(rgb);
+const COOL = rgb(0xa9e2ff), HOT = rgb(0xffd3a0), WHITE = [1, 1, 1];
+const LIVE = 9000;
+
+const wait = () => new Promise((ok) => setTimeout(ok, 16));
+async function build(gl) {
+  const program = gl.createProgram(), parallel = gl.getExtension("KHR_parallel_shader_compile");
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    gl.attachShader(program, s);
+    gl.deleteShader(s);
+  }
+  gl.linkProgram(program);
+  if (parallel) while (!gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await wait();
+  else {
+    // Firefox blocks on the first question about a link, so wait for the GPU to get there first.
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    for (let i = 0; i < 120 && !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await wait();
+    gl.deleteSync(fence);
+  }
+  if (gl.isContextLost() || !gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program) || "lines did not link");
+  return program;
+}
+
+// The lines are cut in a worker (this same file, loaded a second time), so the page stays free.
+const cut = (tall) => new Promise((ok, no) => {
+  const w = new Worker(import.meta.url, { type: "module" });
+  w.onmessage = ({ data }) => { w.terminate(); ok(data); };
+  w.onerror = () => { w.terminate(); no(Error("plate worker failed")); };
+  w.postMessage(tall);
+});
+
+export async function pressPlate(root, spring, fallback) {
+  const canvas = root.querySelector("canvas"), reduce = matchMedia("(prefers-reduced-motion: reduce)"), forced = matchMedia("(forced-colors: active)");
+  if (!spring || !canvas || reduce.matches || forced.matches || typeof Worker !== "function") return fallback(root);
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "default" });
+  if (!gl) return fallback(root);
+  const stop = new AbortController(), on = { signal: stop.signal };
+  let phone = innerWidth < 851, program, sheet, running = false;
+  // A context lost while the lines are still being cut must end in the still drawings too.
+  const end = () => {
+    if (stop.signal.aborted) return;
+    stop.abort();
+    if (running) close();
+    fallback(root);
+  };
+  canvas.addEventListener("webglcontextlost", end, { ...on, once: true });
+  try {
+    [program, sheet] = await Promise.all([build(gl), cut(phone)]);
+  } catch (e) {
+    if (!stop.signal.aborted) console.warn("Plate: still drawing kept.", e);
+    return end();
+  }
+  if (gl.isContextLost()) end();
+  if (stop.signal.aborted) return;
+  gl.useProgram(program);
+  const u = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)]));
+  const lines = gl.createBuffer(), moving = gl.createBuffer(), live = new Float32Array(LIVE * FLOATS), bytes = new Uint8Array(live.buffer);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lines);
+  gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, moving);
+  gl.bufferData(gl.ARRAY_BUFFER, live.byteLength, gl.DYNAMIC_DRAW);
+  for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const from = (start) => {
+    const o = start * FLOATS * 4, st = FLOATS * 4;
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, st, o);
+    gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, st, o + 16);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, st, o + 20);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, st, o + 28);
+    gl.vertexAttribPointer(4, 3, gl.FLOAT, false, st, o + 44);
+  };
+
+  let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], names = [], head = 0, weights = new Float32Array(48);
+  let scroll = -spring.y.get(), reveal = 0, stir = 0, raf = 0, last = 0, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot }) });
+  const plaque = root.querySelector(".plate-names");
+  const tag = () => {
+    plaque.replaceChildren();
+    names = labels(l).map(([text, x, y, side, part, from = phone ? 24 : 40]) => { const e = document.createElement("span"); e.textContent = text; e.dataset.side = side; plaque.append(e); return { e, x, y, side, from, part: sheet.parts.findIndex((p) => p.name === part), on: false, w: 0 }; });
+    for (const n of names) n.w = n.e.offsetWidth;
+  };
+
+  function measure() {
+    const box = root.getBoundingClientRect(), off = box.top, rel = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - off, bottom: r.bottom - off }; };
+    top = off - spring.y.get();
+    extent = box.height;
+    w = box.width;
+    h = innerHeight;
+    ratio = Math.min(devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); canvas.style.height = `${h}px`; }
+    head = document.querySelector(".site-header")?.offsetHeight || 0;
+    const bar = document.querySelector(".sticky-bar"), foot = h - (bar && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
+    const copy = rel(root.querySelector(".mouth-copy")), acts = rel(root.querySelector(".mouth-actions")), fee = rel(root.querySelector(".estimate")), order = rel(root.querySelector(".order-lines"));
+    const start = rel(root.querySelector(".last-order .register")), title = root.querySelector(".last-order h2 .cut-letter"), rows = [...title.getClientRects()], half = title.getBoundingClientRect();
+    order.top = start.top;
+    order.bottom = rel(root.querySelector(".order-foot")).bottom;
+    // The last heading's first line is short; on a phone the picture may stand beside it.
+    order.free = phone && rows.length > 1 ? (half.top + half.bottom) / 2 - off - 4 : order.top;
+    const short = Math.max(start.left + 190, rows[0].right) + 6;
+    const services = [...root.querySelectorAll("[data-service]")].map((a) => { const r = rel(a.querySelector(".account-head")), b = rel(a.querySelector(".account-body")), left = Math.min(r.left, b.left), right = Math.max(r.right, b.right); return { left, right, top: r.top, bottom: b.bottom, side: phone || left + right < w ? -1 : 1 }; });
+    trip = plan(l, { w, h, lead: top, head, foot, blocks: { actions: acts.bottom, fee, services, order } });
+    // Quiet fields: each block of words, out to the nearer edge of the sheet.
+    // The first screen's words are two fields: the wide headline and the shorter lines under it.
+    const line = rel(root.querySelector(".mouth h1")), under = Math.max(acts.left + 1, ...[...root.querySelectorAll(".mouth-actions a, .mouth-sub")].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; })) + 8;
+    blocks = [{ ...copy, bottom: line.bottom }, { top: line.bottom, bottom: copy.bottom, right: under }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.free, right: short }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
+  }
+
+  function frame(now) {
+    if (stop.signal.aborted || !trip || document.hidden || !seen || gl.isContextLost()) return;
+    const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h)), v = trip.pose(hold);
+    canvas.style.transform = plaque.style.transform = `translate3d(0,${hold}px,0)`;
+    // Fill the drop's strokes.
+    let n = 0;
+    const o = { d: 99, flag: 4, hash: 0, ink: 0, r: 1, id: 0 };
+    const d = drop(l, v, (pts, ink) => { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2]], [pts[i][0], pts[i][1], pts[i][2]], o); }, now / 1000, stir);
+    const heat = l.heat(v.s), ink = INKS.flat();
+    for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const pitch = phone ? 3.5 : 3.9, near = Math.min(1, Math.max(0, (v.z - 14) / 26));
+    gl.uniform4f(u.cam, v.cx, v.cy, v.z, (phone ? 2.1 : 2.7) * (1 + 0.28 * Math.min(1, Math.max(0, v.z - 100) / 60)));
+    gl.uniform4f(u.view, w, h, ratio, pitch);
+    gl.uniform4f(u.drop, v.at[0], v.at[1], d.r, 1);
+    gl.uniform4f(u.path, v.s, d.r * 2.5, l.radius(v.s) || 1, reveal);
+    gl.uniform3fv(u.ink, ink);
+    // Whole objects only: one that the words (or the edge of a picture) would cut into is left out.
+    const shown = v.show, keep = (name) => shown.reduce((a, o) => (o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
+    sheet.parts.forEach(({ name, box }, i) => {
+      if (i < 2) { weights[i] = 1; return; }
+      const X0 = w / 2 + (box[0] - v.cx) * v.z, X1 = w / 2 + (box[2] - v.cx) * v.z, Y0 = h / 2 - (box[3] - v.cy) * v.z, Y1 = h / 2 - (box[1] - v.cy) * v.z, all = (X1 - X0) * (Y1 - Y0) || 1;
+      const part = (a, b, c, d) => (Math.max(0, Math.min(X1, c) - Math.max(X0, a)) * Math.max(0, Math.min(Y1, d) - Math.max(Y0, b))) / all;
+      let hid = 0;
+      for (const b of blocks) hid += part(b[0], b[1] - hold - 14, b[2] + 14, b[3] - hold + 14);
+      if (phone) hid = Math.max(hid, 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0));
+      // A phone picture has one subject; the rest of the furniture belongs to the whole house.
+      const others = phone ? 1 - Math.min(1, Math.max(0, (v.z - 12) / 8)) : 1;
+      weights[i] = Math.max(others * (1 - Math.min(1, Math.max(0, (hid - 0.08) / 0.14))), keep(name));
+    });
+    // The strap never hangs there without its tank.
+    const no = (name) => sheet.parts.findIndex((p) => p.name === name);
+    weights[no("strap")] = Math.min(weights[no("strap")], weights[no("expansion")]);
+    gl.uniform1fv(u.part, weights);
+    gl.uniform4fv(u.show, [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, 0] : [0, 0, 0, 0])));
+    gl.uniform1f(u.near, phone ? 112 : 1e5);
+    const quiet = [...blocks].map((b) => [b[0], b[1] - hold, b[2], b[3] - hold]).sort((a, b) => Math.max(a[1] - h / 2, h / 2 - a[3]) - Math.max(b[1] - h / 2, h / 2 - b[3])).slice(0, 5).flat();
+    gl.uniform4fv(u.text, quiet);
+    if (phone) gl.uniform4f(u.calm, 5, 13, 9, 1 - 0.14 * near); else gl.uniform4f(u.calm, 7 + 5 * near, 12 + 52 * near, 14 + 16 * near, 1 - 0.3 * near);
+    gl.uniform4f(u.lamp, v.x, v.y, d.r * v.z * (1 - 0.35 * d.early * (1 - d.wide)) * (1 - d.loose), Math.min(w, h) * (phone ? 0.75 : 0.62));
+    const x0 = v.cx - w / 2 / v.z, x1 = v.cx + w / 2 / v.z, y0 = v.cy - h / 2 / v.z, y1 = v.cy + h / 2 / v.z, need = (pitch * 0.76) / v.z;
+    gl.bindBuffer(gl.ARRAY_BUFFER, lines);
+    for (const t of sheet.index) {
+      if (t.box[0] > x1 || t.box[2] < x0 || t.box[1] > y1 || t.box[3] < y0) continue;
+      let count = 0;
+      for (const [size, upTo] of t.cuts) { if (size < need) break; count = upTo; }
+      if (!count) continue;
+      from(t.start);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+    }
+    if (n) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, moving);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, live, 0, n * FLOATS);
+      from(0);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
+    // Part names: only at reading distance and only on bare sheet.
+    for (const a of names) {
+      const px = w / 2 + (a.x - v.cx) * v.z, py = h / 2 - (a.y - v.cy) * v.z, left = a.side === "l" ? px - a.w - 8 : a.side === "r" ? px + 8 : px - a.w / 2, topY = a.side === "t" ? py - 24 : a.side === "b" ? py + 4 : py - 10;
+      const free = (x0, y0, x1, y1) => !blocks.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] - hold && y1 > b[1] - hold), seenPart = a.part < 0 || weights[a.part] > 0.9;
+      const framed = !phone || shown.some((o) => o.on > 0.9 && topY > o.top + 4 && topY + 20 < o.bottom - 4 && py > o.top && py < o.bottom);
+      const show = v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - 40, py - 26, px + 40, py + 26);
+      if (show !== a.on) { a.on = show; a.e.className = show ? "on" : ""; }
+      if (show) a.e.style.transform = `translate(${left.toFixed(1)}px,${topY.toFixed(1)}px)`;
+    }
+    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
+    api.frames++;
+    if (!drawn) { drawn = true; root.classList.add("impressed"); }
+  }
+
+  // Opening: the lines are cut in over a second. After a move the water settles, then rest.
+  function tick(now) {
+    raf = 0;
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    reveal = Math.min(1, reveal + dt / 0.9);
+    stir *= Math.exp(-dt / 0.4);
+    if (stir < 0.04) stir = 0;
+    frame(now);
+    wake();
+  }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0)) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  const off = spring.y.on("change", (y) => {
+    // The spring creeps through its last half pixel for a second or two. Go straight to where it
+    // will rest, so the plate comes to rest too.
+    const goal = spring.targetY.get(), next = Math.abs(goal - y) < 0.6 ? -goal : -y;
+    if (Math.abs(scroll - next) < 0.01) return;
+    stir = Math.min(1, Math.max(stir, Math.abs(scroll - next) / 8));
+    scroll = next;
+    frame(performance.now());
+    wake();
+  });
+
+  function close() {
+    cancelAnimationFrame(raf);
+    off();
+    watch.disconnect();
+    sight.disconnect();
+    plaque.replaceChildren();
+    delete window.oneDrop;
+  }
+  let shape = 0;
+  const resize = async () => {
+    const narrow = innerWidth < 851, turn = ++shape;
+    if (narrow !== phone) {
+      // The old drawing does not fit the new layout: clear it until the new lines are cut.
+      trip = null;
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      for (const a of names) { a.on = false; a.e.className = ""; }
+      try { const next = await cut(narrow); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { return end(); }
+      phone = narrow;
+      l = layout(phone);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lines);
+      gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
+      tag();
+    }
+    measure();
+    frame(performance.now());
+  };
+  const watch = new ResizeObserver(resize), sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { frame(performance.now()); wake(); } });
+  running = true;
+  addEventListener("resize", () => { if (h !== innerHeight) resize(); }, on);
+  document.addEventListener("visibilitychange", () => { frame(performance.now()); wake(); }, on);
+  for (const q of [reduce, forced]) q.addEventListener("change", () => { if (q.matches) end(); }, on);
+  tag();
+  measure();
+  if (scroll > innerHeight * 0.4) reveal = 1;
+  watch.observe(root);
+  sight.observe(root);
+  frame(performance.now());
+  wake();
+}

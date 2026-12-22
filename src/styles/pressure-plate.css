@@ -1,5 +1,6 @@
-/* One impression. The live letterpress, price rules and return wave share the page layer.
-   No content is conditional on a viewer reaching a particular animation state. */
+/* One engraved plate of the whole house. The live plate is a canvas pinned to the window behind the
+   words; without it the same drawing appears as still pictures beside each service. No content is
+   conditional on a viewer reaching a particular animation state. */
 .pressure-print {
   --stock: #12253f;
   --cream: #f6e9cc;
@@ -288,20 +289,6 @@
   --rule: #5d8191;
   --cu-tone: #b4d2dc;
 }
-.account .fallback-job {
-  margin-top: 1.4rem;
-  max-width: 34rem;
-  aspect-ratio: 2.6;
-  overflow: hidden;
-}
-.account .fallback-job img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.press-ready .pressure-print .fallback-job {
-  display: none;
-}
 .last-order {
   padding-block: clamp(2.8rem, 5vw, 6rem) clamp(9rem, 18vw, 23rem);
   --rule: #718fa0;
@@ -513,67 +500,225 @@
   }
 }
 
-/* The split crosses the sheet between accounts. Downstream, the next account is
-   composed from the other margin. Its seven rules unlay the entire bore. */
-.press-cuts {
+/* The trip: words on one side of the sheet, the drop on the other. The gaps between services are
+   where it crosses. */
+.pressure-print {
+  --column: min(43.5vw, 46rem);
+  --gap: 44vh;
+}
+.pressure-print .account::before,
+.pressure-print .last-order::before {
+  content: none;
+}
+.pressure-print .tariff caption > span:not(.visually-hidden) {
+  margin: 0;
+}
+/* Its unseen words must not reach across the sheet. */
+.pressure-print .tariff caption .visually-hidden {
+  font-size: 1px;
+  letter-spacing: 0;
+}
+.plate-names {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0 0 auto 0;
+  height: 100vh;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
+}
+.plate-names span {
+  position: absolute;
+  top: 0;
+  left: 0;
   visibility: hidden;
   opacity: 0;
+  font: italic 500 0.82rem/20px var(--font-slab);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #f0e4c9;
+  text-shadow: 0 0 3px #12233a, 0 0 3px #12233a, 0 0 5px #12233a, 0 0 7px #12233a;
 }
-.impressed .press-cuts {
+.plate-names .on {
   visibility: visible;
   opacity: 1;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+  transition: opacity 0.35s;
 }
-@starting-style {
-  .impressed .press-cuts {
-    opacity: 0;
+@media (min-width: 851px) {
+  .mouth {
+    min-height: calc(100vh - var(--sticky-h) - 2.4rem);
+    padding-block: clamp(6.5rem, 21vh, 15rem) 3rem;
+  }
+  .mouth-copy {
+    max-width: 44%;
+  }
+  .pressure-print h1 {
+    font-size: clamp(4rem, 7.5vw, 9.4rem);
+  }
+  .estimate,
+  .account,
+  .last-order {
+    width: var(--column);
+    margin-inline: var(--gutter) auto;
+  }
+  .estimate {
+    grid-template-columns: minmax(9rem, 0.62fr) minmax(0, 1.5fr);
+    gap: 0.5rem 1.4rem;
+  }
+  .estimate .register {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .press-ready .account:is([data-service="water-heaters"], [data-service="drains"]) {
+    margin-inline: auto var(--gutter);
+  }
+  .account {
+    padding-block: 0;
+  }
+  .press-ready .account {
+    margin-top: var(--gap);
+  }
+  /* A narrower price list leaves room for tub, sink and toilet side by side. */
+  .press-ready .account[data-service="fixtures"] {
+    width: min(37vw, 40rem);
+  }
+  .pressure-print .account h2 {
+    font-size: clamp(2.5rem, 4.35vw, 5.4rem);
+  }
+  .account-head {
+    gap: clamp(0.9rem, 1.7vw, 2.2rem);
+  }
+  .pressure-print .folio {
+    font-size: clamp(1.2rem, 2.1vw, 2.6rem);
+  }
+  .account-body {
+    grid-template-columns: 1fr;
+    gap: 1.4rem;
+    margin-top: 1.1rem;
+  }
+  .account-note {
+    max-width: 52ch;
+    font-size: clamp(1.02rem, 1.22vw, 1.35rem);
+  }
+  .tariff th {
+    max-width: none;
+  }
+  .press-ready .last-order {
+    margin-top: calc(var(--gap) * 1.12);
+    width: min(40vw, 44rem);
+  }
+  .last-order {
+    padding-block: 0 clamp(5rem, 9vw, 9rem);
+  }
+  .pressure-print .last-order h2 {
+    font-size: clamp(3.2rem, 5.7vw, 7rem);
+  }
+  .order-lines a {
+    grid-template-columns: 1fr minmax(8rem, 0.8fr) 1.2rem;
+  }
+  .order-lines a > span {
+    font-size: clamp(1.2rem, 1.75vw, 2.1rem);
   }
 }
-.joint-bed {
+@media (max-width: 850px) {
+  .pressure-print {
+    --margin-end: max(3.3rem, 14.6%);
+    /* The pictures between the price lists. */
+    --picture: min(55vw, 360px, 58svh);
+  }
+  .press-ready .mouth {
+    padding-top: 2.1rem;
+    min-height: calc(100svh - var(--sticky-h) - 3rem);
+  }
+  .account,
+  .press-ready .account {
+    padding-block: 0;
+  }
+  .press-ready .account {
+    margin-top: var(--picture);
+  }
+  .press-ready .account[data-service="water-heaters"] {
+    margin-top: calc(var(--picture) * 1.32);
+  }
+  .press-ready .account:is([data-service="fixtures"], [data-service="sewer-lines"]) {
+    margin-top: calc(var(--picture) * 1.2);
+  }
+  .press-ready .last-order {
+    padding-top: 0;
+    margin-top: min(96vw, 59svh);
+  }
+  .estimate {
+    padding-block: 0.9rem;
+  }
+  .account-body {
+    gap: 0.8rem;
+    margin-top: 0.8rem;
+  }
+  .tariff th,
+  .tariff td {
+    padding-block: 0.42rem;
+  }
+  .pressure-print .coverage {
+    padding-top: 0.45rem;
+  }
+  .pressure-print .last-order h2 {
+    margin-bottom: 0.52em;
+  }
+  .last-order {
+    padding-bottom: 2.3rem;
+  }
+}
+
+@media (max-width: 850px) and (max-height: 480px) {
+  .press-ready .mouth {
+    padding-top: 1rem;
+  }
+}
+
+/* Still drawings: the same plate, for readers without the moving one. */
+.still {
+  margin: 0;
+}
+.press-ready .still {
   display: none;
 }
-.press-ready .joint-bed {
+.still img {
   display: block;
-  height: clamp(205px, 25vw, 386px);
+  width: 100%;
+  height: auto;
 }
-.press-ready [data-repair] {
-  padding-top: 0;
-  margin-inline: 18% var(--gutter);
+html:not(.press-ready) .account,
+html:not(.press-ready) .last-order {
+  margin-top: clamp(3rem, 7vw, 6.5rem);
 }
-.press-ready [data-repair]::before {
-  display: none;
+.still--house {
+  margin-top: 1.5rem;
 }
-.press-ready [data-service="fixtures"] {
-  margin-inline: 18% 15%;
+@media (min-width: 851px) {
+  .still--house {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 60%;
+    margin: 0;
+    z-index: -1;
+  }
+  .account .still {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 2.5rem);
+    width: calc(100vw - var(--gutter) - var(--column) - 5rem);
+  }
+  html:not(.press-ready) .account {
+    min-height: calc((100vw - var(--gutter) - var(--column) - 5rem) * 0.76);
+  }
 }
-.press-ready [data-service="fixtures"] .account-body {
-  display: block;
+@media (max-width: 850px) {
+  .account .still {
+    margin-top: 1.4rem;
+    width: calc(100% + 2.4rem);
+  }
 }
-.press-ready [data-service="fixtures"] .account-note {
-  max-width: 49ch;
-}
-.press-ready [data-service="fixtures"] .tariff {
-  margin-top: 2.3rem;
-}
-.press-ready [data-service="fixtures"] .coverage {
-  padding-top: 1.12rem;
-}
-.press-ready .last-order {
-  padding-bottom: clamp(5.5rem, 10vw, 10rem);
-}
-.press-ready .order-lines,
-.press-ready .order-foot {
-  max-width: none;
-}
-.press-ready .order-lines a {
-  border-bottom-color: #94b6c8;
-}
+
 .pressure-print .account-head a {
   display: block;
   width: fit-content;
@@ -614,100 +759,23 @@
   }
 }
 @media (max-width: 699px) {
-  .press-ready .joint-bed {
-    height: clamp(154px, 39vw, 229px);
-  }
-  .press-ready [data-repair] {
-    margin-left: 12%;
-  }
-  .press-ready [data-service="fixtures"] {
-    margin-inline: 12% 11%;
-  }
-  .press-ready .last-order {
-    padding-bottom: 4.6rem;
-  }
   .pressure-print .mouth-region {
     font-size: 0.7rem;
   }
   .pressure-print .mouth-sub {
     margin-top: 0.16em;
   }
-}
-@media (min-width: 851px) {
-  .press-ready [data-repair] .account-note {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .press-ready [data-repair] .tariff {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .press-ready [data-repair] .account-body {
-    grid-template-columns: minmax(14rem, 1.3fr) minmax(10rem, 0.8fr);
-  }
-}
-
-/* The last price rule folds beneath the live label. Keep its native underline
-   until the rule has been cut, and in forced colours or print. */
-@media screen and (forced-colors: none) {
-  .impressed .coverage {
-    display: flex;
-    justify-content: flex-start;
-    text-decoration: none;
-    padding: 0.8rem 0 0.72rem;
-  }
-  .impressed .coverage > span {
-    max-width: 100%;
-  }
-  .impressed .coverage > svg {
-    display: none;
-  }
-  .impressed .coverage:hover {
-    text-decoration: underline;
-  }
-  .impressed [data-service="fixtures"] .tariff :is(caption, th, td) {
-    border-bottom-color: transparent;
-  }
-}
-@media (max-width: 699px) {
   .pressure-print .tariff td {
+    white-space: nowrap;
     letter-spacing: -0.031em;
   }
   .order-lines a {
     grid-template-columns: minmax(0, 1fr) 1.25rem;
   }
 }
-
-/* The same unbroken outlet strokes run behind the footer furniture. No tiled
-   wave field beneath them. The ordinary footer returns with the fallback. */
-.return-plate {
-  display: none;
-}
-/* A fractional compositor edge at main/footer must sample the same stock
-   as both painted surfaces, not the cream ground beneath the scroll layer. */
-[data-scroll-content]:has(.pressure-print.impressed),
-.pressure-print.impressed {
+/* A fractional edge between the sheet and the footer must show the same colour as both. */
+[data-scroll-content]:has(.pressure-print.impressed) {
   background-color: var(--navy);
-}
-body:has(.pressure-print.impressed) .site-footer {
-  position: relative;
-  isolation: isolate;
-  background-image: none;
-}
-body:has(.pressure-print.impressed) .return-plate {
-  display: block;
-  position: absolute;
-  left: 0;
-  width: 100%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@starting-style {
-  body:has(.pressure-print.impressed) .return-plate {
-    opacity: 0;
-  }
 }
 .pressure-print .qualified-price,
 .pressure-print .qualified-price .fact-v {
@@ -730,20 +798,25 @@ body:has(.pressure-print.impressed) .return-plate {
   }
 }
 
-/* With no engraved layer, don't reserve space for the joint or the two bends. */
+/* On paper and in forced colours the still drawings stand in, in one ink. */
 @media (forced-colors: active), print {
   .plate-impression,
-  .press-cuts,
-  .return-plate,
-  .press-ready .joint-bed {
+  .plate-names {
     display: none !important;
-  }
-  .press-ready .pressure-print .fallback-job {
-    display: block;
   }
   .pressure-print .mouth,
   .pressure-print .last-order {
-    padding-block: 2rem;
+    padding-block: 1.5rem;
+    min-height: 0;
+  }
+  .pressure-print .account,
+  .pressure-print .last-order {
+    margin-top: 1.5rem !important;
+    min-height: 0 !important;
+  }
+  .press-ready .still,
+  .still {
+    display: block;
   }
   .pressure-print .cut-letter {
     color: inherit;
@@ -758,6 +831,30 @@ body:has(.pressure-print.impressed) .return-plate {
   .pressure-print a, .pressure-print a * {
     color: LinkText !important;
   }
+  .pressure-print .still {
+    forced-color-adjust: none;
+    background: CanvasText;
+    -webkit-mask: var(--art) center / contain no-repeat;
+    mask: var(--art) center / contain no-repeat;
+  }
+  .pressure-print .still img {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) and (min-width: 851px) {
+  /* Room for the picture beside each price list. */
+  .pressure-print .account {
+    min-height: calc((100vw - var(--gutter) - var(--column) - 5rem) * 0.76) !important;
+  }
+  .pressure-print .mouth {
+    min-height: 43vw;
+  }
+}
+@media (forced-colors: active) and (max-width: 850px) {
+  .pressure-print .still--house {
+    -webkit-mask-image: var(--tall);
+    mask-image: var(--tall);
+  }
 }
 @media print {
   .pressure-print,
@@ -767,7 +864,58 @@ body:has(.pressure-print.impressed) .return-plate {
     text-shadow: none !important;
     box-shadow: none !important;
   }
-  .pressure-print .account {
+  /* Words and drawing side by side, two services to a sheet, dark ink on white. */
+  .pressure-print .account,
+  .pressure-print .last-order,
+  .pressure-print .mouth {
     break-inside: avoid;
+  }
+  .pressure-print .mouth,
+  .pressure-print .account {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    column-gap: 1.5rem;
+    width: auto;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .pressure-print :is(.estimate, .last-order) {
+    width: auto;
+    margin-inline: 0;
+  }
+  .pressure-print .account-head,
+  .pressure-print .account-body {
+    grid-column: 1;
+  }
+  .pressure-print .account .still,
+  .pressure-print .still--house {
+    position: static;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    margin: 0;
+  }
+  .pressure-print .still--house {
+    grid-row: 1;
+  }
+  .pressure-print .still img {
+    filter: brightness(0);
+    background: none;
+  }
+  .pressure-print {
+    padding: 0 1rem;
+  }
+  body:has(.pressure-print) :is(.site-header, .license-band, .site-footer, .sticky-bar, .site-header *, .license-band *, .site-footer *) {
+    background: none !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+  body:has(.pressure-print) :is(.site-header nav, .sticky-bar, .site-footer) {
+    display: none !important;
+  }
+  html:has(.pressure-print),
+  body:has(.pressure-print),
+  body:has(.pressure-print) [data-scroll-content] {
+    background: #fff !important;
   }
 }

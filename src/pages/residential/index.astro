@@ -1,10 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Photo from '../../components/Photo.astro';
 import Fact from '../../components/Fact.astro';
 import ServiceHours from '../../components/ServiceHours.astro';
 import Icon from '../../components/Icon.astro';
-import {services} from '../../data/services';
+import {services as all} from '../../data/services';
 import {facts} from '../../data/facts';
 import '../../styles/pressure-plate.css';
 import '../../residential-plate/scroll/smooth-scroll.css';
@@ -12,6 +11,7 @@ import plateSceneUrl from 'virtual:plate-scene-url';
 import { minifyInlineJs } from '../../scripts/inline-bundle';
 const headInitMin = minifyInlineJs('plate-head', `(() => {
   const cl = document.documentElement.classList;
+  if (matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
   cl.add("press-ready");
   const nav = performance.getEntriesByType("navigation")[0]?.type;
   if (!document.prerendering && !document.hidden && nav !== "reload" && nav !== "back_forward" && !location.hash) {
@@ -42,6 +42,15 @@ const plateLoaderMin = minifyInlineJs('plate-loader', `(() => {
     } catch { clearTimeout(t); requestAnimationFrame(afterPaint); }
   } else requestAnimationFrame(afterPaint);
 })();`);
+// In the order the water meets them: street, crawlspace, heater, bathroom, drains, sewer.
+const services = ['leaks-and-pipes', 'water-heaters', 'fixtures', 'drains', 'sewer-lines'].map((slug) => all.find((s) => s.slug === slug)!);
+const stills: Record<string,string> = {
+  'leaks-and-pipes': 'Engraving: the water line comes up through the crawlspace, with the main shut-off and the pressure-reducing valve',
+  'water-heaters': 'Engraving: a tank water heater cut open to show the cold dip tube, the heating elements and the hot outlet',
+  fixtures: 'Engraving: the bathroom, with tub, sink and toilet and the pipes that feed and drain each one',
+  drains: 'Engraving: the tub drain, its trap with standing water, and the branch falling to the stack',
+  'sewer-lines': 'Engraving: the sewer line under the yard, cut open at a joint with tree roots, and a camera on its cable',
+};
 const notes: Record<string,string> = {
   drains: "Sinks, tubs, showers, toilets, laundry and floor drains.",
   'water-heaters': "No hot water, a leaking tank, or rust in the water. I'll tell you whether a repair makes sense for a heater of that age. If it doesn't, I'll install a replacement to code with a new expansion tank and shut-off valve.",
@@ -56,7 +65,7 @@ const notes: Record<string,string> = {
   </Fragment>
   <div class="plate pressure-print" data-pressure-plate>
     <canvas class="plate-impression" aria-hidden="true"></canvas>
-    <svg aria-hidden="true" focusable="false" class="press-cuts"></svg>
+    <div class="plate-names" aria-hidden="true"></div>
     <section class="mouth" data-mouth aria-labelledby="res-title">
       <div class="mouth-copy">
         <p class="register mouth-region">Hampton Roads <span>/</span> Residential</p>
@@ -67,6 +76,7 @@ const notes: Record<string,string> = {
           <a href="/book">Request a visit <Icon name="arrow" /></a>
         </div>
       </div>
+      <picture class="still still--house" data-still style="--art:url(/plate/house.svg);--tall:url(/plate/house-tall.svg)"><source media="(max-width: 850px)" srcset="/plate/house-tall.svg" width="620" height="1080"/><img src="/plate/house.svg" width="1200" height="830" loading="lazy" decoding="async" alt="Engraving: a house cut open from roof to sewer, with the whole path of the water lit"/></picture>
     </section>
     <section class="estimate" aria-labelledby="estimate-label">
       <h2 class="register" id="estimate-label">On every home job</h2>
@@ -75,13 +85,11 @@ const notes: Record<string,string> = {
     </section>
     <div class="accounts">
       {services.map((s,i)=>(
-        <article class="account" data-service={s.slug} data-repair={i===2?'':undefined}>
-          {i===2 && <div class="joint-bed" aria-hidden="true"></div>}
+        <article class="account" data-service={s.slug}>
           <div class="account-head">
             <span class="folio" aria-hidden="true">0{i+1}</span>
             <h2><a href={`/residential/${s.slug}`}><span class="cut-letter">{s.title}</span></a></h2>
           </div>
-          <Photo class="fallback-job" src={s.photo} alt={s.photoAlt} fact="jobs" widths={[480,768,1080]} sizes="(min-width: 900px) 460px, 92vw" shot={s.shot} />
           <div class="account-body"><p class="account-note">{notes[s.slug]}</p>
             <div class="tariff"><table><caption class="register"><span aria-hidden="true">Typical prices</span><span class="visually-hidden">Typical prices for {s.title.toLowerCase()}</span></caption><tbody>
               {s.prices.map((p) => (
@@ -95,6 +103,7 @@ const notes: Record<string,string> = {
             </tbody></table>
             <a class="coverage" href={`/residential/${s.slug}`} aria-label={`What's covered and how long it takes: ${s.title}`}><span>What's covered and how long it takes</span><Icon name="arrow" /></a></div>
           </div>
+          <div class="still" data-still style={`--art:url(/plate/${s.slug}.svg)`}><img src={`/plate/${s.slug}.svg`} width="800" height="600" loading="lazy" decoding="async" alt={stills[s.slug]}/></div>
         </article>
       ))}
     </div>
