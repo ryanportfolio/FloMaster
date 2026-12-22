@@ -18,7 +18,7 @@ const waterRoomBoot = minifyInlineJs("water-room-boot", `(() => {
   const io = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     io.disconnect();
-    const run = () => Promise.all([window.fmValvesReady?.(), import(host.dataset.scene)]).then(([, m]) => m.mount(host)).catch(() => {});
+    const run = () => Promise.all([window.fmValvesReady ? window.fmValvesReady() : true, import(host.dataset.scene)]).then(([ok, m]) => { if (ok) m.mount(host); }).catch(() => {});
     window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
   }, { rootMargin: "120% 0px" });
   io.observe(section);

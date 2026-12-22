@@ -16,8 +16,13 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
   const root = document.querySelector(".vs[data-handle]");
   if (!root) return;
   const u = root.dataset.handle;
-  let p = null;
-  const load = () => (p ||= import(u).catch(() => { p = null; }));
+  let p = null, ready = false, pending = null;
+  const load = () => (p ||= import(u).then(() => {
+    ready = true;
+    const b = pending; pending = null;
+    if (b) b.click();
+    return true;
+  }).catch(() => { p = null; pending = null; return false; }));
   window.fmValvesReady = load;
   ${main ? `if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
@@ -25,10 +30,13 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
     root.addEventListener("pointerdown", load, { capture: true, once: true, passive: true });
     root.addEventListener("focusin", load, { capture: true, once: true });
     root.addEventListener("click", (e) => {
-      if (p) return;
+      if (ready) return;
       const b = e.target?.closest?.("[data-valve]");
-      if (b) { e.stopImmediatePropagation(); load().then(() => b.click()); }
-    }, { capture: true, once: true });
+      if (!b) return;
+      e.stopImmediatePropagation();
+      pending = b;
+      load();
+    }, { capture: true });
   } else load();` : `load();`}
 })();`);
 ---
