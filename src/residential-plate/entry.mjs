@@ -1,9 +1,12 @@
-// Combined entry for /residential: interaction helpers, spring scroll, and pressure-plate WebGL scene.
-// Built as a hashed immutable external module (/ _astro/pressure-plate.<hash>.js) so residential HTML
-// stays lean, non-render-blocking, and cacheable across visits.
+// Combined entry for /residential: interaction helpers, spring scroll and the live plate.
+// Built as one hashed module (/_astro/pressure-plate.<hash>.js) so the page stays lean. The plate
+// loads the same file again as a worker, where it only cuts the lines and hands them back.
 import { initPlateScroll } from "./scroll-entry.mjs";
 import { fallbackPlate, schedulePlateScene } from "./scene.mjs";
 
+if (typeof document !== "undefined") openPage();
+
+function openPage() {
 function mountAndStart() {
   if (!initPlateScroll()) {
     fallbackPlate();
@@ -44,6 +47,10 @@ function fitQuestion(target) {
   const room = document.documentElement.clientWidth - question.offsetWidth - 8;
   question.style.left = `${Math.min(0, room - left)}px`;
 }
+// Paper needs every still drawing, also those the reader never scrolled to.
+addEventListener("beforeprint", () => {
+  for (const img of document.querySelectorAll(".still img")) img.loading = "eager";
+});
 document.addEventListener("pointerover", (e) => fitQuestion(e.target));
 window.addEventListener("resize", () => fitQuestion(document.activeElement));
 
@@ -110,3 +117,4 @@ document.addEventListener("focusin", ({ target }) => {
     settle();
   } else requestAnimationFrame(inset);
 });
+}

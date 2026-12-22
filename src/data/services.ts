@@ -72,7 +72,7 @@ export const services: Service[] = [
     topOfRange: "Leaks inside walls or under slabs, tight crawlspaces, or several leaks on the same line.",
     topTags: ["Inside walls or under slabs", "Tight crawlspaces", "Several leaks on one line"],
     timeOnSite: "1 to 3 hours for a repair",
-    options: "A single leak gets a single repair. I'll only suggest a repipe if the pipe itself is failing, and I'll show you the section I took out.",
+    options: "A single leak gets a single repair. I'll only suggest a repipe if the pipe itself is failing.",
   },
   {
     slug: "fixtures",
