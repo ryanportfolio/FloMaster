@@ -18,9 +18,11 @@ const viewports = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 
-const server = await startPreview(Number(new URL(wanted).port || defaultPort));
-// A preview of this build already running on another port is reused, so ask where it is.
-const base = server.base;
+// Another host is photographed as it is. On this machine the build is served, and a preview of it that is
+// already running on another port is reused, so ask where it is.
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(wanted).hostname);
+const server = local ? await startPreview(Number(new URL(wanted).port || defaultPort)) : null;
+const base = local ? server.base : wanted.replace(/\/$/, "");
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "flomasters screenshots" });
 try {
   for (const [vp, ctxOpts] of Object.entries(viewports)) {
@@ -43,5 +45,5 @@ try {
   }
 } finally {
   await browser.close();
-  server.stop();
+  server?.stop();
 }

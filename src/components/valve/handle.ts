@@ -88,7 +88,7 @@ function initValve(btn: ValveButton) {
     const time = (wheel ? 1400 : 600) * Math.max(0.3, part), pulls = wheel ? Math.max(1, Math.round(3 * part)) : 1, k = wheel ? 0.72 : 0.94;
     const t0 = performance.now(), w = 2 * Math.PI * pulls;
     const step = (t: number) => {
-      const u = clamp((t - t0) / time, 0, 1);
+      const u = calm.matches ? 1 : clamp((t - t0) / time, 0, 1);
       set(from + (to - from) * (u - (k * Math.sin(w * u)) / w));
       if (u < 1) raf = requestAnimationFrame(step);
       else { raf = 0; set(to); thunk(to ? 1 : -1); }
@@ -130,7 +130,7 @@ function initValve(btn: ValveButton) {
     // Past a stop the lever waits until the hand is back over it, also after a full circle. The wheel is round:
     // it takes hold again at once.
     if (wheel) travel = clamp(travel, 0, full + extra);
-    else if (travel > full + 360 || travel < -360) travel -= 360 * Math.sign(travel);
+    else if (travel > full + extra + 360 || travel < -360) travel -= 360 * Math.sign(travel);
     set(seat(clamp(travel, 0, full + extra)));
     const end = angle === full ? 1 : angle === 0 ? -1 : 0;
     if (end && end !== stopped) thunk(end);
@@ -195,9 +195,10 @@ function initValve(btn: ValveButton) {
     const way = Math.sign(rx * dy - ry * dx), b = Math.asin(Math.min(1, m / 2 / r)); // a path round the rim leans in by b
     const qx = (-way * ry * Math.cos(b) - rx * Math.sin(b)) / r, qy = (way * rx * Math.cos(b) - ry * Math.sin(b)) / r;
     const offRim = Math.acos(clamp((dx * qx + dy * qy) / m, -1, 1)) * DEG, offPage = Math.atan2(Math.abs(dx), Math.abs(dy)) * DEG;
-    if (!way || offRim > 63 || (way > 0 ? angle === full : !angle)) return false;
-    if (offRim < offPage && offPage > (Math.abs(rx) > 0.94 * r ? 25 : 13)) return true;
-    if (offRim > 10) return false;
+    if (!way || offRim > 63) return false;
+    const spent = way > 0 ? angle === full : !angle; // it already rests on the stop that way
+    if (offRim < offPage && offPage > (spent || Math.abs(rx) > 0.94 * r ? 25 : 13)) return true;
+    if (offRim > 10 || spent) return false;
     // How much the path bulges away from the axis, as a share of what the rim would do.
     let want = 0, got = 0;
     for (const [px, py] of trail) {
