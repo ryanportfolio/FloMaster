@@ -19,15 +19,23 @@ interface Props {
 }
 const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, art } = Astro.props;
 const pf = photoFacts[fact];
-const artImg = art ? await getImage({ src: art.src, widths: art.widths.filter((w) => w <= art.src.width), format: "webp", quality: 72 }) : null;
+const mainWidths = widths.filter((w) => w <= src.width);
+const artWidths = art ? art.widths.filter((w) => w <= art.src.width) : [];
+const [mainAvif, artAvif, artImg] = await Promise.all([
+  getImage({ src, widths: mainWidths, format: "avif", quality: 55 }),
+  art ? getImage({ src: art.src, widths: artWidths, format: "avif", quality: 55 }) : Promise.resolve(null),
+  art ? getImage({ src: art.src, widths: artWidths, format: "webp", quality: 72 }) : Promise.resolve(null),
+]);
 ---
 <figure class:list={["photo", cls]}>
   <picture>
+    {art && artAvif && <source media={art.media} srcset={artAvif.srcSet.attribute} sizes={art.sizes} type="image/avif" />}
     {art && artImg && <source media={art.media} srcset={artImg.srcSet.attribute} sizes={art.sizes} type="image/webp" />}
+    <source srcset={mainAvif.srcSet.attribute} sizes={sizes} type="image/avif" />
     <Image
       src={src}
       alt={alt}
-      widths={widths.filter((w) => w <= src.width)}
+      widths={mainWidths}
       sizes={sizes}
       format="webp"
       quality={72}
