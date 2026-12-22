@@ -1,7 +1,6 @@
 // Every business fact on the site lives here. Pages read values only from this
 // file. "open" facts render with a "confirm this" tag in the prototype and fail
-// the public build (scripts/build-public.mjs). Codes match docs/design-brief.md
-// section 7.
+// the public build (scripts/build-public.mjs).
 
 export type Fact = {
   code: string;
