@@ -164,10 +164,11 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   if (gl.isContextLost() || !gl.getProgramParameter(pipeProg, gl.LINK_STATUS) || !gl.getProgramParameter(postProg, gl.LINK_STATUS)) {
     return dropProgs();
   }
-  const hasHalfFloat = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
-  const packVal = hasHalfFloat ? 0 : 1;
+  let hasHalfFloat = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+  let packVal = hasHalfFloat ? 0 : 1;
   const U1 = (name: string) => gl.getUniformLocation(pipeProg!, name);
   const U2 = (name: string) => gl.getUniformLocation(postProg!, name);
+  const u1Pack = U1("uPack"), u2Pack = U2("uPack");
   const u1 = {
     res: U1("uRes"), cam: U1("uCam"), rt: U1("uRt"), up: U1("uUp"), fw: U1("uFw"), tru: U1("uTrue"), view: U1("uView"),
     clock: U1("uClock"), parts: U1("uParts"), old: U1("uOld"), fresh: U1("uNew"), tilt: U1("uTilt"), work: U1("uWork"), joint: U1("uJoint"),
@@ -205,12 +206,12 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   gl.useProgram(pipeProg);
   gl.uniform1i(U1("uNoise"), 0);
   gl.uniform1i(U1("uZero"), 0);
-  gl.uniform1f(U1("uPack"), packVal);
+  gl.uniform1f(u1Pack, packVal);
   gl.useProgram(postProg);
   gl.uniform1i(U2("uNoise"), 0);
   gl.uniform1i(U2("uBase"), 1);
   gl.uniform1i(U2("uZero"), 0);
-  gl.uniform1f(U2("uPack"), packVal);
+  gl.uniform1f(u2Pack, packVal);
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     bar = root.querySelector<HTMLElement>(".rule b"),
@@ -417,14 +418,33 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const torchY = heat[1] + under[1] * 0.03, torchZ = heat[2] + under[2] * 0.03;
 
     if (fboW !== width || fboH !== height) {
+      const tryAlloc = (half: boolean) => {
+        while (gl!.getError() !== gl!.NO_ERROR) {}
+        gl!.activeTexture(gl!.TEXTURE1);
+        gl!.bindTexture(gl!.TEXTURE_2D, pipeTex);
+        if (half) gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA16F, width, height, 0, gl!.RGBA, gl!.HALF_FLOAT, null);
+        else gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
+        gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
+        gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, pipeTex, 0);
+        const ok = gl!.getError() === gl!.NO_ERROR && gl!.checkFramebufferStatus(gl!.FRAMEBUFFER) === gl!.FRAMEBUFFER_COMPLETE;
+        gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+        return ok;
+      };
+      let ok = tryAlloc(hasHalfFloat);
+      if (!ok && hasHalfFloat) {
+        hasHalfFloat = false;
+        packVal = 1;
+        gl!.useProgram(pipeProg);
+        gl!.uniform1f(u1Pack, packVal);
+        gl!.useProgram(postProg);
+        gl!.uniform1f(u2Pack, packVal);
+        ok = tryAlloc(false);
+      }
+      if (!ok) {
+        fboW = 0; fboH = 0;
+        throw new Error("Copper pass framebuffer allocation failed");
+      }
       fboW = width; fboH = height;
-      gl!.activeTexture(gl!.TEXTURE1);
-      gl!.bindTexture(gl!.TEXTURE_2D, pipeTex);
-      if (hasHalfFloat) gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA16F, width, height, 0, gl!.RGBA, gl!.HALF_FLOAT, null);
-      else gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
-      gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
-      gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, pipeTex, 0);
-      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
     }
     // Pass 1: render backdrop, pipes, surface and solder fillets into pipeTex.
     gl!.activeTexture(gl!.TEXTURE1);

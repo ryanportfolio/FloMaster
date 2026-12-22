@@ -52,6 +52,21 @@ const boot = minifyInlineJs("water-boot", `(() => {
   else addEventListener("load", early, { once: true });
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "100% 0px" });
   near.observe(section);
+  const still = root.querySelector(".water-still");
+  if (still) {
+    let wait = 0;
+    const seenStill = new IntersectionObserver(([e]) => {
+      clearTimeout(wait);
+      if (root.hasAttribute("data-live")) { seenStill.disconnect(); return; }
+      if (e.isIntersecting) {
+        wait = setTimeout(() => {
+          if (!root.hasAttribute("data-live")) showStill(false);
+          seenStill.disconnect();
+        }, 600);
+      }
+    }, { rootMargin: "0px" });
+    seenStill.observe(still);
+  }
   // The pipe film could not start here (no WebGL), or it failed later: neither would this go on.
   if (zoom) {
     const ready = () => {
