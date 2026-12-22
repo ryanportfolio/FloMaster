@@ -119,9 +119,21 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   };
   let pipeProg: WebGLProgram | null = null;
   let postProg: WebGLProgram | null = null;
+  let noiseTex: WebGLTexture | null = null;
+  let pipeTex: WebGLTexture | null = null;
+  let pipeFbo: WebGLFramebuffer | null = null;
+  const releaseGl = () => {
+    if (!gl.isContextLost()) {
+      if (noiseTex) gl.deleteTexture(noiseTex);
+      if (pipeTex) gl.deleteTexture(pipeTex);
+      if (pipeFbo) gl.deleteFramebuffer(pipeFbo);
+      if (pipeProg) gl.deleteProgram(pipeProg);
+      if (postProg) gl.deleteProgram(postProg);
+    }
+    noiseTex = pipeTex = pipeFbo = pipeProg = postProg = null;
+  };
   const dropProgs = () => {
-    if (pipeProg) gl.deleteProgram(pipeProg);
-    if (postProg) gl.deleteProgram(postProg);
+    releaseGl();
     revealFallback();
   };
   if (parallel) {
@@ -186,15 +198,16 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
     grain[i] = seed >>> 24;
   }
+  noiseTex = gl.createTexture()!;
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.bindTexture(gl.TEXTURE_2D, noiseTex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, grain);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-  const pipeFbo = gl.createFramebuffer()!;
-  const pipeTex = gl.createTexture()!;
+  pipeFbo = gl.createFramebuffer()!;
+  pipeTex = gl.createTexture()!;
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, pipeTex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -708,6 +721,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     document.removeEventListener("visibilitychange", sync);
     motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
+    releaseGl();
     sync();
     if (pinned) scrollTo({ top: start, behavior: "instant" });
   }

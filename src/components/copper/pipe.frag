@@ -252,6 +252,6 @@ void main(){
   for(int i=uZero;i<2;i++){
     fillet(i==0?1.:-1.,i==0?uJoint.x:uJoint.y,i==0?uWick.x:uWick.y,i==0?uHot.x:uHot.y,col);
   }
-  if(uPack>.5)col=col/(1.+col);
+  if(uPack>.5)col=sqrt(max(col,0.)/(1.+max(col,0.)));
   pixel=vec4(col,1.);
 }

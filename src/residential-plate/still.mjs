@@ -40,11 +40,11 @@ export function still(name) {
         const keep = [run[0]];
         for (let i = 1; i < run.length - 1; i++) { const a = keep.at(-1), b = run[i], c = run[i + 1], l2 = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l2 > 0.45 || Math.hypot(b[0] - a[0], b[1] - a[1]) > 300) keep.push(b); }
         keep.push(run.at(-1));
-        let x = Math.round(keep[0][0]), y = Math.round(keep[0][1]), d = `M${ipair(x, y)}`;
-        if (key === 1) d = "M" + keep.map((q) => pair(num(q[0]), num(q[1]))).join("L");
-        else for (const q of keep.slice(1)) { const nx = Math.round(q[0]), ny = Math.round(q[1]); if (nx === x && ny === y) continue; d += ny === y ? `h${nx - x}` : nx === x ? `v${ny - y}` : `l${ipair(nx - x, ny - y)}`; x = nx; y = ny; }
+        let x = Math.round(keep[0][0]), y = Math.round(keep[0][1]), d = `M${ipair(x, y)}`, has = false;
+        if (key === 1) { d = "M" + keep.map((q) => pair(num(q[0]), num(q[1]))).join("L"); has = keep.length > 1; }
+        else for (const q of keep.slice(1)) { const nx = Math.round(q[0]), ny = Math.round(q[1]); if (nx === x && ny === y) continue; d += ny === y ? `h${nx - x}` : nx === x ? `v${ny - y}` : `l${ipair(nx - x, ny - y)}`; x = nx; y = ny; has = true; }
         const id = `${key}|${ink}|${was}`;
-        if (d.length > 6) groups.set(id, (groups.get(id) || "") + d);
+        if (has) groups.set(id, (groups.get(id) || "") + d);
       }
       run = [];
     };

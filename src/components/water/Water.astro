@@ -12,14 +12,8 @@ const boot = minifyInlineJs("water-boot", `(() => {
   if (!root) return;
   const img = root.querySelector("img");
   let started = false;
-  const showStill = (eager) => {
-    if (!img || !img.dataset.src) return;
-    if (eager) img.loading = "eager";
-    if (!img.getAttribute("src")) img.src = img.dataset.src;
-  };
   const fail = () => {
     started = true;
-    showStill(false);
     if (!section.hasAttribute("data-wet")) return;
     const next = section.nextElementSibling, before = next.getBoundingClientRect().top, head = document.querySelector("header");
     // Once the last of the Services content is off the top, the visitor is at the drain or past it.
@@ -29,9 +23,9 @@ const boot = minifyInlineJs("water-boot", `(() => {
     const moved = next.getBoundingClientRect().top - before;
     if (past && moved) scrollBy({ top: moved, behavior: "instant" });
   };
-  addEventListener("beforeprint", () => showStill(true));
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches) { showStill(false); return; }
-  if (!("IntersectionObserver" in window) || !root.dataset.scene) { showStill(false); return; }
+  addEventListener("beforeprint", () => { if (img) img.loading = "eager"; });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches) return;
+  if (!("IntersectionObserver" in window) || !root.dataset.scene) return;
   // Reserve the height of the fall before the first paint.
   section.setAttribute("data-wet", "");
   const start = () => {
@@ -52,21 +46,6 @@ const boot = minifyInlineJs("water-boot", `(() => {
   else addEventListener("load", early, { once: true });
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "100% 0px" });
   near.observe(section);
-  const still = root.querySelector(".water-still");
-  if (still) {
-    let wait = 0;
-    const seenStill = new IntersectionObserver(([e]) => {
-      clearTimeout(wait);
-      if (root.hasAttribute("data-live")) { seenStill.disconnect(); return; }
-      if (e.isIntersecting) {
-        wait = setTimeout(() => {
-          if (!root.hasAttribute("data-live")) showStill(false);
-          seenStill.disconnect();
-        }, 600);
-      }
-    }, { rootMargin: "0px" });
-    seenStill.observe(still);
-  }
   // The pipe film could not start here (no WebGL), or it failed later: neither would this go on.
   if (zoom) {
     const ready = () => {
@@ -83,7 +62,7 @@ const boot = minifyInlineJs("water-boot", `(() => {
 ---
 <div class="water" data-water data-scene={sceneUrl} data-reveal="off" aria-hidden="true">
   <div class="water-pin"><canvas></canvas><i class="water-bar"></i></div>
-  <div class="water-still"><img data-src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /><noscript><img src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /></noscript></div>
+  <div class="water-still"><img src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /></div>
 </div>
 <script is:inline set:html={boot}></script>
 
@@ -109,7 +88,6 @@ const boot = minifyInlineJs("water-boot", `(() => {
   :global(.svc-water) { --still-h: clamp(12rem, 10rem + 4vw, 14rem); padding-bottom: calc(var(--band-space) + var(--still-h)); }
   .water-still { position: absolute; z-index: 0; inset: auto 0 0; height: var(--still-h); overflow: hidden; background: var(--sky-100); }
   .water-still img { position: absolute; left: 50%; top: 1.5rem; translate: -50% 0; width: auto; height: calc(100% - 1.5rem); max-width: none; }
-  .water-still img:not([src]) { display: none; }
   /* The wave matches --navy (#1b3556) in src/styles/global.css. */
   .water-still::before {
     content: ""; position: absolute; z-index: 1; inset: -1px 0 auto; height: 24px;

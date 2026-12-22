@@ -72,7 +72,7 @@ void main(){
   vec2 frag=f-bend;
   vec2 s=(frag-.5*uRes)/uRes.y*2.-uView.yz;
   vec3 col=texture(uBase,frag/uRes).rgb;
-  if(uPack>.5)col=col/max(1.-col,vec3(1e-4));
+  if(uPack>.5){col*=col;col=col/max(1.-col,vec3(1e-4));}
 
   // Backlit water: a tight jet, a torn rim, then free drops that fall away from the core.
   float reach=uWork.y;
