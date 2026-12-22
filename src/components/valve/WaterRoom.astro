@@ -2,10 +2,27 @@
 // The water room of the emergency section: the floor the water gathers on, a still picture of it, and the
 // canvas that valve/scene.ts paints once the section is near. Decorative; the valves are plain buttons without it.
 import sceneUrl from "virtual:flood-scene-url";
+import { minifyInlineJs } from "../../scripts/inline-bundle";
 // Waves in shorthand: every t mirrors the one before it. The line runs on outside the picture, so one shape
 // serves as body, crest and glow.
 const front = "M-60 38q60 -5 110 0t110 1 96 -2 104 1 92 1 108 -1 100 1 96 -2 112 1 90 1 104 -2 98 1 106 1 94 -1 102 0 100 0V230H-60Z";
 const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140 -1 145 0 135 0V230H-60Z";
+const waterRoomBoot = minifyInlineJs("water-room-boot", `(() => {
+  const host = document.querySelector("[data-flood]"), section = host?.closest(".emerg");
+  if (!host || !section) return;
+  section.addEventListener("valve", () => {
+    const [a, b] = [...section.querySelectorAll("[data-valve]")].map((v) => v.valveClosed || 0);
+    section.style.setProperty("--q", a === 1 || b === 1 ? "0" : ((1 - a ** 2.6) * Math.cos((Math.min(1, b * 1.06) * Math.PI) / 2) ** 2).toFixed(3));
+  });
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const run = () => Promise.all([window.fmValvesReady ? window.fmValvesReady() : true, import(host.dataset.scene)]).then(([ok, m]) => { if (ok) m.mount(host); }).catch(() => {});
+    window.fmGpuQueue = (window.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
+  }, { rootMargin: "120% 0px" });
+  io.observe(section);
+})();`);
 ---
 <div class="flood" data-flood data-scene={sceneUrl} aria-hidden="true">
   <svg class="fl-still" viewBox="0 0 1440 200" preserveAspectRatio="none">
@@ -15,24 +32,7 @@ const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140
   <canvas></canvas>
 </div>
 
-<script>
-  const host = document.querySelector<HTMLElement>("[data-flood]"), section = host?.closest<HTMLElement>(".emerg");
-  if (host && section) {
-    // The still picture keeps step with the valves until, or in place of, the live one.
-    section.addEventListener("valve", () => {
-      const [a, b] = [...section.querySelectorAll<HTMLElement & { valveClosed: number }>("[data-valve]")].map((v) => v.valveClosed);
-      section.style.setProperty("--q", a === 1 || b === 1 ? "0" : ((1 - a ** 2.6) * Math.cos((Math.min(1, b * 1.06) * Math.PI) / 2) ** 2).toFixed(3));
-    });
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const win = window as unknown as { fmGpuQueue?: Promise<unknown> };
-      const run = () => import(/* @vite-ignore */ host.dataset.scene!).then((m) => m.mount(host)).catch(() => {});
-      win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => Promise.race([run(), new Promise((r) => setTimeout(r, 5000))]));
-    }, { rootMargin: "120% 0px" });
-    io.observe(section);
-  }
-</script>
+<script is:inline set:html={waterRoomBoot}></script>
 
 <style>
   /* On a phone the floor lies between the valves and the next steps, from edge to edge. */

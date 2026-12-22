@@ -10,3 +10,11 @@ declare module "virtual:plate-scene-url" {
   const url: string;
   export default url;
 }
+declare module "virtual:plate-worker-scene-url" {
+  const url: string;
+  export default url;
+}
+declare module "virtual:hull-check-scene-url" {
+  const url: string;
+  export default url;
+}

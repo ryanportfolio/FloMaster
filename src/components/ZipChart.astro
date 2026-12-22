@@ -13,6 +13,19 @@ import { transformOf } from "./zipchart/camera";
 // self-contained file and its URL); the loader below adds it after the page has loaded.
 import bootUrl from "./zipchart/boot.ts?worker&url";
 import fieldUrl from "./zipchart/field.ts?worker&url";
+import { minifyInlineJs } from "../scripts/inline-bundle";
+
+// The chart's code loads a second after the page's load event, so its download never competes
+// with the first paint (as an early module request it delayed the largest paint by 150 ms in the
+// Lighthouse phone run). The still chart needs no script; an answer given before the code
+// arrives is picked up when it starts.
+const zipBoot = minifyInlineJs("zipchart-boot", `(() => {
+  const s = document.querySelector("[data-zipchart]");
+  const src = s && s.dataset.boot;
+  if (!src) return;
+  const go = () => setTimeout(() => { const el = document.createElement("script"); el.type = "module"; el.src = src; document.head.append(el); }, 1000);
+  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+})();`);
 
 const [rx, ry, rw] = REST;
 const pct = (x: number, y: number) => [(((x - rx) / rw + 0.5) * 100).toFixed(2) + "%", (((y - ry) / (rw * 0.827) + 0.5) * 100).toFixed(2) + "%"];
@@ -36,7 +49,7 @@ const labels: L[] = [
 ].map((l) => (PLACE[l.id] ? { ...l, x: PLACE[l.id].x, y: PLACE[l.id].y } : l));
 ---
 <div class="zc-wrap">
-  <div class="zc" data-zipchart aria-hidden="true" data-state="rest" data-cam={REST.join(",")} data-mark="none" data-field={fieldUrl}>
+  <div class="zc" data-zipchart aria-hidden="true" data-state="rest" data-cam={REST.join(",")} data-mark="none" data-field={fieldUrl} data-boot={bootUrl}>
     <div class="zc-water"></div>
     <svg class="zc-land" viewBox="0 0 1000 827" preserveAspectRatio="xMidYMid slice" focusable="false">
       <g data-cam-g transform={transformOf(REST)}>
@@ -84,15 +97,7 @@ const labels: L[] = [
   <span class="zc-fact"><Fact k="zipList" text="" /></span>
 </div>
 
-<script is:inline define:vars={{ src: bootUrl }}>
-  // The chart's code loads a second after the page's load event, so its download never competes
-  // with the first paint (as an early module request it delayed the largest paint by 150 ms in the
-  // Lighthouse phone run). The still chart needs no script; an answer given before the code
-  // arrives is picked up when it starts. A module script, because the dev server serves the code
-  // as an ES module with imports; the built bundle runs the same way.
-  const go = () => setTimeout(() => { const s = document.createElement("script"); s.type = "module"; s.src = src; document.head.append(s); }, 1000);
-  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
-</script>
+<script is:inline set:html={zipBoot}></script>
 
 <style is:global>
   /* Global (every selector starts with .zc) so the markup carries no scoping attributes. */

@@ -23,7 +23,7 @@ const boot = minifyInlineJs("water-boot", `(() => {
     const moved = next.getBoundingClientRect().top - before;
     if (past && moved) scrollBy({ top: moved, behavior: "instant" });
   };
-  addEventListener("beforeprint", () => { img.loading = "eager"; });
+  addEventListener("beforeprint", () => { if (img) img.loading = "eager"; });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches) return;
   if (!("IntersectionObserver" in window) || !root.dataset.scene) return;
   // Reserve the height of the fall before the first paint.

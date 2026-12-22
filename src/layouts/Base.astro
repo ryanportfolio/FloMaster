@@ -8,6 +8,10 @@ import StickyBar from "../components/StickyBar.astro";
 import { facts, isPublicBuild } from "../data/facts";
 import revealJs from "../scripts/reveal.js?raw";
 import { minifyInlineJs } from "../scripts/inline-bundle";
+import logoStatic from "../assets/logo-static.svg?raw";
+
+const logoInner = logoStatic.replace(/^<svg[^>]*>\s*/, "").replace(/\s*<\/svg>\s*$/, "");
+(Astro.locals as Record<string, unknown>).__fmLogoMark = true;
 
 interface Props { title: string; description: string; plate?: boolean; darkHero?: boolean; focused?: boolean }
 const { title, description, plate = false, darkHero = false, focused = false } = Astro.props;
@@ -48,6 +52,7 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
     <slot name="head" />
   </head>
   <body>
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" set:html={`<defs><g id="fm-logo-mark">${logoInner}</g></defs>`}></svg>
     <a class="skip" href="#main">Skip to content</a>
     {!focused && plate ? (
       <Header plate>

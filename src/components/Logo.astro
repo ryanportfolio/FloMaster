@@ -3,8 +3,15 @@
 import logoStatic from "../assets/logo-static.svg?raw";
 interface Props { class?: string; dark?: boolean }
 const { class: cls, dark = false } = Astro.props;
+const inner = logoStatic.replace(/^<svg[^>]*>\s*/, "").replace(/\s*<\/svg>\s*$/, "");
+const locals = Astro.locals as Record<string, unknown>;
+const first = !locals.__fmLogoMark;
+if (first) locals.__fmLogoMark = true;
+const svg = first
+  ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 15 686 105" role="img" aria-label="FloMasters"><g id="fm-logo-mark">${inner}</g></svg>`
+  : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 15 686 105" role="img" aria-label="FloMasters"><use href="#fm-logo-mark"/></svg>`;
 ---
-<span class:list={["logo", cls, { "logo--dark": dark }]} set:html={logoStatic} />
+<span class:list={["logo", cls, { "logo--dark": dark }]} set:html={svg} />
 <style>
   .logo { display: inline-block; line-height: 0; }
   .logo :global(svg) { height: 100%; width: auto; display: block; }

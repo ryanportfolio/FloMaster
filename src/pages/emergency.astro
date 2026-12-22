@@ -5,6 +5,7 @@ import Photo from "../components/Photo.astro";
 import Fact from "../components/Fact.astro";
 import CallbackForm from "../components/CallbackForm.astro";
 import ValveStates from "../components/ValveStates.astro";
+import ValveLightStyles from "../components/valve/ValveLightStyles.astro";
 import emergency from "../assets/photos/emergency.jpg";
 import { facts } from "../data/facts";
 ---
@@ -19,6 +20,7 @@ import { facts } from "../data/facts";
       <ol class="big-steps">
         <li>
           <ValveStates>
+            <ValveLightStyles />
             <p class="small muted valves-more">Can't find it or can't turn it? Most houses also have a shut-off at the water meter near the street, in a box marked "water". Tell me when you call and I'll talk you through it.</p>
           </ValveStates>
         </li>

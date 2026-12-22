@@ -8,6 +8,7 @@ import {facts} from '../../data/facts';
 import '../../styles/pressure-plate.css';
 import '../../residential-plate/scroll/smooth-scroll.css';
 import plateSceneUrl from 'virtual:plate-scene-url';
+import plateWorkerUrl from 'virtual:plate-worker-scene-url';
 import { minifyInlineJs } from '../../scripts/inline-bundle';
 const headInitMin = minifyInlineJs('plate-head', `(() => {
   const cl = document.documentElement.classList;
@@ -63,7 +64,7 @@ const notes: Record<string,string> = {
   <Fragment slot="head">
     <script is:inline set:html={headInitMin}></script>
   </Fragment>
-  <div class="plate pressure-print" data-pressure-plate>
+  <div class="plate pressure-print" data-pressure-plate data-worker={plateWorkerUrl}>
     <canvas class="plate-impression" role="img" aria-label="Engraving: a house cut open from roof to sewer. As you scroll, water runs from the city main through the water heater and the bathtub to the sewer."></canvas>
     <div class="plate-names" aria-hidden="true"></div>
     <section class="mouth" data-mouth aria-labelledby="res-title">

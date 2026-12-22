@@ -3,7 +3,7 @@
 // Per frame it writes one transform on the land group, label offsets, one water translate and the
 // mark; it never reads layout during a glide (sizes come from a ResizeObserver).
 import { OUTSIDE } from "./points";
-import { coveredPoints } from "./coverage";
+import { coveredPoints } from "./covered";
 import type { View } from "./strokes";
 import { zoomPath, duration, targetFor, clampCam, transformOf, REST, EASE_GLIDE, EASE_RING, type Cam } from "./camera";
 

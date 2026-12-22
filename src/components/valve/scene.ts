@@ -76,10 +76,12 @@ function workerMain(sources: string[][]) {
         g.linkProgram(p);
         progs.push({ p, u: {} });
       }
+      g.flush();
       // Where the driver compiles in the background, wait for it instead of stalling its other work.
       const par = g.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
-      const poll = () => { if (!par || g.isContextLost() || progs.every((x) => g.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) setup(); else setTimeout(poll, 20); };
-      poll();
+      if (!par) return setup();
+      const poll = () => { if (g.isContextLost() || progs.every((x) => g.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) setup(); else setTimeout(poll, 20); };
+      setTimeout(poll, 20);
     } else if (m.type === "frame" && gl) {
       const g = gl, t0 = performance.now();
       if (canvas.width !== m.w || canvas.height !== m.h) { canvas.width = m.w; canvas.height = m.h; }
@@ -129,6 +131,7 @@ interface Drop { x: number; y: number; vx: number; vy: number; r: number; kind: 
 export async function mount(host: HTMLElement) {
   const section = host.closest<HTMLElement>(".emerg")!, lip = section.querySelector("[data-lip]")!;
   const wheel = section.querySelector<ValveButton>(".vs-valve--wheel")!, lever = section.querySelector<ValveButton>(".vs-valve--lever")!;
+  if (typeof wheel?.valveLean !== "function" || typeof lever?.valveLean !== "function") return;
   const motion = matchMedia("(prefers-reduced-motion: reduce)"), forced = matchMedia("(forced-colors: active)");
   let canvas = host.querySelector("canvas")!, worker: Worker | null = null, dead = false, ready = false;
   let frames = 0, raf = 0, last = 0, seen = false, busy = false, first = true, watchdog = 0, res = 1, slow = 0, quick = 0, near = false, met = false, around = false, relit = false;

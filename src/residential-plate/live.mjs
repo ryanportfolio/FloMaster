@@ -5,7 +5,7 @@ import { layout } from "./plan.mjs";
 import { labels } from "./labels.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
-import { FLOATS, pack, write } from "./pack.mjs";
+import { FLOATS, write } from "./segment.mjs";
 import { FRAG, VERT } from "./shaders.mjs";
 import { WATER_FLOATS, WATER_FRAG, WATER_VERT, ribbon } from "./water.mjs";
 
@@ -39,13 +39,10 @@ async function build(gl, vert, frag) {
   return program;
 }
 
-// The lines are cut in a worker (this same file, loaded a second time), so the page stays free.
-if (typeof document === "undefined") self.onmessage = ({ data }) => {
-  const sheet = pack(data);
-  self.postMessage(sheet, [sheet.data]);
-};
-const cut = (tall, signal) => new Promise((ok, no) => {
-  const w = new Worker(import.meta.url, { type: "module" });
+// The lines are cut in a dedicated worker chunk, so the main thread never downloads or parses
+// the house geometry generator.
+const cut = (workerUrl, tall, signal) => new Promise((ok, no) => {
+  const w = new Worker(workerUrl, { type: "module" });
   signal.addEventListener("abort", () => { w.terminate(); no(Error("plate no longer needed")); }, { once: true });
   w.onmessage = ({ data }) => { w.terminate(); ok(data); };
   w.onerror = () => { w.terminate(); no(Error("plate worker failed")); };
@@ -53,8 +50,8 @@ const cut = (tall, signal) => new Promise((ok, no) => {
 });
 
 export async function pressPlate(root, spring, fallback) {
-  const canvas = root.querySelector("canvas"), reduce = matchMedia("(prefers-reduced-motion: reduce)"), forced = matchMedia("(forced-colors: active)");
-  if (!spring || !canvas || reduce.matches || forced.matches || typeof Worker !== "function") return fallback(root);
+  const canvas = root.querySelector("canvas"), workerUrl = root.dataset.worker, reduce = matchMedia("(prefers-reduced-motion: reduce)"), forced = matchMedia("(forced-colors: active)");
+  if (!spring || !canvas || !workerUrl || reduce.matches || forced.matches || typeof Worker !== "function") return fallback(root);
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "default" });
   if (!gl) return fallback(root);
   const stop = new AbortController(), on = { signal: stop.signal };
@@ -73,7 +70,7 @@ export async function pressPlate(root, spring, fallback) {
   // The reader can also ask for less motion while the plate is still loading.
   for (const q of [reduce, forced]) q.addEventListener("change", () => { if (q.matches) end(); }, on);
   try {
-    [program, water, sheet] = await Promise.all([build(gl, VERT, FRAG).then(async (p) => [p, await build(gl, WATER_VERT, WATER_FRAG)]), cut(phone, job.signal)]).then(([p, s]) => [...p, s]);
+    [program, water, sheet] = await Promise.all([build(gl, VERT, FRAG).then(async (p) => [p, await build(gl, WATER_VERT, WATER_FRAG)]), cut(workerUrl, phone, job.signal)]).then(([p, s]) => [...p, s]);
   } catch (e) {
     if (!stop.signal.aborted) console.warn("Plate: still drawing kept.", e);
     return end();
@@ -348,7 +345,7 @@ export async function pressPlate(root, spring, fallback) {
       c = -1;
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const a of names) { a.on = false; a.e.className = ""; }
-      try { const next = await cut(narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
+      try { const next = await cut(workerUrl, narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
       l = layout(phone);
       lay();

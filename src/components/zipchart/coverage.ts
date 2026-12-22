@@ -1,13 +1,8 @@
 import { CITIES } from "./shapes";
-import { OUTSIDE, ZIPS } from "./points";
+import { williamsburgPoint, coveredPoints } from "./covered";
 
 // The original seven Census polygons stop south of Williamsburg. Use a city pin
 // for both ZIPs, not invented boundaries or a precise location for 23188.
-export const williamsburgPoint = OUTSIDE["23185"];
-const [x, y] = OUTSIDE["23185"];
+export { williamsburgPoint, coveredPoints };
+const [x, y] = williamsburgPoint;
 export const pins = [...CITIES, { name: "Williamsburg", slug: "williamsburg", label: [x, y] }];
-export const coveredPoints: Record<string, number[]> = {
-  ...ZIPS,
-  "23185": [x, y, 300],
-  "23188": [x, y, 300],
-};
