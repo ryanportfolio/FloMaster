@@ -11,7 +11,7 @@
 
 ## Checks
 
-Run after `npm run build`. Each starts its own preview server and opens Chrome offscreen. `FM_PORT=<port>` lets two checkouts run at once, except `check-perf.mjs` (fixed debugging port 9333).
+Run after `npm run build`. Each opens Chrome offscreen and starts its own preview server, or reuses a running one that serves exactly this `dist/`. `FM_PORT=<port>` lets two checkouts run at once.
 
 | Command | Checks |
 |---|---|

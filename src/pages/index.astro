@@ -18,7 +18,7 @@ import { HERO_FIRST_AVIF_Q, HERO_PHOTO, HERO_SIZES, HERO_WIDTHS } from "../data/
 import van from "../assets/photos/van.jpg";
 import drainsTall from "../assets/photos/drains-tall.jpg";
 import ValveStates from "../components/ValveStates.astro";
-import ValveCurrent from "../components/ValveCurrent.astro";
+import WaterRoom from "../components/valve/WaterRoom.astro";
 import CallbackHull from "../components/book/CallbackHull.astro";
 import { facts } from "../data/facts";
 import { services, priceSummary } from "../data/services";
@@ -148,11 +148,10 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
 
   <!-- Emergency -->
   <section class="band band--lg band--navy navy on-navy emerg" aria-labelledby="em-h" data-reveal="off">
-    <ValveCurrent />
     <div class="wrap">
       <SectionHead title="Water where it shouldn't be?" id="em-h" />
       <ol class="emerg-steps" role="list">
-        <li class="emerg-first"><ValveStates tone="navy" level={3} step="1" /></li>
+        <li class="emerg-first"><ValveStates tone="navy" level={3} step="1"><WaterRoom /></ValveStates></li>
         <li class="emerg-step"><p><strong>Turn off the water heater</strong> if the leak is near it</p></li>
         <li class="emerg-step emerg-call">
           <p><strong class="emerg-k">Call now.</strong> After hours, I reply <Fact k="callbackAfterHours" />.</p>
@@ -348,24 +347,35 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   .meet :global(.meet-photo) { position: relative; border-radius: var(--radius-lg); aspect-ratio: 1; box-shadow: var(--shadow-2); }
 
   /* Emergency */
-  .emerg { isolation: isolate; }
-  /* Emergency: the valve panel is step 1 and the centrepiece; steps 2 and 3 and the call button sit beside it. */
-  .emerg-steps { list-style: none; padding: 0; margin: 0; counter-reset: em; display: grid; gap: var(--space-3); }
+  /* Emergency: step 1 stands on the drawn main, the water it lets out gathers on the floor of the section,
+     and steps 2 and 3 with the call button stay clear of it. */
+  .emerg { isolation: isolate; overflow: clip; background: linear-gradient(var(--navy-900), var(--navy-950)); padding-top: 5.4rem; }
+  .emerg :global(.sh) { margin-bottom: var(--space-3); }
+  .emerg-steps { list-style: none; padding: 0; margin: 0; counter-reset: em; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .emerg-steps > li { counter-increment: em; }
+  .emerg-first { margin-bottom: 1.75rem; }
   .emerg-step { position: relative; padding-left: 3.4rem; font-size: var(--step-1); line-height: 1.45; }
   .emerg-step::before { content: counter(em); position: absolute; left: 0; top: -0.05rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-content: center; border: 2px solid var(--sky); color: var(--sky-300); font: 700 1.25rem/1 var(--font-slab); }
   .emerg-step p { margin: 0; }
   .emerg-k { display: block; }
   .emerg-btn { margin-top: 1.1rem; font-size: 1.1875rem; min-height: 3.5rem; white-space: nowrap; }
-  /* Phone: the call button spans the full width, out from under the step number, so the number never wraps. */
-  @media (max-width: 599px) { .emerg-btn { width: calc(100% + 3.4rem); margin-left: -3.4rem; } }
-  @media (min-width: 900px) {
-    .emerg-steps { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--space-5); row-gap: var(--space-4); align-items: start; }
-    /* The panel spans every row; steps 2 and 3 sit in the middle rows, centred beside it. */
-    .emerg-first { grid-row: 1 / -1; }
-    .emerg-first + .emerg-step { grid-row: 2; }
-    .emerg-call { grid-row: 3; padding-top: var(--space-4); border-top: 1px solid rgb(169 210 234 / 0.3); }
-    .emerg-call::before { top: calc(var(--space-4) - 0.05rem); }
+  /* Phone and small tablet: the call button spans the full width, out from under the step number, so the number never wraps. */
+  @media (max-width: 799px) { .emerg-btn { width: calc(100% + 3.4rem); margin-left: -3.4rem; white-space: normal; } }
+  /* Steps 2 and 3 beside step 1, whose water still runs across the whole page. */
+  @media (min-width: 700px) {
+    .emerg-steps { grid-template: auto auto 1fr / minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--space-4); }
+    .emerg-first { grid-area: 1 / 1 / 4 / 3; margin: 0; }
+    .emerg-first + .emerg-step { grid-area: 1 / 2; }
+    .emerg-call { grid-area: 2 / 2; }
+  }
+  /* Wide screen with a mouse: the words stand above the level main, the water has the whole floor below it. */
+  @media (min-width: 900px) and (pointer: fine) {
+    .emerg { padding-bottom: 236px; }
+    .emerg :global(.sh h2) { max-width: none; }
+    .emerg-steps { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: var(--space-5); align-items: start; }
+    .emerg-first { grid-column-end: 2; }
+    .emerg-call { padding-top: var(--space-3); border-top: 1px solid rgb(169 210 234 / 0.3); }
+    .emerg-call::before { top: calc(var(--space-3) - 0.05rem); }
   }
 
   /* Area */

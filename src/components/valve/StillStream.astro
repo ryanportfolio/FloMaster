@@ -1,0 +1,49 @@
+---
+// The falling water as a still picture, for visitors without scripts, WebGL or motion, and in print: the stream
+// (#st-w) and the torn foam where it lands (#st-f). ValveArt.astro places them. The stream follows the same path
+// as the live scene: out of the bore at speed v, pulled down by g, narrowing as it speeds up. It is drawn between
+// the far wall and the torn front of the pipe, so its upper end stays out of sight; the foam covers the lower end.
+type P = number[];
+const f = (n: number) => Math.round(n * 2); // drawn at twice the size, so whole numbers are fine enough
+const v = 280, g = 2000, N = 8, T = 0.05;
+const at = (i: number, k: number): P => {
+  const t = T * i, s = Math.hypot(v, g * t), w = 14.5 * Math.sqrt(v / s) + 0.14 * i, q = k * (1 + 0.013 * i * Math.sin(i * 2.4 + k * 2));
+  return [v * t + ((g * t) / s) * w * q, (g * t * t) / 2 - (v / s) * w * q];
+};
+// A soft line through the points, so an edge wavers and never breaks into straight pieces.
+const soft = (p: P[], first = "M") => `${first}${f(p[0][0])} ${f(p[0][1])}` + p.slice(1, -1).map(([a, b], i) => { const [c, d] = p[i + 2]; return `Q${f(a)} ${f(b)} ${f((a + c) / 2)} ${f((b + d) / 2)}`; }).join("");
+const run = (k: number, a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => at(a + i, k + 0.1 * Math.sin(i * 1.9 + k * 9)));
+const body = soft([at(-1, 1), ...run(1, 0, N - 1), at(N + 1, 1)]) + soft([...run(-1, 0, N).reverse(), at(-1, -1)], "L") + "Z";
+
+// A ragged patch stretched along the throw. Clockwise and counter-clockwise ones cut holes in each other.
+const lump = (cx: number, cy: number, rx: number, ry: number, n: number, s: number) => {
+  const p = Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, r = 0.86 + 0.26 * Math.sin(i * 2.9 + s); return [cx + rx * r * Math.cos(a) * (Math.cos(a) > 0 ? 1.5 : 0.8), cy + ry * r * Math.sin(a)].map(Math.round); });
+  return p.map(([a, b], i) => { const [c, d] = p[(i + 1) % n], m = `${(a + c) / 2} ${(b + d) / 2}`; return i ? `Q${a} ${b} ${m}` : "M" + m; }).join("") + "Z";
+};
+---
+<defs>
+  <g id="st-w" transform="scale(.5)">
+    <path class="st-body" d={body} />
+    <path class="st-lit" d={soft(run(0.55, 1, 6)) + soft(run(-0.55, 2, 8))} />
+    <path class="st-hi" d={soft(run(0.12, 1, 4)) + soft(run(-0.15, 3, 7)) + soft(run(0.8, 3, 6)) + soft(run(0.35, 5, 8))} />
+  </g>
+  <g id="st-f">
+    <path class="st-ring" d="M-22 9C-52 9 -62 1 -40 -5M-44 14C-86 11 -92 -2 -62 -9M52 12C84 10 98 4 92 -2M20 -9C44 -11 62 -9 72 -6" />
+    <path d={lump(4, 1, 34, 11, 17, 1) + lump(27, 0, 6, 3, 7, 3) + lump(12, 5, 5, 2, 6, 5) + lump(64, 2, 8, 3, 8, 4) + lump(-35, 4, 6, 2, 7, 6)} />
+    <path class="st-fleck" d="M80 6H86M92 0H96M72 -4H76M-46 -1H-43M54 10H60M50 -7H54M22 -18V-18M33 -13V-13" />
+  </g>
+</defs>
+
+<style is:global>
+  .st-body { fill: #8cc3e8; stroke: #eef8ff; stroke-width: 6; }
+  .st-lit, .st-hi { fill: none; stroke: #eef8ff; stroke-width: 10; }
+  .st-hi { stroke: #4f93c9; stroke-width: 4.4; }
+  #st-f { fill: #eef8ff; fill-rule: evenodd; stroke: #eef8ff; }
+  .st-ring { fill: none; stroke: #8cc3e8; stroke-width: 2; }
+  .st-fleck { stroke-width: 3; }
+  /* Without the live water, --q (flow, 0 to 1) thins the stream and takes it away. */
+  .st { opacity: min(1, var(--q, 1) * 3); }
+  @media screen and (forced-colors: none) { .emerg:has([data-live]) .st { display: none; } }
+  @media (forced-colors: active) { .st-body, #st-f { fill: Canvas; stroke: LinkText; } .st-lit { stroke: Canvas; } .st-hi, .st-ring { stroke: LinkText; } }
+  @media print { .st-body { fill: #dfe8f2; stroke: #3d5f8c; } .st-lit { stroke: #fff; } .st-hi, .st-ring { stroke: #5b7fae; } #st-f { fill: #fff; stroke: #3d5f8c; } }
+</style>
