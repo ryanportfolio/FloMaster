@@ -9,7 +9,7 @@ import { FLOATS, pack, write } from "./pack.mjs";
 import { FRAG, VERT } from "./shaders.mjs";
 import { WATER_FLOATS, WATER_FRAG, WATER_VERT, ribbon } from "./water.mjs";
 
-const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"], WET = ["cam", "view", "run", "text", "lamp", "show", "near"];
+const NAMES = ["cam", "view", "drop", "path", "ink", "text", "calm", "lamp", "part", "show", "near"], WET = ["cam", "view", "run", "text", "calm", "lamp", "show", "near"];
 const rgb = (h) => [16, 8, 0].map((k) => ((h >> k) & 255) / 255);
 // Same order as INK in engrave.mjs, then the open water and its highlight.
 const INKS = [0xd8cdb4, 0x8e9296, 0xf0a675, 0xd3cfc4, 0x6fb9e4, 0xf4fcff, 0x6d6c66, 0xffcb9c, 0xb89c78, 0xf3ecdb, 0x7fa08f, 0x4a6078, 0xe8c987, 0x8fd2f6, 0, 0].map(rgb);
@@ -197,9 +197,6 @@ export async function pressPlate(root, spring, fallback) {
     blocks = [{ ...copy, bottom: line.bottom }, { top: line.bottom, bottom: copy.bottom, right: under }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.free, right: short }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
   }
 
-  // Room around the front of the water: 1 clear of the words, 0 behind them, where it is left out.
-  const room = (x, y, r, hold) => blocks.reduce((a, b) => { const d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - hold - y, 0, y - b[3] + hold)), t = Math.min(1, Math.max(0, (d / r - 0.15) / 0.6)); return Math.min(a, t * t * (3 - 2 * t)); }, 1);
-
   function frame(now) {
     if (stop.signal.aborted || !trip || document.hidden || !seen || gl.isContextLost()) return;
     const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h));
@@ -207,18 +204,17 @@ export async function pressPlate(root, spring, fallback) {
     if (c < 0) c = trip.stops[stop1].c;
     const v = trip.pose(trip.at(c), hold);
     canvas.style.transform = plaque.style.transform = `translate3d(0,${hold}px,0)`;
-    // Whole objects only: one that the words (or the edge of a picture) would cut into is left out.
+    // Beside the words of a phone there is room for the pipe only: what lies mostly outside a
+    // picture is left out there.
     const shown = v.show, keep = (name) => shown.reduce((a, o) => (o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
     sheet.parts.forEach(({ name, box }, i) => {
-      if (i < 2) { weights[i] = 1; return; }
+      if (i < 2 || !phone) { weights[i] = 1; return; }
       const X0 = w / 2 + (box[0] - v.cx) * v.z, X1 = w / 2 + (box[2] - v.cx) * v.z, Y0 = h / 2 - (box[3] - v.cy) * v.z, Y1 = h / 2 - (box[1] - v.cy) * v.z, all = (X1 - X0) * (Y1 - Y0) || 1;
       const part = (a, b, c, d) => (Math.max(0, Math.min(X1, c) - Math.max(X0, a)) * Math.max(0, Math.min(Y1, d) - Math.max(Y0, b))) / all;
-      let hid = 0;
-      for (const b of blocks) hid += part(b[0] - 14, b[1] - hold - 14, b[2] + 14, b[3] - hold + 14);
-      if (phone) hid = Math.max(hid, 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0));
+      const hid = 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0);
       // A phone picture has one subject; the rest of the furniture belongs to the whole house.
-      const others = phone ? 1 - Math.min(1, Math.max(0, (v.z - 12) / 8)) : 1;
-      weights[i] = Math.max(others * (1 - Math.min(1, Math.max(0, (hid - 0.08) / 0.14))), keep(name));
+      const others = 1 - Math.min(1, Math.max(0, (v.z - 12) / 8));
+      weights[i] = Math.max(others * (1 - Math.min(1, Math.max(0, (hid - 0.4) / 0.3))), keep(name));
     });
     // The strap never hangs there without its tank.
     const no = (name) => sheet.parts.findIndex((p) => p.name === name);
@@ -226,7 +222,7 @@ export async function pressPlate(root, spring, fallback) {
     // The stream, the splash and the plume.
     let n = 0;
     const o = { d: 99, flag: 4, hash: 0, ink: 0, r: 1, id: 0 };
-    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), clock, stir), clear = room(v.x, v.y, Math.max(8, d.r * v.z), hold), tone = clear * Math.min(1, reveal * 2) * weights[no("tub")];
+    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), clock, stir), tone = Math.min(1, reveal * 2) * weights[no("tub")];
     for (const [pts, ink] of strokes) { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2] * tone], [pts[i][0], pts[i][1], pts[i][2] * tone], o); }
     const heat = l.heat(v.s), ink = INKS.flat();
     for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
@@ -241,12 +237,13 @@ export async function pressPlate(root, spring, fallback) {
     gl.uniform4f(u.path, v.s, d.r * 2.5, 0, reveal);
     gl.uniform3fv(u.ink, ink);
     gl.uniform1fv(u.part, weights);
-    const open = [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, 0] : [0, 0, 0, 0]));
+    const open = [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, hold] : [0, 0, 0, hold]));
     gl.uniform4fv(u.show, open);
     gl.uniform1f(u.near, phone ? 112 : 1e5);
     const quiet = [...blocks].map((b) => [b[0], b[1] - hold, b[2], b[3] - hold]).sort((a, b) => Math.max(a[1] - h / 2, h / 2 - a[3]) - Math.max(b[1] - h / 2, h / 2 - b[3])).slice(0, 5).flat();
     gl.uniform4fv(u.text, quiet);
-    if (phone) gl.uniform4f(u.calm, 5, 13, 9, 1 - 0.14 * near); else gl.uniform4f(u.calm, 7 + 5 * near, 12 + 52 * near, 14 + 16 * near, 1 - 0.3 * near);
+    const calm = phone ? [14, 52, 0.12, 1 - 0.14 * near] : [16, 200, 0.13, 1 - 0.3 * near];
+    gl.uniform4fv(u.calm, calm);
     gl.uniform4f(u.lamp, v.x, v.y, 0.01, Math.min(w, h) * (phone ? 0.75 : 0.62));
     // The water goes down first; the lines are printed over it.
     gl.useProgram(water);
@@ -254,6 +251,7 @@ export async function pressPlate(root, spring, fallback) {
     gl.uniform4f(wu.view, w, h, ratio, 0);
     gl.uniform4f(wu.run, v.s, clock, Math.min(1, reveal * 1.4), weights[no("tub")]);
     gl.uniform4fv(wu.text, quiet);
+    gl.uniform4fv(wu.calm, calm);
     gl.uniform4f(wu.lamp, v.x, v.y, 0, 0);
     gl.uniform4fv(wu.show, open);
     gl.uniform1f(wu.near, phone ? 112 : 1e5);
@@ -283,11 +281,11 @@ export async function pressPlate(root, spring, fallback) {
       const px = w / 2 + (a.x - v.cx) * v.z, py = h / 2 - (a.y - v.cy) * v.z, left = a.side === "l" ? px - a.w - 8 : a.side === "r" ? px + 8 : px - a.w / 2, topY = a.side === "t" ? py - 24 : a.side === "b" ? py + 4 : py - 10;
       const free = (x0, y0, x1, y1) => !blocks.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] - hold && y1 > b[1] - hold), seenPart = a.part < 0 || weights[a.part] > 0.9;
       const framed = !phone || shown.some((o) => o.on > 0.9 && topY > o.top + 4 && topY + 20 < o.bottom - 4 && py > o.top && py < o.bottom);
-      const show = v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - 40, py - 26, px + 40, py + 26);
+      const show = reveal > 0.9 && v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - 40, py - 26, px + 40, py + 26);
       if (show !== a.on) { a.on = show; a.e.className = show ? "on" : ""; }
       if (show) a.e.style.transform = `translate(${left.toFixed(1)}px,${topY.toFixed(1)}px)`;
     }
-    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s), clear };
+    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
     api.frames++;
     if (!drawn) { drawn = true; root.classList.add("impressed"); }
   }

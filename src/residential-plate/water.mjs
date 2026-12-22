@@ -2,6 +2,7 @@
 // the water has come and always running. The engraved lines are printed over it.
 import { clamp, mix } from "./engrave.mjs";
 import { R } from "./plan.mjs";
+import { SINK } from "./shaders.mjs";
 
 const LIT = [-0.6, 0.8];
 // How wide the water stands in each stretch, how full the pipe runs, and whether it is only a
@@ -86,11 +87,9 @@ flat in float warm;
 uniform vec4 cam;
 uniform vec4 view;
 uniform vec4 run;
-uniform vec4 text[5];
 uniform vec4 lamp;
-uniform vec4 show[2];
-uniform float near;
 out vec4 o;
+${SINK}
 float rnd(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
 float hump(float d){return exp(-d*d);}
@@ -127,11 +126,8 @@ void main(){
   a*=mix(1.,.62,pool);
   // The stream into the tub is there only while the tub is.
   if(full>1.18&&full<1.3)a*=run.w;
-  // Like every line, it runs out before the words and keeps to the open pictures.
+  // Like every line, it sinks into the page towards the words.
   vec2 q=vec2(gl_FragCoord.x,view.y*view.z-gl_FragCoord.y)/view.z;
-  float d=1e4,open=0.;
-  for(int i=0;i<5;i++){vec2 e=max(max(text[i].xy-q,q-text[i].zw),0.);d=min(d,length(e));}
-  for(int i=0;i<2;i++)open=max(open,clamp((min(q.y-show[i].x,show[i].y-q.y)-3.)/9.,0.,1.)*show[i].z);
-  a*=clamp((d-5.)/9.,0.,1.)*max(open,1.-smoothstep(near*.6,near*.95,length(q-lamp.xy)))*run.z;
+  a*=sink(q,.5,length(q-lamp.xy))*run.z;
   o=vec4(c*a,a);
 }`;

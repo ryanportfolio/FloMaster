@@ -1,6 +1,6 @@
 // One small program draws every line. The vertex stage thins line sets that would crowd at this
-// scale and opens each pipe behind the front of the water, its walls staying where they are; the fragment stage lets strokes run out
-// raggedly before they reach a block of text. Each line knows its object (0 is the drop's own
+// scale and opens each pipe behind the front of the water, its walls staying where they are; the fragment stage lets
+// the drawing sink into the page towards the words. Each line knows its object (0 is the drop's own
 // pipe), and objects are shown or left out as a whole.
 export const VERT = `#version 300 es
 precision highp float;
@@ -57,31 +57,38 @@ void main(){
   if(r.y>=0.&&live<.5&&kind!=2.)col*=mix(.7,1.06,after(r.y));
 }`;
 
+// How strongly the drawing stands at a point of the screen. It sinks over a wide, uneven distance
+// towards the words, and a trace of it carries on behind them, so the words never sit in a box.
+// calm: how far the fade reaches in under the words, how far out, and what is left behind them.
+export const SINK = `
+uniform vec4 text[5];
+uniform vec4 calm;
+uniform vec4 show[2];
+uniform float near;
+float spot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
+float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+vec2(1,1)),f.x),f.y);}
+float sink(vec2 p,float jag,float l){
+  vec2 q=vec2(p.x,p.y+show[0].w)/calm.y;
+  float n=(cloud(q*1.1)+.5*cloud(q*2.7+9.)-.75)*.6+(jag-.5)*.35,d=1e4,open=0.;
+  for(int i=0;i<5;i++){vec2 h=(text[i].zw-text[i].xy)*.5,e=abs(p-text[i].xy-h)-h;d=min(d,length(max(e,0.))+min(max(e.x,e.y),0.));}
+  for(int i=0;i<2;i++)open=max(open,smoothstep(-calm.x,calm.y*.6,min(p.y-show[i].x,show[i].y-p.y)+n*calm.y)*show[i].z);
+  return mix(calm.z,1.,smoothstep(-calm.x,calm.y,d+n*calm.y)*max(open,1.-smoothstep(near*.4,near*1.15,l)));
+}`;
+
 export const FRAG = `#version 300 es
 precision highp float;
 in vec3 q;
 flat in vec4 f;
 flat in vec3 col;
 uniform vec4 view;
-uniform vec4 text[5];
-uniform vec4 calm;
 uniform vec4 lamp;
-uniform vec4 show[2];
-uniform float near;
 out vec4 o;
+${SINK}
 void main(){
-  float t=clamp(q.x/q.z,0.,1.),h=mix(f.x,f.y,t)*.5,d=1e4;
+  float t=clamp(q.x/q.z,0.,1.),h=mix(f.x,f.y,t)*.5;
   vec2 p=vec2(gl_FragCoord.x,view.y*view.z-gl_FragCoord.y)/view.z;
-  for(int i=0;i<5;i++){vec2 e=max(max(text[i].xy-p,p-text[i].zw),0.);d=min(d,length(e));}
-  float l=length(p-lamp.xy),body=1.-smoothstep(lamp.z*1.6,lamp.z*3.2,l),w=0.;
-  for(int i=0;i<2;i++)w=max(w,clamp((min(p.y-show[i].x,show[i].y-p.y)-9.*f.z)/9.,0.,1.)*smoothstep(0.,.3,show[i].z*1.3-f.z));
-  if(f.w>2.5)h*=max(clamp((d-1.)/4.,0.,1.),body);
-  else if(f.w>.5){
-    h*=max(clamp((d-4.-calm.x*f.z)/7.,0.,1.),body);
-    h*=max(w,1.-smoothstep(near*(.55+.3*f.z),near*(.75+.3*f.z),l));
-  }else h*=clamp((d-calm.x-calm.y*f.z)/calm.z,0.,1.)*w;
-  if(f.w<1.5)h*=smoothstep(lamp.z*.92,lamp.z*1.5+.01,l);
+  float l=length(p-lamp.xy);
   if(f.w<2.5)h*=mix(1.12,calm.w,smoothstep(lamp.w*.25,lamp.w,l));
-  float s=max(h,.42),a=clamp(s+.5-length(vec2(q.x-t*q.z,q.y)),0.,1.)*min(1.,h/.42);
+  float s=max(h,.42),a=clamp(s+.5-length(vec2(q.x-t*q.z,q.y)),0.,1.)*min(1.,h/.42)*sink(p,f.z,l);
   o=vec4(col*a,a);
 }`;
