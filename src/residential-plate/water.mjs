@@ -47,7 +47,7 @@ export function ribbon(l) {
   return { data: new Float32Array(f), count, pool: f.length / WATER_FLOATS - count };
 }
 
-// The filled part of each stretch as outlines, for the still drawings.
+// The two banks of the filled part of each stretch, for the still drawings.
 export function outlines(l, end) {
   return stretches(l).filter((t) => t.a < end && !t.soft).map(({ a, b, w, full }) => {
     const one = [], two = [];
@@ -56,7 +56,7 @@ export function outlines(l, end) {
       one.push([x + nx * hi * w, y + ny * hi * w]);
       two.push([x + nx * lo * w, y + ny * lo * w]);
     }
-    return [...one, ...two.reverse()];
+    return [one, two];
   });
 }
 

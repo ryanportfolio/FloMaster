@@ -1,6 +1,6 @@
 // The plate as a still SVG, cut from the same lines as the live one, for readers without scripts,
 // WebGL or motion. The water stands as far as the stop shown.
-import { AFTER, step } from "./engrave.mjs";
+import { AFTER } from "./engrave.mjs";
 import { layout } from "./plan.mjs";
 import { draw } from "./house.mjs";
 import { drop } from "./drop.mjs";
@@ -47,13 +47,25 @@ export function still(name) {
   for (const s of g.strokes) {
     if (s.d * z < pitch) continue;
     if (s.flag === AFTER && s.p[0][6] > end) continue;
-    // Behind the front the pipe stands open, as in the live drawing.
-    const bore = (q) => { const [x, y, t, nx, ny, v, at] = q, a = step(-0.4, 0.9, s0 - at), o = 0.64 * a; return s.flag || !(at >= 0) || !v ? q : [x + nx * o * (Math.sign(v) * s.r - v), y + ny * o * (Math.sign(v) * s.r - v), t * (1 - Math.min(1, 5 * a * (1 - a)) * (1 - step(0.72, 0.92, Math.abs(v) / s.r)))]; };
-    add(s.flag === AFTER ? s.p.filter((q) => q[6] <= end) : s.p.map(bore), s.ink, 1, s.flag === AFTER ? 0.5 : 0);
+    // Behind the front the pipe stands open: only the lines along its two walls are left.
+    const open = (q) => (!s.flag && q[6] >= 0 && q[6] < s0 && Math.abs(q[5]) < s.r * 0.6 ? [q[0], q[1], 0] : q);
+    add(s.flag === AFTER ? s.p.filter((q) => q[6] <= end) : s.p.map(open), s.ink, 1, s.flag === AFTER ? 0.5 : 0);
   }
   const heat = l.heat(s0) > 0.5;
   for (const [p, ink] of parts) add(p, ink, 1.1, 1);
   const paths = (k) => [...groups].filter(([id]) => (id.startsWith("1|") ? 1 : 0) === k).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])).map(([id, v]) => { const [, ink, t] = id.split("|"); return `<path d="${v}" stroke="${ink === "14" ? (heat ? "#ffd3a0" : "#a9e2ff") : ink === "15" ? "#fff" : INKS[ink]}" stroke-width="${(0.35 + t * 0.52).toFixed(2)}"/>`; }).join("");
-  const wet = `<path fill="#1c6ea6" fill-opacity=".85" d="${outlines(l, s0).map((o) => "M" + o.map(([x, y]) => `${Math.round(w / 2 + (x - cx) * z)} ${Math.round(h / 2 - (y - cy) * z)}`).filter((p, i, all) => p !== all[i - 1]).join("L") + "Z").join("")}"/>`;
+  // The water, only where the picture shows it and with no more corners than its bends need.
+  const px = ([x, y]) => [w / 2 + (x - cx) * z, h / 2 - (y - cy) * z], near = ([x, y]) => x > -60 && x < w + 60 && y > -60 && y < h + 60;
+  const thin = (p) => {
+    const kept = [p[0]];
+    for (let i = 1; i < p.length - 1; i++) { const a = kept.at(-1), b = p[i], c = p[i + 1]; if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) > 0.3 * Math.hypot(c[0] - a[0], c[1] - a[1])) kept.push(b); }
+    return [...kept, p.at(-1)];
+  };
+  const banks = outlines(l, s0).flatMap(([one, two]) => {
+    const runs = [[]];
+    one.forEach((p, i) => { const a = px(p), b = px(two[i]); if (near(a) || near(b)) runs.at(-1).push([a, b]); else if (runs.at(-1).length) runs.push([]); });
+    return runs.filter((r) => r.length > 1).map((r) => [...thin(r.map((q) => q[0])), ...thin(r.map((q) => q[1])).reverse()]);
+  });
+  const wet = `<path fill="#1c6ea6" fill-opacity=".85" d="${banks.map((o) => "M" + o.map((q) => q.map((v) => +v.toFixed(1)).join(" ")).join("L") + "Z").join("")}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${wet}${paths(0)}${paths(1)}</g></svg>`;
 }

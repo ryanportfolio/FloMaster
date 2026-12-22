@@ -120,7 +120,7 @@ export async function pressPlate(root, spring, fallback) {
     while (i < last - 1 && y >= s[i + 1].y) i++;
     if ((y - turn) * way > 0) turn = y;
     else if (Math.abs(y - turn) > 24) { way = -way; turn = y; }
-    stop1 = i + ((y - s[i].y) / (s[i + 1].y - s[i].y) > (stop1 < 0 ? 0.5 : way > 0 ? 0.2 : 0.8) ? 1 : 0);
+    stop1 = i + ((y - s[i].y) / (s[i + 1].y - s[i].y) > (stop1 < 0 ? 0.5 : way > 0 ? (phone ? 0.3 : 0.2) : phone ? 0.7 : 0.8) ? 1 : 0);
     const part = trip.chapters.findLastIndex((k) => y >= k.y);
     if (part !== chapter) { chapter = part; met = 0; since = now; }
   }

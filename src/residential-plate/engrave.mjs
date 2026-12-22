@@ -240,8 +240,8 @@ export class Plate {
   }
 
   // A round pipe: lines run along it, widest on the lit strip, breaking up on the shaded side.
-  // `route` is the distance along the drop's route at the pipe's start; the shader then parts the
-  // lines around the drop.
+  // `route` is the distance along the water's route at the pipe's start; the shader then opens the
+  // pipe behind the front of the water.
   pipe(tr, R, { ink = INK.copper, n = 16, route = null, dim = 1, mask = true, seed = 3, edge = 0.42, low = 0, trail } = {}) {
     const d = (2 * R) / n, way = typeof route === "function" ? route : route === null ? () => -1 : (s) => route + s, pale = typeof dim === "function" ? dim : () => dim;
     for (let i = 0; i < n; i++) {
