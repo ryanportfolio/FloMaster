@@ -4,6 +4,7 @@
 // mark; it never reads layout during a glide (sizes come from a ResizeObserver).
 import { OUTSIDE } from "./points";
 import { coveredPoints } from "./coverage";
+import type { View } from "./strokes";
 import { zoomPath, duration, targetFor, clampCam, transformOf, REST, EASE_GLIDE, EASE_RING, type Cam } from "./camera";
 
 type Kind = "yes" | "maybe" | "no" | "bad";
@@ -11,7 +12,7 @@ type MarkKind = "ring-solid" | "ring-dashed" | "dot" | "none";
 type Box = [number, number, number, number];
 type Pt = [number, number];
 interface Answer { kind: Kind; zip: string; city: string }
-interface Label { id: string; el: SVGSVGElement; g: SVGGElement; bx: number; by: number; x: number; y: number; zoom: boolean; city: string; box: Box; op: number; from: number; to: number }
+interface Label { id: string; el: SVGSVGElement; g: SVGGElement; bx: number; by: number; x: number; y: number; zoom: boolean; city: string; box: Box; op: number; from: number; to: number; ends: Pt[] }
 interface Plan {
   a: Answer; mark: MarkKind; pt: number[] | null; to: Cam; redraw: boolean; armed: boolean; pending?: boolean;
   D: number; S: number; path: (t: number) => Cam; ease: (x: number) => number;
@@ -28,7 +29,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const inBox = (b: Box, W: number, H: number, i: number) => b[0] >= i && b[1] >= i && b[2] <= W - i && b[3] <= H - i;
 
-export function initChart(root: HTMLElement) {
+/** What the sea needs from the chart: the view, the names on the water, and when it moves. */
+export interface Chart { view(): View; names(): number[][]; busy(): boolean; onPaint(f: () => void): void }
+
+export function initChart(root: HTMLElement): Chart {
   const camG = root.querySelector<SVGGElement>("[data-cam-g]")!;
   const water = root.querySelector<HTMLElement>(".zc-water")!;
   const markG = root.querySelector<SVGGElement>("[data-mark-g]")!;
@@ -39,6 +43,7 @@ export function initChart(root: HTMLElement) {
   const credit = root.querySelector<HTMLElement>(".zc-credit")!;
   const wrap = root.parentElement!;
   const factTag = wrap.querySelector<HTMLElement>(".zc-fact .fact-tag");
+  const neighbours = root.querySelector<SVGPathElement>(".zc-nb")!;
   const cityPath = new Map([...root.querySelectorAll<SVGPathElement>(".zc-city")].map((p) => [p.dataset.c!, p]));
   const header = document.querySelector<HTMLElement>(".site-header");
   const bar = document.querySelector<HTMLElement>("[data-sticky]");
@@ -50,7 +55,7 @@ export function initChart(root: HTMLElement) {
   const labels: Label[] = [...root.querySelectorAll<SVGSVGElement>("[data-lbl]")].map((el) => {
     const [x, y] = el.dataset.a!.split(",").map(Number);
     const op = el.hasAttribute("data-zoom") ? 0 : 1;
-    return { id: el.dataset.lbl!, el, g: el.querySelector("g")!, bx: x, by: y, x, y, zoom: op === 0, city: el.dataset.c || "", box: [0, 0, 0, 0], op, from: op, to: op };
+    return { id: el.dataset.lbl!, el, g: el.querySelector("g")!, bx: x, by: y, x, y, zoom: op === 0, city: el.dataset.c || "", box: [0, 0, 0, 0], op, from: op, to: op, ends: [] };
   });
   const restSet = new Set(labels.filter((l) => !l.zoom));
 
@@ -69,6 +74,7 @@ export function initChart(root: HTMLElement) {
   // The credit gives way to a tag placed over it; the Fact tag (tags on) is kept clear of labels and marks.
   let creditBox: Box = [0, 0, 0, 0], creditHit = false, factBox: Box | null = null, factW = 0, factH = 0;
   let resolveSettled: (v: unknown) => void = () => {};
+  let painted: () => void = () => {};
 
   const api: Record<string, unknown> = { state, camera: cam, target: null, answer: null, duration: 0, frames: 0, settled: Promise.resolve(null) };
   if (rig) api.samples = [];
@@ -88,8 +94,12 @@ export function initChart(root: HTMLElement) {
     const b = root.getBoundingClientRect();
     W = b.width; H = b.height;
     tx0 = (96 - ((b.left + scrollX) % 96)) % 96; ty0 = H % 48;
-    root.style.setProperty("--zc-jx", `${(-((b.left + scrollX) % 96)).toFixed(2)}px`);
-    labels.forEach((l) => { const r = l.g.getBBox(); l.box = [r.x, r.y, r.x + r.width, r.y + r.height]; });
+    labels.forEach((l) => {
+      const r = l.g.getBBox(), text = l.g.querySelector("text")!, b = text.getBBox(), turn = l.g.getCTM()!.inverse().multiply(text.getCTM()!);
+      l.box = [r.x, r.y, r.x + r.width, r.y + r.height];
+      // The corners of the letters themselves, turned with the name (a river's name runs along it).
+      l.ends = [[b.x, b.y + 3], [b.x + b.width, b.y + 3], [b.x + b.width, b.y + b.height - 3], [b.x, b.y + b.height - 3]].map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(turn); return [q.x, q.y]; });
+    });
     if (tagOn) { tagW = tag.offsetWidth; tagH = tag.offsetHeight; }
     const cb = credit.getBoundingClientRect();
     creditBox = [cb.left - b.left - 2, cb.top - b.top - 2, cb.right - b.left + 2, cb.bottom - b.top + 2];
@@ -124,6 +134,8 @@ export function initChart(root: HTMLElement) {
     tag.style.opacity = String(tagOp);
     ghost.style.opacity = String(ghostOp);
     credit.style.opacity = creditHit ? String(1 - tagOp) : "";
+    // The living water is drawn here, in the same frame as the land above it.
+    painted();
   }
   function moveCam(c: Cam) {
     const k = W / c[2];
@@ -157,15 +169,38 @@ export function initChart(root: HTMLElement) {
   const full = (c: Cam) => c[2] >= 700;
   const ownLabel = (p: Plan) => (p.a.city ? labels.find((l) => l.city === p.a.city) : undefined);
 
+  // A name on the water must stand clear of land, and Williamsburg, which has no shape of its own
+  // here, on land. At a size where a name can't, it is left out.
+  function sited(l: Label, c: Cam, at: Pt) {
+    const land = !!l.city;
+    if (land ? cityPath.has(l.city) : !l.id.startsWith("water")) return true;
+    const [sx, sy] = screen(at, c), [a, b, e, d] = l.ends, tight = land ? 1.5 : 0, n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
+    for (let i = 0; i <= n; i++) for (const [p, q] of [[a, b], [d, e]]) {
+      const w = world([sx + p[0] + ((q[0] - p[0]) * i) / n, sy + p[1] + ((q[1] - p[1]) * i) / n + (p === a ? tight : -tight)], c);
+      if ((fills(neighbours, w) || [...cityPath.values()].some((s) => fills(s, w))) !== land) return false;
+    }
+    return true;
+  }
+
   // Spots around the mark, in screen px, nearest first; text is wide, so above and below come first.
   const RING: Pt[] = [];
   for (const d of [30, 44, 60, 78, 98, 120]) for (const a of [90, 270, 60, 120, 240, 300, 30, 150, 210, 330, 0, 180]) RING.push([Math.cos((a * Math.PI) / 180) * d * 1.6, Math.sin((a * Math.PI) / 180) * d]);
 
+  // A river's second place, for a view that leaves out its first.
+  function placeRivers(p: Plan) {
+    for (const l of labels) if (l.el.dataset.b && !inBox(labelBox(l, p.to, p, [l.bx, l.by]), W, H, 4)) p.alt.set(l, l.el.dataset.b.split(",").map(Number) as Pt);
+  }
   // The answer's city is always named at the settle: at its usual anchor when that is in view and
   // clear of the mark, else at the nearest spot around the mark that lies inside the city.
   function placeOwn(p: Plan) {
     const own = ownLabel(p), shape = own && cityPath.get(own.city);
-    if (!own || !shape || full(p.to)) return;
+    if (!own || full(p.to)) return;
+    if (!shape) {
+      // Beside the ring, on the land.
+      const [mx, my] = screen(p.pt!, p.to), [x0, , x1] = own.box;
+      for (const dx of [radius() + 10 - x0, -radius() - 10 - x1]) for (const dy of [0, 5, -5, 10, -10, 16, -16]) { const at = world([mx + dx, my + dy], p.to); if (sited(own, p.to, at)) { p.alt.set(own, at); return; } }
+      return;
+    }
     const mb = markBoxOf(p, 3);
     const ok = (at: Pt) => { const b = labelBox(own, p.to, p, at); return inBox(b, W, H, 6) && !(mb && hit(b, mb)) && !(factBox && hit(b, factBox)) && !hit(b, creditBox); };
     if (ok([own.bx, own.by])) return;
@@ -234,7 +269,7 @@ export function initChart(root: HTMLElement) {
   // Positions for a planned settle, worked out with the answer (no layout reads in the glide).
   function layoutPlan(p: Plan) {
     p.alt = new Map(); p.W = W;
-    placeOwn(p);
+    placeOwn(p); placeRivers(p);
     writeTag(p);
     settleRegion(p);
   }
@@ -249,6 +284,7 @@ export function initChart(root: HTMLElement) {
     };
     const dist = (l: Label) => { if (!mxy) return 0; const [sx, sy] = screen(anchorOf(l, p), c); return Math.hypot(sx - mxy[0], sy - mxy[1]); };
     const own = (l: Label) => !!l.city && l.city === p.a.city;
+    const clear = (l: Label) => sited(l, c, anchorOf(l, p));
     let cand: Label[];
     if (full(c)) cand = [...restSet];
     else {
@@ -258,10 +294,10 @@ export function initChart(root: HTMLElement) {
     }
     // Water names stay at their own anchors (on their own water) and give way when they collide.
     const rank = (l: Label) => (own(l) ? 0 : l.city ? 1 : l.id.startsWith("shield") ? 2 : 3);
-    return cand.sort((a, b) => rank(a) - rank(b));
+    return cand.filter(clear).sort((a, b) => rank(a) - rank(b));
   }
   function labelSet(c: Cam, p: Plan | null): Set<Label> {
-    if (!p) return restSet;
+    if (!p) return new Set([...restSet].filter((l) => sited(l, c, [l.bx, l.by])));
     const out = new Set<Label>(), taken: Box[] = [];
     const mb = markBoxOf(p, 3);
     if (mb) taken.push(mb);
@@ -554,7 +590,7 @@ export function initChart(root: HTMLElement) {
     const p = queued || plan;
     if (rm.matches && p && !p.redraw) finish(p);
   });
-  new ResizeObserver(() => {
+  const sizes = new ResizeObserver(() => {
     measure();
     setRing();
     if (cur && !plan && !queued) {
@@ -562,8 +598,10 @@ export function initChart(root: HTMLElement) {
       snapLabels(labelSet(cam, cur));
       attrs(cur);
     } else if (plan || queued) placeTag((plan ?? queued)!);
+    else snapLabels(labelSet(cam, null));
     paint();
-  }).observe(root);
+  });
+  sizes.observe(root); sizes.observe(credit); // the credit grows when the tide comes on
   document.fonts?.ready.then(measure);
   // Tags on or off (prototype review bar): measure the Fact tag again and keep it clear.
   new MutationObserver(() => {
@@ -573,4 +611,22 @@ export function initChart(root: HTMLElement) {
   // An answer given before this code arrived (HullCheck keeps the last one on the chart).
   const early = (root as HTMLElement & { zcLast?: Answer }).zcLast;
   if (early) { measure(); answer(early); }
+  return {
+    // Every name on show, the mark, the tag and the credit, where they are drawn right now.
+    view() {
+      const boxes: Box[] = creditHit ? [] : [creditBox];
+      for (const l of labels) if (l.op > 0) { const [x, y] = screen([l.x, l.y], cam); boxes.push([x + l.box[0], y + l.box[1], x + l.box[2], y + l.box[3]]); }
+      if (markPt && markOp > 0) { const [x, y] = screen(markPt, cam), r = radius(); boxes.push([x - r, y - r, x + r, y + r]); }
+      if (tagOn && tagOp > 0) boxes.push(tagBox());
+      return { cam, W, H, boxes };
+    },
+    names: () => labels.filter((l) => l.op > 0 && l.id.startsWith("water")).map((l) => {
+      const [x, y] = screen([l.x, l.y], cam), [a, b, c, d] = l.ends, half = Math.hypot(d[0] - a[0], d[1] - a[1]) / 2, far = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(0.5, half / far);
+      const mid = (p: Pt, q: Pt, r: Pt, s: Pt) => [0, 1].map((i) => ((p[i] + q[i]) / 2) * (1 - t) + ((r[i] + s[i]) / 2) * t);
+      const [x0, y0] = mid(a, d, b, c), [x1, y1] = mid(b, c, a, d);
+      return [x + x0, y + y0, x + x1, y + y1, half * l.op];
+    }),
+    busy: () => raf !== 0,
+    onPaint: (f) => { painted = f; },
+  };
 }
