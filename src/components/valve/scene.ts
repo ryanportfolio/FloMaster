@@ -127,7 +127,7 @@ const G = 2200, V = 300, DT = 1 / 120, NODES = 90;
 interface Drop { x: number; y: number; vx: number; vy: number; r: number; kind: number; a: number }
 
 export async function mount(host: HTMLElement) {
-  const section = host.closest<HTMLElement>(".emerg")!, lip = section.querySelector("[data-lip].is-shown, [data-lip]")!;
+  const section = host.closest<HTMLElement>(".emerg")!, lip = section.querySelector("[data-lip]")!;
   const wheel = section.querySelector<ValveButton>(".vs-valve--wheel")!, lever = section.querySelector<ValveButton>(".vs-valve--lever")!;
   const motion = matchMedia("(prefers-reduced-motion: reduce)"), forced = matchMedia("(forced-colors: active)");
   let canvas = host.querySelector("canvas")!, worker: Worker | null = null, dead = false, ready = false;

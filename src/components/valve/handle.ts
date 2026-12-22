@@ -195,9 +195,9 @@ function initValve(btn: ValveButton) {
     const way = Math.sign(rx * dy - ry * dx), b = Math.asin(Math.min(1, m / 2 / r)); // a path round the rim leans in by b
     const qx = (-way * ry * Math.cos(b) - rx * Math.sin(b)) / r, qy = (way * rx * Math.cos(b) - ry * Math.sin(b)) / r;
     const offRim = Math.acos(clamp((dx * qx + dy * qy) / m, -1, 1)) * DEG, offPage = Math.atan2(Math.abs(dx), Math.abs(dy)) * DEG;
-    if (!way || offRim > 63) return false;
+    if (!way || offRim > 63 || (way > 0 ? angle === full : !angle)) return false;
     if (offRim < offPage && offPage > (Math.abs(rx) > 0.94 * r ? 25 : 13)) return true;
-    if (offRim > 10 || (way > 0 ? angle === full : !angle)) return false;
+    if (offRim > 10) return false;
     // How much the path bulges away from the axis, as a share of what the rim would do.
     let want = 0, got = 0;
     for (const [px, py] of trail) {
@@ -208,7 +208,7 @@ function initValve(btn: ValveButton) {
     return want > 0.06 && got > 0.5 * want && got < 2 * want;
   }
   btn.addEventListener("touchstart", (e) => {
-    if (e.touches.length > 1) { mode = -1; drop(); return; }
+    if (e.touches.length > 1) { mode = -1; drop(); if (halted >= 0) play(halted); halted = -1; return; }
     const t = e.touches[0];
     dragged = false;
     measure();
@@ -240,6 +240,7 @@ function initValve(btn: ValveButton) {
   btn.addEventListener("touchcancel", lift);
 
   btn.addEventListener("click", (e) => {
+    if (turning) return; // Enter or Space while the hand has the handle
     const to = halted;
     halted = -1;
     if (dragged && e.detail) { dragged = false; return; } // the end of a drag, not a press
