@@ -1,26 +1,48 @@
 # Commands
 
-> Build / dev / test / deploy commands for this project.
-
 | Command | What it does |
 |---|---|
-| `npm run dev` | Astro dev server on http://localhost:4321 (not for measuring speed) |
-| `npm run build` | Prototype build into `dist/` (tags, review bar, `noindex`, `/review`) |
-| `npm run build:public` | Public build. Refuses while any fact is open, sample reviews or AI stand-in photos remain, or the ZIP list is unchecked |
-| `npx astro preview --port 4321` | Serve `dist/` locally. Astro 7 allows one preview server; `npx astro preview stop` stops it |
-| `npm run logo` | Rebuild `src/assets/logo.svg` and `public/favicon.svg` from `scripts/build-logo.mjs` |
+| `npm run dev` | Dev server on http://localhost:4321 (not for measuring speed) |
+| `npm run build` | Prototype build into `dist/` (tags, `noindex`) |
+| `npm run build:public` | Launch build; see `deployment.md` |
+| `npx astro preview --port 4321` | Serve `dist/`. One server at a time; `npx astro preview stop` stops it |
 
-Checks (run after `npm run build`; each starts and stops its own preview server and uses headed Chrome offscreen; `FM_PORT=<port>` replaces the default 4321, so two checkouts can run checks at once; a preview that is already running is reused only if every file in `dist/` comes back from it byte for byte, and `check-perf.mjs` gives Chrome a free debugging port on each run):
+`dev` and `preview` don't run `api/`, so forms can't send locally. `check-flows.mjs` fakes the replies.
+
+## Checks
+
+Run after `npm run build`. Each opens Chrome offscreen and starts its own preview server, or reuses a running one that serves exactly this `dist/`. `FM_PORT=<port>` lets two checkouts run at once.
 
 | Command | Checks |
 |---|---|
-| `node scripts/check-flows.mjs` | Booking errors and focus, ZIP check, phone carried to the callback form, no personal data in URLs, tags off by default and moving nothing, sticky bar timing, home copper repair (wheel travel, reverse, End and phone swipe) |
-| `node scripts/check-a11y.mjs` | axe-core (local copy), WCAG 2.x A/AA rules, every page, phone and desktop, tags off and on |
-| `node scripts/check-keyboard.mjs` | Focus visible and never under the sticky bar; target sizes; Call buttons at least 44x44 |
-| `node scripts/check-overflow.mjs` | No sideways scrolling at 320 and 375 px |
-| `node scripts/check-reveal.mjs` | Load reveal (`src/scripts/reveal.js`) on 7 pages, phone and desktop: tiers start in order (planned and as first shown on screen), the first screen at rest by the planned end, no layout shift; presented frames from a trace filmstrip at 4x CPU on phone (no gap over 34 ms after 100 ms); no script shows everything at once; reduced motion plays the same reveal; taps on Call during the reveal reach it; the X-ray find still plays; sticky bar timing; the admin page has no reveal. `CHECK_BASE=http://localhost:<port>` runs it against another served build |
-| `node scripts/check-perf.mjs` | Lighthouse mobile, 3 runs per page (median LCP, CLS, TBT, weight); INP stand-in from real taps and keys with 4x CPU slowdown |
-| `MSYS_NO_PATHCONV=1 node scripts/shoot.mjs --out D:/screenshots/FloMaster/<run> [--tags on] / /pricing` | Phone and desktop screenshots |
-| `node scripts/grid.mjs <out.jpg> <tileWidth> <cols> <files...>` | Contact sheet of screenshots |
+| `node scripts/check-flows.mjs` | Booking and callback forms, retries, no personal data in URLs, tags, sticky bar, home copper repair film, callback hours |
+| `node scripts/check-a11y.mjs` | axe WCAG A/AA on every page except the 404, phone and desktop, tags off and on |
+| `node scripts/check-keyboard.mjs` | 8 pages at phone width: visible focus, nothing hidden under the header or bottom bar, target sizes |
+| `node scripts/check-overflow.mjs` | No sideways scrolling at 320 and 375 px, every page except the 404 |
+| `node scripts/check-reveal.mjs` | Load reveal: order, layout shift, dropped frames, no script, reduced motion, taps on Call. `CHECK_BASE=<url>` tests another served build |
+| `node scripts/check-perf.mjs` | Lighthouse mobile, median of 3 runs on 4 pages, plus slowest tap or key at 4x CPU slowdown (stands in for INP) |
 
-Image stand-ins are generated with the `codex-image-gen` skill; raw output stays in `.tmp/img/`, processed JPGs go in `src/assets/photos/`.
+No build or browser needed:
+
+| Command | Checks |
+|---|---|
+| `node --test scripts/requests.test.mjs` | `api/requests.js`: validation, email content, retries, rate limit. Sends nothing |
+| `node scripts/check-tide.mjs` | Tide predictions against NOAA. First run needs the network; saves to `.tmp/noaa` |
+
+## Rebuild generated files
+
+| Command | When |
+|---|---|
+| `npm run logo` | Logo changes: `src/assets/logo-static.svg`, `public/favicon.svg` |
+| `node scripts/build-repair-posters.mjs` | After `npm run build`, when `src/components/repair/` changes: `public/repair/repair.webp` |
+| `node scripts/build-tide-current.mjs` | Map shapes or `zipchart/field.ts` change: `src/assets/tide/current.json` |
+| `py scripts/build-streets.py` | ZIP list changes: `public/streets/index.json`. Downloads Census files |
+
+## Screenshots and photos
+
+| Command | What it does |
+|---|---|
+| `MSYS_NO_PATHCONV=1 node scripts/shoot.mjs --out D:/screenshots/FloMaster/<run> [--tags on] / /pricing` | Phone and desktop screenshots |
+| `node scripts/grid.mjs <out.jpg> <tileWidth> <cols> <files...>` | Contact sheet |
+
+AI photos: make them with the `codex-image-gen` skill, keep raw output in `.tmp/img/`, put finished JPGs in `src/assets/photos/`.

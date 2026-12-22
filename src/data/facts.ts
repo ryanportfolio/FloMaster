@@ -1,7 +1,6 @@
 // Every business fact on the site lives here. Pages read values only from this
 // file. "open" facts render with a "confirm this" tag in the prototype and fail
-// the public build (scripts/build-public.mjs). Codes match docs/design-brief.md
-// section 7.
+// the public build (scripts/build-public.mjs).
 
 export type Fact = {
   code: string;
@@ -77,16 +76,6 @@ export const photoFacts = {
   jobs: f("P27", "Job photos", "AI-generated stand-ins", "Can we photograph real jobs (drain, water heater, repipe, sewer camera, commercial)?", ["Service pages", "Home"]),
   beforeAfter: f("P28", "Before and after", "AI-generated stand-in", "Can you photograph one real job in four shots from the same spot (the problem, the cause up close, the repair, the finished test), and will that customer agree to them being shown?", ["Home", "Service pages"]),
 };
-
-export const allFacts: Fact[] = (() => {
-  const seen = new Set<string>();
-  return [...Object.values(facts), ...Object.values(photoFacts)].filter(x => {
-    const k = x.code + x.label;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-})();
 
 export { workingHours } from "./requestRules.js";
 export const hoursRows = [

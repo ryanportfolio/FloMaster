@@ -15,19 +15,12 @@ This is the Codex boundary for repositories using the Harness Firmware starter. 
 ## Capabilities
 
 - Inspect tools exposed in the current session before using subagents, browser control, connectors, or interactive input. Config flags alone are not proof.
-- Parallel or subagent browser work: each agent opens its own browser through the `playwright-iso` MCP server from `.mcp.json` (`@playwright/mcp --isolated`, in-memory profile, any number at once) or `scripts/lib/launch-chrome.mjs`. Never the official playwright plugin: it holds one persistent profile, and a second connection fails with "Browser is already in use ... use --isolated" and deadlocks.
+- Parallel or subagent browser work: each agent launches its own Chrome through `scripts/lib/launch-chrome.mjs`. The `playwright-iso` MCP server from `.mcp.json` is one browser per session, shared by every agent that uses it: use it from one agent at a time. Never the official playwright plugin: it holds one persistent profile, and a second connection fails with "Browser is already in use ... use --isolated" and deadlocks.
 - Run independent subagent work in parallel when the parts don't depend on each other's results or edit the same files; keep dependent or overlapping work sequential, and give parallel writers separate files or worktrees.
 - Spawn subagents with fresh context (`fork_turns: "none"`) and a self-contained brief by default. Inherit conversation history only when the task specifically benefits from it. Independent reviewers always start fresh; report a capability gap if the exposed runtime cannot provide this.
 - Serial fallback is valid only when independence is not part of the deliverable. `impartial-review`, `advocate`, and `why` require fresh independent context; if unavailable, report the gap.
 - Claude `Workflow` programs are not Codex programs. Recreate their intent with exposed Codex agents or flag them blocked.
 - Keep critical Codex rules here rather than in project hooks, which require separate trust and can be disabled.
-
-## RTK
-
-- When installed, prefer `rtk` for noisy supported reads: `rtk git status`, `rtk git diff`, `rtk git log`, `rtk git show`, `rtk rg`, and `rtk read`.
-- Use `rtk test <command>` for failure-focused output; preserve its exit code and rerun natively when full success output is required as evidence.
-- Use native commands for mutations, interactivity, unsupported syntax, exact-output parsing, and diagnosis when filtering hides detail.
-- Codex has no Claude RTK rewrite hook here. Invoke `rtk` explicitly.
 
 ## Safety
 
@@ -44,7 +37,3 @@ This is the Codex boundary for repositories using the Harness Firmware starter. 
 - Adding or editing a skill updates its standalone Codex version in the same change and registers it `native` (or `disabled`) in `.agents/skill-modes.json`; never ship a generated adapter. For a `native` skill, once its port matches, run `node .claude/scripts/sync-codex-skills.mjs --baseline <name>` (`disabled` skills skip it), then `--check`; it warns on drift or a missing registration, locally and in CI, and fails only on unreadable input. Use `addskill` for create/import/update/install; it uses built-in `skill-creator` for Codex authoring.
 - For Codex setup, skills, or runtime troubleshooting, inspect local configuration, exposed tools, and relevant installed sources first. Consult official documentation when local evidence is insufficient or current product behavior needs verification.
 - Tool mapping: `.agents/codex-tools.md`.
-
-## Starter Maintenance
-
-Only in the canonical `claude-starter` template repository: keep `bootstrap/` PowerShell 5.1 files ASCII-only and shell scripts LF. Claude gets its hooks and slash skills; Codex gets `AGENTS.md` and `.agents/skills/`. Keep private paths, tokens, and maintainer-only workflow out of defaults.
