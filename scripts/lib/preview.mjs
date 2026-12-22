@@ -3,7 +3,8 @@
 // (on any port) is reused, but only when its home page is byte for byte this
 // checkout's dist/index.html: another worktree's preview, or any other server on
 // the port, is refused. A dev server is never accepted: checks must run on the
-// production build.
+// production build. FM_PORT=<port> replaces the default 4321, so two checkouts
+// can run their checks side by side.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 
@@ -22,7 +23,9 @@ async function probe(base) {
   }
 }
 
-export async function startPreview(port = 4321) {
+export const defaultPort = Number(process.env.FM_PORT) || 4321;
+
+export async function startPreview(port = defaultPort) {
   const base = `http://localhost:${port}`;
   const found = await probe(base);
   if (found === "dev") throw new Error(`${base} is an Astro dev server; stop it or pick another port. Checks need the production build (astro preview).`);

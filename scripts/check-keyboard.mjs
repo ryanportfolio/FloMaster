@@ -6,7 +6,7 @@ import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
 
 const pages = ["/", "/book", "/pricing", "/emergency", "/residential/drains", "/appointment", "/commercial", "/faq"];
-const server = await startPreview(4321);
+const server = await startPreview();
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "keyboard check" });
 let problems = 0;
 try {

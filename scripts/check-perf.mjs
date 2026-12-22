@@ -8,7 +8,7 @@ import { startPreview } from "./lib/preview.mjs";
 import lighthouse from "lighthouse";
 
 const PORT = 9333;
-const server = await startPreview(4321);
+const server = await startPreview();
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "perf", args: [`--remote-debugging-port=${PORT}`] });
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 try {
