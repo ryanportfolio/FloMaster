@@ -2,7 +2,7 @@ import { lookup, type Answer } from "../data/zipLookup";
 
 const lastShown = new WeakMap<HTMLElement, string>();
 
-export function check(root: HTMLElement) {
+export function check(root: HTMLElement, rawZip?: string) {
   const form = root.querySelector<HTMLFormElement>("[data-zipform]");
   const input = form?.querySelector<HTMLInputElement>("input[name=zip]");
   const out = root.querySelector<HTMLElement>("[data-result]");
@@ -14,7 +14,7 @@ export function check(root: HTMLElement) {
     form.querySelector<HTMLTemplateElement>(`[data-ans-${a.kind}]`)!.innerHTML
       .replaceAll("{city}", "city" in a ? a.city : "")
       .replaceAll("{zip}", "zip" in a ? a.zip : "");
-  const a = lookup(input.value);
+  const a = lookup(rawZip ?? input.value);
   if (a.kind === "bad") input.setAttribute("aria-invalid", "true");
   else input.removeAttribute("aria-invalid");
   // The written answer first, in the live region. The same answer again is cleared and

@@ -16,6 +16,7 @@ const hullBoot = minifyInlineJs("hull-boot", `(() => {
     const input = form && form.querySelector("input[name=zip]");
     const url = root.dataset.hullUrl;
     if (!form || !input || !url) return;
+    let seq = 0;
     const load = () => (mod ||= import(url).catch(() => { mod = null; return null; }));
     form.addEventListener("focusin", load, { once: true });
     form.addEventListener("pointerdown", load, { once: true, passive: true });
@@ -25,7 +26,21 @@ const hullBoot = minifyInlineJs("hull-boot", `(() => {
     });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      load().then((m) => m && m.check(root));
+      const val = input.value, id = ++seq;
+      load().then((m) => {
+        if (id !== seq) return;
+        if (m) { m.check(root, val); return; }
+        const out = root.querySelector("[data-result]");
+        const box = root.querySelector("[data-answer]");
+        const city = root.querySelector("[data-out-city]");
+        const tpl = form.querySelector("[data-ans-err]");
+        if (out && tpl) {
+          out.innerHTML = tpl.innerHTML;
+          out.dataset.kind = "bad";
+        }
+        if (box) box.dataset.out = "bad";
+        if (city) city.textContent = "";
+      });
     });
   });
 })();`);
@@ -52,6 +67,7 @@ const hullBoot = minifyInlineJs("hull-boot", `(() => {
       <template data-ans-maybe><strong>Call me to check.</strong> Parts of {"{city}"} are a longer drive, so it depends on the job: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-no><strong>That ZIP isn't on my list.</strong> In Hampton Roads or Williamsburg? Call to check: <a href={tel} class="nowrap">{facts.phone.value}</a>.</template>
       <template data-ans-bad>Enter a 5-digit ZIP code, for example 23510.</template>
+      <template data-ans-err><strong>Couldn't check that ZIP right now.</strong> Call <a href={tel} class="nowrap">{facts.phone.value}</a> and I'll check it for you.</template>
     </form>
     <div class="hc-chart"><ZipChart /></div>
   </div>
