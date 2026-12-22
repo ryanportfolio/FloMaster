@@ -120,7 +120,7 @@ function workerMain(sources: string[][]) {
 
 // How much water each valve lets through, 0 to 1.
 const wheelFlow = (closed: number) => (closed >= 1 ? 0 : 1 - closed ** 2.6);
-const leverFlow = (closed: number) => Math.cos(Math.min(1, (closed * 90) / 85) * (Math.PI / 2)) ** 2;
+const leverFlow = (closed: number) => (closed * 90 >= 85 ? 0 : Math.cos(((closed * 90) / 85) * (Math.PI / 2)) ** 2);
 
 const REST = 0.3; // what stays behind, lying still, once the rest has run off
 const G = 2200, V = 300, DT = 1 / 120, NODES = 90;
@@ -135,7 +135,7 @@ export async function mount(host: HTMLElement) {
   const count = () => Object.defineProperty(canvas, "sceneFrames", { get: () => frames, configurable: true });
 
   // ---------- layout, measured on resize only ----------
-  let W = 1, H = 1, floor = 1, lx = 0, lt = 0, lb = 0, deep = 60, strip = 24, N = 64, dx = 4;
+  let W = 1, H = 1, floor = 1, lx = 0, lt = 0, lb = 0, deep = 60, strip = 24, N = 1, dx = 4;
   let line = new Float32Array(4), wave = new Float32Array(1), speed = new Float32Array(1);
   function measure() {
     const c = canvas.getBoundingClientRect();
@@ -307,8 +307,7 @@ export async function mount(host: HTMLElement) {
     if (!ready || !worker || busy) return;
     busy = true;
     const m = picture();
-    clearTimeout(watchdog);
-    watchdog = window.setTimeout(fail, 3000);
+    watch();
     worker.postMessage(m);
     first = false;
     frames++;
@@ -361,6 +360,7 @@ export async function mount(host: HTMLElement) {
   // ---------- worker ----------
   let ending: (() => void) | null = null; // set while a start is under way
   function fail() { dead = true; stop(); }
+  function watch() { clearTimeout(watchdog); watchdog = window.setTimeout(fail, 3000); }
   function stop() {
     ending?.();
     cancelAnimationFrame(raf); raf = 0;
@@ -414,10 +414,18 @@ export async function mount(host: HTMLElement) {
   Object.defineProperty(section, "flood", { configurable: true, value: { get flow() { return flow; }, get level() { return level; } } });
 
   section.addEventListener("valve", () => { touched = true; wake(); });
-  new ResizeObserver(() => { measure(); wake(); }).observe(host);
+  // The words above can grow and move the pipe while the water room keeps its size, so the section is watched too.
+  const sizes = new ResizeObserver(() => { measure(); wake(); });
+  sizes.observe(host); sizes.observe(section);
   motion.addEventListener("change", wake);
   forced.addEventListener("change", () => { if (forced.matches) stop(); else if (around) queue(); });
-  document.addEventListener("visibilitychange", wake);
+  // A hidden tab may answer late. That is no fault: the clock stops, and an unfinished start is made again.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearTimeout(watchdog); if (ending) stop(); return; }
+    if (busy && ready) watch();
+    if (around) queue();
+    wake();
+  });
   new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; if (seen) { met = true; wake(); } else { cancelAnimationFrame(raf); raf = 0; } }, { rootMargin: "40px" }).observe(canvas.parentElement!);
   new IntersectionObserver((e) => { near = e[e.length - 1].isIntersecting; if (near) wake(); }, { rootMargin: "110% 0px" }).observe(section);
   // Far from the section the drawing context is given back.
@@ -426,7 +434,7 @@ export async function mount(host: HTMLElement) {
   function queue() { if (!worker && !dead) win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => Promise.race([start(), new Promise((r) => setTimeout(r, 5000))])); }
 
   // Once, when the valves first stand in view untouched: each handle gives a little, as if tried by a hand.
-  let touched = false;
+  let touched = !!(wheel.valveClosed || lever.valveClosed);
   const invite = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
     invite.disconnect();

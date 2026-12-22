@@ -82,7 +82,13 @@ const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140
   .emerg .vs-grid { --w: 166px; --h: 150px; padding-top: 2.9rem; }
   .emerg .vs-grid .vs-valve { grid-template-columns: var(--w) 1fr; min-height: var(--h); }
   .emerg .vs-grid .vs-art { width: var(--w); height: var(--h); margin-left: -8px; }
-  .emerg .vs-grid .vs-text { padding-left: 1rem; position: relative; }
+  .emerg .vs-grid .vs-text { padding-left: 1rem; position: relative; overflow-wrap: anywhere; }
+  /* Larger text can make a button taller than its drawing. The drawings then stand at the bottom, so the water stays
+     below the words, and the lever's pipe runs on up behind the wheel, where it is cut off, so the main has no gap. */
+  .emerg .vs-grid .vs-art { align-self: end; }
+  .emerg .vs-valve--wheel { position: relative; z-index: 1; }
+  .emerg .vs-valve--lever { clip-path: inset(-70px -100vw -100vh); }
+  .emerg .vs-state { white-space: nowrap; }
   .vs-only-h { display: none; }
   /* Wide enough for the next steps to stand beside the valves; a tablet gets bigger valves too. */
   @media (min-width: 700px) { .emerg .vs-box { width: calc((100% - var(--space-4)) * 0.5556); } }
@@ -94,6 +100,7 @@ const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140
     .vs-only-h { display: inline; }
     .vs-only-v { display: none; }
     .emerg .vs-box { width: auto; }
+    .emerg .vs-valve--wheel { z-index: auto; }
     .emerg .vs-where { max-width: 38rem; }
     .emerg .vs-box .vs-title { font-size: min(var(--step-2), 5.35cqw); }
     .emerg .vs-grid { --w: 35.776cqw; --h: var(--w); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0; }

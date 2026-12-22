@@ -351,7 +351,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
      and steps 2 and 3 with the call button stay clear of it. */
   .emerg { isolation: isolate; overflow: clip; background: linear-gradient(var(--navy-900), var(--navy-950)); padding-top: 5.4rem; }
   .emerg :global(.sh) { margin-bottom: var(--space-3); }
-  .emerg-steps { list-style: none; padding: 0; margin: 0; counter-reset: em; display: grid; gap: var(--space-3); }
+  .emerg-steps { list-style: none; padding: 0; margin: 0; counter-reset: em; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .emerg-steps > li { counter-increment: em; }
   .emerg-first { margin-bottom: 1.75rem; }
   .emerg-step { position: relative; padding-left: 3.4rem; font-size: var(--step-1); line-height: 1.45; }
@@ -360,7 +360,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   .emerg-k { display: block; }
   .emerg-btn { margin-top: 1.1rem; font-size: 1.1875rem; min-height: 3.5rem; white-space: nowrap; }
   /* Phone and small tablet: the call button spans the full width, out from under the step number, so the number never wraps. */
-  @media (max-width: 799px) { .emerg-btn { width: calc(100% + 3.4rem); margin-left: -3.4rem; } }
+  @media (max-width: 799px) { .emerg-btn { width: calc(100% + 3.4rem); margin-left: -3.4rem; white-space: normal; } }
   /* Steps 2 and 3 beside step 1, whose water still runs across the whole page. */
   @media (min-width: 700px) {
     .emerg-steps { grid-template: auto auto 1fr / minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--space-4); }
