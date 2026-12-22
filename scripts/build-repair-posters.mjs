@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
 
-const server = await startPreview(4321);
+const server = await startPreview();
 const browser = await launchPlacedChrome({ place: "offscreen", args: ["--mute-audio"], purpose: "repair posters" });
 try {
   // Reduced motion: the scene draws the settled state at once.

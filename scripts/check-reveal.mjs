@@ -128,7 +128,7 @@ async function frames(opts, p) {
 
 try {
   if (process.env.CHECK_BASE) base = process.env.CHECK_BASE;
-  else { server = await startPreview(4321); base = server.base; }
+  else { server = await startPreview(); base = server.base; }
   browser = await launchPlacedChrome({ place: "offscreen", purpose: "check-reveal" });
 
   // 1. Tier order, rest by the planned end, layout shift, on every page at both sizes

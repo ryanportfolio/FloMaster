@@ -7,7 +7,7 @@ import fs from "node:fs";
 
 const axeSource = fs.readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const pages = fs.readdirSync("dist", { recursive: true }).filter((f) => f.endsWith("index.html")).map((f) => "/" + f.replace(/\\/g, "/").replace(/index\.html$/, ""));
-const server = await startPreview(4321);
+const server = await startPreview();
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "axe" });
 let violations = 0;
 const incomplete = new Map();

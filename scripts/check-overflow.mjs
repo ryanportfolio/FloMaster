@@ -4,7 +4,7 @@ import { startPreview } from "./lib/preview.mjs";
 import fs from "node:fs";
 
 const pages = fs.readdirSync("dist", { recursive: true }).filter((f) => f.endsWith("index.html")).map((f) => "/" + f.replace(/\\/g, "/").replace(/index\.html$/, ""));
-const server = await startPreview(4321);
+const server = await startPreview();
 const base = server.base;
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "overflow check" });
 let bad = 0;

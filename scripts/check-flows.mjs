@@ -16,7 +16,7 @@ const openTiming = "I'll text / call you back within 1 hour during working hours
 const closedTiming = "It's outside my working hours. I'll call you back within 24 hours.";
 
 async function run() {
-  const preview = await startPreview(4321);
+  const preview = await startPreview();
   if (expired) { preview.stop(); return; }
   server = preview;
   const { base } = server;
