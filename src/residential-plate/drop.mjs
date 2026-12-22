@@ -1,64 +1,44 @@
-// The drop, cut in the same lines as the plate: a body of close bright strokes that bends with the
-// pipe, a lit rim, a highlight and a short broken wake. It is redrawn for every view.
+// The drop, cut in the same lines as the plate: always upright, a point above a round belly, with a
+// lit rim and a highlight. It has no tail and no wake. It is redrawn for every view.
 import { clamp, lit, mix, noise, step } from "./engrave.mjs";
 
 const BODY = 14, SHINE = 15;
 // `add` takes one stroke: points [x, y, tone] and an ink.
 export function drop(l, pose, add, time, stir) {
-  // The route, carried straight on past both of its ends.
-  const on = (v) => { const e = Math.min(l.S.end, Math.max(0, v)), q = l.point(e), o = v - e; if (o) { q[0] += q[3] * o; q[1] -= q[2] * o; } return q; };
   const { s, z } = pose, { S } = l, pipe = l.radius(s), phone = l.tall;
   // In the city main it is a large body of water; the tap squeezes it into the service pipe.
   const early = step(S.tap + 1.6, S.tap - 0.4, s), wide = clamp((z - 9) / 60);
-  let r = clamp((pipe || 0.24) * z * 0.7, phone ? 7.5 : 10, phone ? 24 : 32) / z;
+  let r = clamp((pipe || 0.24) * z * 0.66, phone ? 7.5 : 12, phone ? 24 : 32) / z;
   if (s > S.spout && s < S.drain) r = clamp(0.24 * z, phone ? 8 : 11, 22) / z;
   if (s > S.out) r = Math.min(r, Math.max(0.36, (phone ? 7.5 : 9) / z));
   r = mix(r, clamp(0.5 * z, 7.5, 96) / z, early);
   const falling = step(S.spout - 0.3, S.spout + 0.3, s) * step(S.splash + 0.05, S.splash - 0.35, s);
   // Under water in the tub it comes apart into a plume, and gathers again at the drain.
   const loose = step(S.splash - 0.02, S.splash + 0.3, s) * step(S.drain + 0.25, S.drain - 0.25, s), whole = 1 - loose;
-  const long = 1.55 + falling * 0.5 - early * 0.3, tail = 2.5 + falling * 1.1 - early * (0.8 - 0.1 * wide);
-  const at = (u, a, t) => {
-    const e = u > 0 ? Math.sqrt(Math.max(0, 1 - u * u)) : Math.max(0, 1 - (-u / tail) ** 1.6) ** 0.9;
-    const q = on(s + u * r * long);
-    // In a level drain the water keeps to the bottom of the pipe.
-    const rest = -l.low(s) * q[3] * Math.max(0, pipe * 0.84 - r);
-    const wob = stir * 0.09 * Math.sin(time * 5.2 + u * 2.6);
-    const v = a * r * e * (1 + wob) + rest;
-    return [q[0] + q[2] * v, q[1] + q[3] * v, t * whole, q[2], q[3], e];
+  // The outline, from the point (0) round the belly to the bottom (1), widest at the route.
+  const q = l.point(s), sink = l.low(s) * Math.max(0, pipe * 0.86 - r * 0.9), wob = stir * 0.05 * Math.sin(time * 4.4);
+  const wide1 = r * (1 + wob) * (1 - 0.1 * falling), tall = r * 1.3 * (1 - wob) * (1 + 0.2 * falling), tip = (pose.lean || 0) * 0.3, cos = Math.cos(tip), sin = Math.sin(tip);
+  // k: 0 along the middle, -1 and 1 on the two edges.
+  const at = (t, k, tone) => {
+    const o = t * Math.PI, x = (k * wide1 * Math.sin(o) * Math.sin(o / 2) ** 1.5) / 0.702, y = tall * (Math.cos(o) + 0.38);
+    return [q[0] + x * cos - y * sin, q[1] - sink + x * sin + y * cos, tone * whole];
   };
-  // Wake: a few long broken strokes, longest in the middle.
-  if (early < 0.5 && whole > 0.5) for (let i = -2; i <= 2; i++) {
-    const a = i / 2.6, len = (5.4 - Math.abs(i) * 1.1) * (pipe * z < 8 && !falling ? 0.7 : 1);
-    let run = [];
-    for (let k = 0; k <= 18; k++) {
-      const u = -tail * 0.72 - (k / 18) * len, q = on(s + u * r * long), v = a * r * 0.86, t = 0.8 * (1 - k / 18);
-      const rest = at(0, 0, 0), base = l.point(s), off = (rest[0] - base[0]) * base[2] + (rest[1] - base[1]) * base[3];
-      if (noise(k * 0.5 + i * 7.7 + s * 0.6, 4) > 0.28 || s + u * r * long < S.tap + 0.35) { if (run.length > 1) add(run, BODY); run = []; } else run.push([q[0] + q[2] * (v + off), q[1] + q[3] * (v + off), t]);
+  // Which way the surface faces there, for the light.
+  const light = (t, k) => { const o = t * Math.PI, nx = k * 0.95, ny = Math.cos(Math.max(o, 0.9)) * 0.9; return lit(nx, ny); };
+  if (whole > 0.02) {
+    // Body: strokes from the point to the bottom, set wider on a large drop and never touching.
+    const big = step(24, 70, r * z), pitch = mix(3.3, 5.6, big), n = Math.max(4, Math.round((2 * r * z) / pitch));
+    for (let i = 0; i < n; i++) {
+      const k = (((i + 0.5) / n) * 2 - 1) * 0.94, pts = [], t0 = mix(0.2, 0.34, noise(i * 3.7, 5) * 0.5 + 0.5) + (i % 2 ? 0.1 : 0), t1 = 0.93 - 0.05 * Math.abs(k);
+      for (let j = 0; j <= 18; j++) { const t = mix(t0, t1, j / 18), I = light(t, k); pts.push(at(t, k, (0.36 + 0.8 * I * I) * step(t0 - 0.02, t0 + 0.2, t) * step(t1 + 0.02, t1 - 0.14, t))); }
+      add(pts, BODY);
     }
-    if (run.length > 1) add(run, BODY);
+    // Rim: both sides meet in the point and under the belly.
+    for (const side of [-1, 1]) { const pts = []; for (let j = 0; j <= 30; j++) { const t = j / 30, I = light(t, side); pts.push(at(t, side * 1.05, 0.62 + 0.6 * I * I)); } add(pts, SHINE); }
+    // Highlight: a crescent on the lit shoulder and a short answer to it low on the other side.
+    const lead = light(0.6, 1) >= light(0.6, -1) ? 1 : -1;
+    for (const [k, t0, t1, tone] of [[0.62, 0.42, 0.72, 1.5], [0.4, 0.5, 0.62, 1], [-0.66, 0.7, 0.84, 0.8]]) { const pts = []; for (let j = 0; j <= 10; j++) pts.push(at(mix(t0, t1, j / 10), k * lead, tone * Math.sin((j / 10) * Math.PI))); add(pts, SHINE); }
   }
-  // Body: strokes from tail to nose, widest where the light falls.
-  // A large drop gets wider set lines, never touching.
-  const big = step(24, 70, r * z), pitch = mix(3.1, 5.4, big), n = Math.max(5, Math.round((2 * r * z) / pitch));
-  if (whole > 0.02) for (let i = 0; i < n; i++) {
-    const a = ((i + 0.5) / n) * 2 - 1, pts = [], cut = -tail * mix(0.98, 0.55, Math.abs(a)), top = Math.sqrt(1 - a * a * 0.82) * 0.97;
-    for (let k = 0; k <= 20; k++) {
-      const u = mix(cut, top, k / 20), p = at(u, a, 0), I = lit(p[3] * a * 0.95, p[4] * a * 0.95);
-      p[2] = whole * (0.62 + 0.6 * I * I) * step(cut, cut + 0.9, u) * (0.75 + 0.25 * step(-0.9, 0.3, u)) * mix(1, mix(0.35, 1, step(0, 0.75, p[5])) * step(top + 0.02, top - 0.3, u), 0.35 + 0.65 * big);
-      pts.push(p);
-    }
-    add(pts, BODY);
-  }
-  // Rim, heavier on the lit side.
-  if (whole > 0.02) for (const side of [-1, 1]) {
-    const pts = [];
-    for (let k = 0; k <= 26; k++) { const u = mix(-tail * 0.86, 1, 1 - (1 - k / 26) ** 2), p = at(u, side * 1.04, 0), nose = step(0.4, 1, u), I = mix(lit(p[3] * side, p[4] * side), 0.6, nose); p[2] = whole * (0.18 + 0.95 * I * I) * step(-tail * 0.8, -0.2, u); pts.push(p); }
-    add(pts, SHINE);
-  }
-  // Highlight: two short strokes on the lit shoulder.
-  const h = at(0, 1, 0), lead = lit(h[3], h[4]) >= lit(-h[3], -h[4]) ? 1 : -1;
-  for (const [a, u0, u1, t] of [[0.5, -0.55, 0.45, 1.25], [0.28, -0.2, 0.2, 0.9]]) { const pts = []; for (let k = 0; k <= 8; k++) { const p = at(mix(u0, u1, k / 8), a * lead, 0); p[2] = whole * t * Math.sin((k / 8) * Math.PI); pts.push(p); } add(pts, SHINE); }
 
   if (loose > 0.02) {
     // Strands curling down from where it went in, open at both ends, and a few bubbles.

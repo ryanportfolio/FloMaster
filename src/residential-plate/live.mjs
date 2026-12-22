@@ -1,5 +1,6 @@
-// The live plate: one canvas pinned to the window, one program, one block of lines. A frame is
-// drawn only when the page has moved (or for a moment after, while the water settles).
+// The live plate: one canvas pinned to the window, one program, one block of lines. Scrolling only
+// says where the picture should go; it travels there at its own calm speed. A frame is drawn only
+// while the page or the picture moves (or for a moment after, while the water settles).
 import { layout } from "./plan.mjs";
 import { labels } from "./labels.mjs";
 import { plan } from "./trip.mjs";
@@ -98,8 +99,48 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], names = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, stir = 0, raf = 0, last = 0, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
-  const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot }) });
+  let scroll = -spring.y.get(), reveal = 0, stir = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
+  // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
+  let c = -1, speed = 0, stop1 = -1, chapter = 0, met = 0, since = 0, lift = false;
+  const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot, c, speed, busy: lift || speed !== 0 }) });
+  // The resting place for a page height: the next one as soon as the reader sets off for it, in
+  // either direction, so small moves back and forth do not send the picture to and fro.
+  function aim(y, now) {
+    const s = trip.stops, last = s.length - 1;
+    let i = 0;
+    while (i < last - 1 && y >= s[i + 1].y) i++;
+    const f = (y - s[i].y) / (s[i + 1].y - s[i].y), next = stop1 < 0 ? i + (f > 0.5) : stop1 <= i ? i + (f > 0.2) : i + (f > 0.8);
+    stop1 = next;
+    const part = trip.chapters.findLastIndex((k) => y >= k.y);
+    if (part !== chapter) { chapter = part; met = 0; since = now; }
+  }
+  // Where the picture is heading. After it met the reader at a chapter it does not turn back for the
+  // few steps the reader still has to go.
+  const goalNow = () => (met > 0 ? Math.max(trip.stops[stop1].c, trip.chapters[chapter].c) : trip.stops[stop1].c);
+  // One step of the journey: up to the calm speed, along at it, and down again before the stop.
+  function advance(dt, now) {
+    const { stops, chapters, pace } = trip, goal = goalNow(), left = goal - c, gain = pace / 0.8;
+    // The reader is in another chapter and too far ahead to follow on foot: the lines lift off and
+    // are set down just before that chapter's picture, and the last stretch runs at the same speed.
+    // Rushing past a chapter does not count.
+    if (Math.abs(left) > pace * 4.5 && !met && now - since > 220 && chapters.findLastIndex((k, i) => !i || c >= k.c - pace) !== chapter) lift = true;
+    if (lift) {
+      reveal = Math.max(0, reveal - dt / 0.45);
+      if (!reveal) {
+        const way = Math.sign(left), scene = chapters[chapter].c;
+        lift = false;
+        met = way;
+        speed = way * pace;
+        c = (way > 0 ? scene : Math.min(Math.max(goal, scene), scene + pace * 2)) - speed * 1.1;
+      }
+    } else reveal = Math.min(1, reveal + dt / 0.75);
+    const want = Math.sign(left) * Math.min(pace, Math.sqrt(1.6 * gain * Math.abs(left)));
+    speed += Math.max(-gain * dt, Math.min(gain * dt, want - speed));
+    if (Math.abs(left) < 0.4 && Math.abs(speed) < pace * 0.08) { c = goal; speed = 0; } else c += speed * dt;
+    c = Math.min(stops.at(-1).c, Math.max(0, c));
+    stir = Math.max(stir, Math.abs(speed) / pace);
+  }
   const plaque = root.querySelector(".plate-names");
   const tag = () => {
     plaque.replaceChildren();
@@ -125,21 +166,34 @@ export async function pressPlate(root, spring, fallback) {
     order.free = phone && rows.length > 1 ? (half.top + half.bottom) / 2 - off - 4 : order.top;
     const short = Math.max(start.left + 190, rows[0].right) + 6;
     const services = [...root.querySelectorAll("[data-service]")].map((a) => { const r = rel(a.querySelector(".account-head")), b = rel(a.querySelector(".account-body")), left = Math.min(r.left, b.left), right = Math.max(r.right, b.right); return { left, right, top: r.top, bottom: b.bottom, side: phone || left + right < w ? -1 : 1 }; });
+    const was = trip?.stops.at(-1).c;
     trip = plan(l, { w, h, lead: top, head, foot, blocks: { actions: acts.bottom, fee, services, order } });
+    // Same place in the new trip; a phone's address bar coming and going must not move the picture.
+    if (was && c >= 0) c *= trip.stops.at(-1).c / was; else c = -1;
+    stop1 = -1;
+    speed = Math.min(trip.pace, Math.max(-trip.pace, speed));
     // Quiet fields: each block of words, out to the nearer edge of the sheet.
     // The first screen's words are two fields: the wide headline and the shorter lines under it.
     const line = rel(root.querySelector(".mouth h1")), under = Math.max(acts.left + 1, ...[...root.querySelectorAll(".mouth-actions a, .mouth-sub")].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; })) + 8;
     blocks = [{ ...copy, bottom: line.bottom }, { top: line.bottom, bottom: copy.bottom, right: under }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.free, right: short }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
   }
 
+  // Room around the drop: 1 clear of the words, 0 behind them, where it is left out.
+  const room = (x, y, r, hold) => blocks.reduce((a, b) => { const d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - hold - y, 0, y - b[3] + hold)), t = Math.min(1, Math.max(0, (d / r - 0.15) / 0.6)); return Math.min(a, t * t * (3 - 2 * t)); }, 1);
+
   function frame(now) {
     if (stop.signal.aborted || !trip || document.hidden || !seen || gl.isContextLost()) return;
-    const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h)), v = trip.pose(hold);
+    const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h));
+    aim(hold, now);
+    if (c < 0) c = trip.stops[stop1].c;
+    const v = trip.pose(trip.at(c), hold);
+    v.lean = (speed / trip.pace) * v.at[3];
     canvas.style.transform = plaque.style.transform = `translate3d(0,${hold}px,0)`;
     // Fill the drop's strokes.
     let n = 0;
     const o = { d: 99, flag: 4, hash: 0, ink: 0, r: 1, id: 0 };
-    const d = drop(l, v, (pts, ink) => { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2]], [pts[i][0], pts[i][1], pts[i][2]], o); }, now / 1000, stir);
+    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), now / 1000, stir), clear = room(v.x, v.y, Math.max(8, d.r * v.z), hold), tone = clear * Math.min(1, reveal * 2);
+    for (const [pts, ink] of strokes) { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2] * tone], [pts[i][0], pts[i][1], pts[i][2] * tone], o); }
     const heat = l.heat(v.s), ink = INKS.flat();
     for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -173,7 +227,7 @@ export async function pressPlate(root, spring, fallback) {
     const quiet = [...blocks].map((b) => [b[0], b[1] - hold, b[2], b[3] - hold]).sort((a, b) => Math.max(a[1] - h / 2, h / 2 - a[3]) - Math.max(b[1] - h / 2, h / 2 - b[3])).slice(0, 5).flat();
     gl.uniform4fv(u.text, quiet);
     if (phone) gl.uniform4f(u.calm, 5, 13, 9, 1 - 0.14 * near); else gl.uniform4f(u.calm, 7 + 5 * near, 12 + 52 * near, 14 + 16 * near, 1 - 0.3 * near);
-    gl.uniform4f(u.lamp, v.x, v.y, d.r * v.z * (1 - 0.35 * d.early * (1 - d.wide)) * (1 - d.loose), Math.min(w, h) * (phone ? 0.75 : 0.62));
+    gl.uniform4f(u.lamp, v.x, v.y, d.r * v.z * (1 - 0.35 * d.early * (1 - d.wide)) * (1 - d.loose) * clear, Math.min(w, h) * (phone ? 0.75 : 0.62));
     const x0 = v.cx - w / 2 / v.z, x1 = v.cx + w / 2 / v.z, y0 = v.cy - h / 2 / v.z, y1 = v.cy + h / 2 / v.z, need = (pitch * 0.76) / v.z;
     gl.bindBuffer(gl.ARRAY_BUFFER, lines);
     for (const t of sheet.index) {
@@ -199,7 +253,7 @@ export async function pressPlate(root, spring, fallback) {
       if (show !== a.on) { a.on = show; a.e.className = show ? "on" : ""; }
       if (show) a.e.style.transform = `translate(${left.toFixed(1)}px,${topY.toFixed(1)}px)`;
     }
-    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
+    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s), clear };
     api.frames++;
     if (!drawn) { drawn = true; root.classList.add("impressed"); }
   }
@@ -209,20 +263,24 @@ export async function pressPlate(root, spring, fallback) {
     raf = 0;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
-    reveal = Math.min(1, reveal + dt / 0.9);
+    ticked = now;
     stir *= Math.exp(-dt / 0.4);
     if (stir < 0.04) stir = 0;
+    if (trip && stop1 >= 0) advance(dt, now);
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0)) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
     const goal = spring.targetY.get(), next = Math.abs(goal - y) < 0.6 ? -goal : -y;
     if (Math.abs(scroll - next) < 0.01) return;
-    stir = Math.min(1, Math.max(stir, Math.abs(scroll - next) / 8));
     scroll = next;
+    // One drawing per frame: when the picture is travelling too, its step comes after this one and
+    // draws both. If it came first this time, draw again and let it follow from now on.
+    if (raf && Math.abs(document.timeline.currentTime - ticked) > 1.5) return;
+    if (raf) { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
     frame(performance.now());
     wake();
   });
@@ -243,6 +301,7 @@ export async function pressPlate(root, spring, fallback) {
     if (narrow !== phone) {
       // The old drawing does not fit the new layout: clear it until the new lines are cut.
       trip = null;
+      c = -1;
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const a of names) { a.on = false; a.e.className = ""; }
       try { const next = await cut(narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
