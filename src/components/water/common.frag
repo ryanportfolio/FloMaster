@@ -14,7 +14,7 @@ uniform vec4 uFlow;   // inflow travelled, turn of the ripples, swirl, ripple he
 uniform vec4 uEnd;    // wet film, beads, shade in the mouth, rings from the last gulp
 uniform vec4 uMore;   // CSS px between this picture and the pipe's, how strongly water takes the light, spin, how deep the core reaches
 uniform float uDim;   // the least depth the light is dimmed by (CSS px), 0 once the surface is in the picture
-uniform vec3 uJoin;   // the band's edge (CSS px up the pipe's picture), how far the light fades there
+uniform vec3 uJoin;   // the band's edge (CSS px up the pipe's picture), how far the light fades there, how much of the drain shows through the top of the water
 uniform vec2 uShape;   // canvas px per px of shape.frag's picture
 uniform sampler2D uNoise, uLight, uWater;
 uniform mediump sampler2DArray uDrain;

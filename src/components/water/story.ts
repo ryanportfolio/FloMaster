@@ -29,6 +29,17 @@ function track(keys: number[][]) {
   };
 }
 
+// Where the sight line to the drain's flange, z in front of its middle, crosses the glass.
+function bent(eyeY: number, eyeZ: number, glass: number, z: number) {
+  let lo = 0, hi = eyeY;
+  for (let i = 0; i < 24; i++) {
+    const y = (lo + hi) / 2, s = 0.8 * Math.sin(Math.atan2(eyeY - y, eyeZ - glass));
+    if (y - ((glass - z) * s) / Math.sqrt(1 - s * s) > 0.02) hi = y;
+    else lo = y;
+  }
+  return lo;
+}
+
 const TAN = 0.42, RAD = Math.PI / 180;
 // How steeply the camera looks down on the drain: from the side, then from above.
 const LOW = 29 * RAD, HIGH = 57 * RAD;
@@ -64,8 +75,18 @@ export function picture(T: number, { w, h, inset }: Stage, o: Drift) {
   const tall = dist * Math.tan(LOW), L = level(T) * tall, aim = 1 - (2 * at) / h;
   // The glass slides toward the viewer, so its front leaves the picture at the bottom.
   const glass = mix(1.5, 3.1, sm(0.68, 1.1, T));
-  const depth = (L - eye[1]) * fw[1] + (glass - eye[2]) * fw[2], high = ((L - eye[1]) * up[1] + (glass - eye[2]) * up[2]) / depth;
-  const line = depth < 0.5 || T > 1.2 ? -99 : (((high + shift) / TAN + aim + 1) * h) / 2;
+  const deep = (y: number) => (y - eye[1]) * fw[1] + (glass - eye[2]) * fw[2];
+  // Where a height on the glass is in the picture, CSS px from the bottom.
+  const onGlass = (y: number) => (((((y - eye[1]) * up[1] + (glass - eye[2]) * up[2]) / deep(y) + shift) / TAN + aim + 1) * h) / 2;
+  const line = deep(L) < 0.5 || T > 1.2 ? -99 : onGlass(L);
+  // The drain is seen through the glass and through the top of the water, and water bends the two
+  // views apart: together they look like two drains. So the top shows it only once the line has
+  // come down past the flange's near edge behind the glass.
+  let through = 1;
+  if (line > -99) {
+    const rim = onGlass(bent(eye[1], eye[2], glass, 1)), size = rim - onGlass(bent(eye[1], eye[2], glass, -1));
+    through = Math.max(sm(rim - 0.25 * size, rim + 0.3 * size, line), sm(0, -40, line));
+  }
   const a = Math.max(0, dip(T)) * dist * 0.15, core = 0.085 * (1 - sm(0.95, 1.2, T)), reach = 0.02 + tall * 0.75 * sm(0.38, 0.58, T) ** 2;
   const run = 5 * T, clear = sm(0.06, 0.62, T);
   const cw = Math.max(1, Math.round(w * o.scale)), ch = Math.max(1, Math.round(h * o.scale));
@@ -100,7 +121,7 @@ export function picture(T: number, { w, h, inset }: Stage, o: Drift) {
       uSea: [L, a, mix(Math.max(a / reach, 0.0005), 0.02, sm(0.72, 1.02, T)), core],
       uFlow: [run + o.t * 0.55, o.t + run * 0.4, sm(0.5, 1.02, T) * (1 - 0.55 * sm(1.44, 1.58, T)), mix(0.2, 0.36, sm(0.8, 1.2, T))],
       uEnd: [0.8 * sm(1.05, 1.15, T) * (1 - sm(1.42, 1.95, T)), sm(1.36, 1.54, T), 0.8 * (1 - sm(1.3, 1.6, T)), sm(1.3, 1.42, T) * (1 - sm(1.46, 1.58, T))],
-      uJoin: [o.join, o.soft, 0],
+      uJoin: [o.join, o.soft, through],
       uDim: [0.35 * o.reach * (1 - sm(-0.25, 0.1, T))],
       uMore: [o.shift, mix(0.42, 0.85, sm(0.6, 1.1, T)), o.t * 0.9 + run * 0.8, reach],
     } as Record<string, number[]>,
