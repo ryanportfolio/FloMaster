@@ -114,7 +114,10 @@ const back = "M-60 12q80 4 150 0t145 1 140 -1 150 0 135 1 140 -1 155 0 145 1 140
     .emerg .vs-state { background: none !important; color: #13233a !important; }
     .emerg .vs-valve { outline: 0 !important; }
     .emerg { background: none !important; color: #13233a; }
+    /* The heading, the main and the steps stay on one sheet of paper. */
+    .emerg { break-inside: avoid; padding-top: 1.5rem !important; }
     .emerg :is(h2, h3, .emerg-step) { color: #13233a !important; }
     .emerg .emerg-step::before { color: #13233a !important; }
+    .emerg .emerg-btn { background: none !important; border: 2px solid; color: #13233a !important; }
   }
 </style>
