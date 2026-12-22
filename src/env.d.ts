@@ -18,7 +18,3 @@ declare module "virtual:hull-check-scene-url" {
   const url: string;
   export default url;
 }
-declare module "virtual:callback-form-scene-url" {
-  const url: string;
-  export default url;
-}
