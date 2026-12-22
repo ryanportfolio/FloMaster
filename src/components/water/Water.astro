@@ -1,0 +1,113 @@
+---
+// The water behind Services: the visitor is under the surface that rose over the copper pipe, the
+// level falls past the lens, and the last of it turns down a drain on the pale floor Contact stands
+// on. One canvas, pinned with position: sticky behind the section's content; scene.ts draws it in a
+// worker. Without the scene (no script, reduced motion, no WebGL, forced colours, print) the section
+// ends in a still of the drain instead, and the extra scroll height is not added.
+import sceneUrl from "virtual:water-scene-url";
+import { minifyInlineJs } from "../../scripts/inline-bundle";
+
+const boot = minifyInlineJs("water-boot", `(() => {
+  const root = document.querySelector("[data-water]"), section = root && root.closest("section"), zoom = document.querySelector("#zoom");
+  if (!root) return;
+  const img = root.querySelector("img");
+  let started = false;
+  const fail = () => {
+    started = true;
+    if (!section.hasAttribute("data-wet")) return;
+    const next = section.nextElementSibling, before = next.getBoundingClientRect().top, head = document.querySelector("header");
+    // Once the last of the Services content is off the top, the visitor is at the drain or past it.
+    const past = section.querySelector(".svc-more").getBoundingClientRect().bottom <= (head ? head.getBoundingClientRect().bottom : 0);
+    section.removeAttribute("data-wet");
+    // The extra height goes back. Keep whatever the visitor is looking at where it is.
+    const moved = next.getBoundingClientRect().top - before;
+    if (past && moved) scrollBy({ top: moved, behavior: "instant" });
+  };
+  addEventListener("beforeprint", () => { img.loading = "eager"; });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(forced-colors: active)").matches) return;
+  if (!("IntersectionObserver" in window) || !root.dataset.scene) return;
+  // Reserve the height of the fall before the first paint.
+  section.setAttribute("data-wet", "");
+  const start = () => {
+    if (started) return;
+    started = true;
+    import(root.dataset.scene).then(({ mount }) => mount(root, fail)).catch(fail);
+  };
+  // Early, while the visitor is still near the top of the page, so everything is built long before
+  // it is needed: soon after the first sign of life, or on its own a while after the page has loaded.
+  // scene.ts then waits for still moments.
+  const signs = ["scroll", "pointermove", "touchstart", "keydown"];
+  const sign = () => { signs.forEach((n) => removeEventListener(n, sign)); start(); };
+  const early = () => {
+    signs.forEach((n) => addEventListener(n, sign, { passive: true }));
+    setTimeout(start, 6000);
+  };
+  if (document.readyState === "complete") early();
+  else addEventListener("load", early, { once: true });
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "100% 0px" });
+  near.observe(section);
+  // The pipe film could not start here (no WebGL), or it failed later: neither would this go on.
+  if (zoom) {
+    const ready = () => {
+      if (!zoom.hasAttribute("data-ready") || zoom.hasAttribute("data-live")) return;
+      seen.disconnect();
+      root.dispatchEvent(new Event("water-stop"));
+      fail();
+    };
+    const seen = new MutationObserver(ready);
+    seen.observe(zoom, { attributes: true, attributeFilter: ["data-ready", "data-live"] });
+    ready();
+  }
+})();`);
+---
+<div class="water" data-water data-scene={sceneUrl} data-reveal="off" aria-hidden="true">
+  <div class="water-pin"><canvas></canvas><i class="water-bar"></i></div>
+  <div class="water-still"><img src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /></div>
+</div>
+<script is:inline set:html={boot}></script>
+
+<style>
+  .water { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .water-pin { display: none; }
+  .water-pin canvas { display: block; width: 100%; height: 100%; }
+  /* The part of the pinned picture under the phone's Call and Book bar. */
+  .water-bar { position: absolute; left: 0; bottom: 0; width: 0; visibility: hidden; height: calc(100lvh - 100svh); }
+  @media (max-width: 899px) { .water-bar { height: calc(100lvh - 100svh + var(--bar-h) + env(safe-area-inset-bottom, 0px)); } }
+
+  /* Still water: what the band shows without the scene, and until it is ready. Plain navy at the
+     top, where it meets the pipe picture; then light from above that dies away. */
+  :global(.svc-water) {
+    background-image: linear-gradient(var(--navy) 6rem, transparent 22rem, transparent 30rem, var(--navy) 62rem),
+      repeating-linear-gradient(112deg, transparent 0 9rem, rgb(74 134 184 / 0.26) 12rem, transparent 14rem 19rem, rgb(74 134 184 / 0.15) 20rem, transparent 23rem 31rem);
+    background-size: 100% 62rem;
+    background-repeat: no-repeat;
+  }
+
+  /* Still version: the navy band ends in a wave, and the last of the water runs out from under it
+     to the drain in the pale floor. */
+  :global(.svc-water) { --still-h: clamp(12rem, 10rem + 4vw, 14rem); padding-bottom: calc(var(--band-space) + var(--still-h)); }
+  .water-still { position: absolute; z-index: 0; inset: auto 0 0; height: var(--still-h); overflow: hidden; background: var(--sky-100); }
+  .water-still img { position: absolute; left: 50%; top: 1.5rem; translate: -50% 0; width: auto; height: calc(100% - 1.5rem); max-width: none; }
+  /* The wave matches --navy (#1b3556) in src/styles/global.css. */
+  .water-still::before {
+    content: ""; position: absolute; z-index: 1; inset: -1px 0 auto; height: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%231b3556' d='M0 0H96V10C84 20.67 60 20.67 48 10S12 -0.67 0 10Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
+  }
+  @media (forced-colors: active) { .water-still { background: Canvas; } .water-still::before { display: none; } }
+
+  /* The scene, or the wait for it. The script sets data-wet, and takes it away if the scene fails. */
+  @media screen {
+    :global(.svc-water[data-wet]) { padding-bottom: calc(112svh + var(--band-space) + 3.5rem); }
+    :global(.svc-water[data-wet]) .water-pin { display: block; position: sticky; top: var(--sticky-h); height: calc(100lvh - var(--sticky-h)); z-index: 1; opacity: 0; transition: opacity 0.5s ease; }
+    .water[data-live] .water-pin { opacity: 1; }
+    /* While the band rises over the pipe, the picture stands still and the band's edge uncovers it. */
+    .water[data-hold] { clip-path: inset(0); }
+    :global(.svc-water[data-wet]) .water[data-hold] .water-pin { position: fixed; left: 0; right: 0; }
+    :global(.svc-water[data-under]::after) { content: none !important; }
+    /* Water passes behind this panel, so it gets its own plate. */
+    :global(.svc-water[data-under] .svc-more) { background: var(--navy); }
+  }
+  /* The photo seen through moving water, over the photo itself; scene.ts shows it while it moves. */
+  :global(.svc-bend) { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+  @media print { :global(.svc-bend) { display: none; } }
+</style>

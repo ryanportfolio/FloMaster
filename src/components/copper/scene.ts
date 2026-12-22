@@ -81,6 +81,10 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   // Read-only measurements: frames actually submitted, and the eased story position.
   Object.defineProperty(canvas, "sceneFrames", { get: () => frame, configurable: true });
   Object.defineProperty(canvas, "sceneP", { get: () => p, configurable: true });
+  // The water behind the next band carries on from this rise (src/components/water/scene.ts).
+  let surface = 0, deep = 0, soft = 0;
+  // Without it the band below is still water, plain navy where the two meet.
+  const below = () => (canvas as HTMLCanvasElement & { sceneBelow?: boolean }).sceneBelow === true;
   if (motion.matches) {
     revealFallback();
     motion.addEventListener("change", () => { void mount(root, showFallback); }, { once: true });
@@ -155,7 +159,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     res: U("uRes"), cam: U("uCam"), rt: U("uRt"), up: U("uUp"), fw: U("uFw"), tru: U("uTrue"), view: U("uView"),
     clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), tilt: U("uTilt"), work: U("uWork"), joint: U("uJoint"),
     hot: U("uHot"), flame: U("uFlame"), wire: U("uWire"), torch: U("uTorch"), spray: U("uSpray"), sprayK: U("uSprayK"),
-    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"), water: U("uWater"), wave: U("uWave"), pipe: U("uPipe"),
+    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"), water: U("uWater"), wave: U("uWave"), deep: U("uDeep"), pipe: U("uPipe"),
   };
   // 256 x 256 random bytes, smoothed by the sampler: the shader's noise.
   const grain = new Uint8Array(65536);
@@ -175,7 +179,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     tail = root.querySelector<HTMLElement>(".tail"),
     record = root.querySelector<HTMLElement>(".record"),
     // What the next band holds floats up a little behind the band's own edge.
-    cargo = root.nextElementSibling?.nextElementSibling?.querySelector<HTMLElement>(":scope > .wrap") ?? null,
+    nextBand = root.nextElementSibling?.nextElementSibling as HTMLElement | null,
+    cargo = nextBand?.querySelector<HTMLElement>(":scope > .wrap") ?? null,
     countNode = root.querySelector(".count")?.firstChild ?? null;
   // The shader and camera timings describe exactly five repair stages.
   if (steps.length !== 5) {
@@ -211,7 +216,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     lastGuideTf = "",
     lastBar = "",
     lastRecord = "",
-    lastCargo = "";
+    lastCargo = "",
+    lastEdge = "";
   // The water that rises ahead of the next band: how far in it is (0 to 1), the band's own height
   // up the picture (px), the camera's pull-back, how hard the page is being scrolled, wave phase.
   let water = 0,
@@ -222,6 +228,8 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     stir = 0,
     lastPast = 0,
     adrift = true;
+  Object.defineProperty(canvas, "sceneWater", { get: () => ({ level: surface, phase, light: deep, soft, drawing: visible && !failed && !motion.matches }), configurable: true });
+  Object.defineProperty(canvas, "scenePhase", { set: (v: number) => { phase = v; }, configurable: true });
   // While the film is unfinished the section carries extra height below the pinned picture, so
   // scrolling on cannot bring the next band up early. `hold` is that height in px; `fly` is set
   // while a jump (End key, an in-page link) is passing through and must not be caught.
@@ -380,9 +388,17 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     // The surface runs ahead of the band by up to 0.44 of the picture height, and is solid navy
     // well before the band's own edge, so a frame of scroll lag never shows a seam. It starts
     // below the picture; that offset goes as it rises, so bigger waves do not pull the level down.
+    // The band's own drawn edge goes once the water here covers it.
+    const edge = String(Math.round((1 - sm(0.42, 0.5, water)) * 100) / 100);
+    if (edge !== lastEdge) {
+      nextBand?.style.setProperty("--edge", edge);
+      lastEdge = edge;
+    }
     const swell = 6 + 12 * energy, lead = 0.44 * h * water, hidden = (3 * swell + 12) * (1 - water), k = height / h;
     const margin = Math.min(65, Math.max(26, 0.14 * h));
-    gl!.uniform4f(u.water, (band + lead - hidden) * k, Math.max(8, lead - hidden - swell - margin) * k, water > 0.002 ? water : 0, k);
+    surface = band + lead - hidden;
+    gl!.uniform4f(u.water, surface * k, Math.max(8, lead - hidden - swell - margin) * k, water > 0.002 ? water : 0, k);
+    gl!.uniform4f(u.deep, deep, Math.max(0, lastPast - cover), cover, soft);
     gl!.uniform4f(u.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
     const pa = project([-1, 0, 0]), pb = project([1, 0, 0]);
     const ax = w / 2 + (pa[0] + shift[0]) * h / 2, ay = h / 2 + (pa[1] + shift[1]) * h / 2;
@@ -464,6 +480,12 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       lastPast = past;
       band = covered * cover;
       water += (rising - water) * (fresh ? 1 : 1 - Math.exp(-elapsed / 240));
+      // Slow, because the picture below the join is drawn a frame or two later than this one.
+      const lit = below() ? sm(0.36, 0.72, water) : 0;
+      deep += (lit - deep) * (fresh ? 1 : 1 - Math.exp(-elapsed / (lit > deep ? 280 : 200)));
+      // From here on both pictures move, a frame or two apart: no sharp light on their join meanwhile.
+      const haze = past > cover - 0.35 * h ? sm(0.02, 0.2, energy) : 0;
+      soft = fresh ? 0 : soft + (haze - soft) * (1 - Math.exp(-elapsed / (haze > soft ? 180 : 500)));
       pull += (covered - pull) * (fresh ? 1 : 1 - Math.exp(-elapsed / 300));
       const push = rising > 0 ? Math.min(1, speed / 2.2) : 0;
       energy = fresh ? 0 : energy + (push - energy) * (1 - Math.exp(-elapsed / (push > energy ? 90 : 520)));
@@ -520,7 +542,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       frame++;
       dirty = false;
       const settling = Math.abs(approach - intro) > 0.002;
-      const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002 || Math.abs(rising - water) > 0.002 || Math.abs(covered - pull) > 0.002 || energy > 0.01 || (stir > 0.01 && water > 0.002);
+      const leaning = Math.abs(px - x) > 0.002 || Math.abs(py - y) > 0.002 || Math.abs(rising - water) > 0.002 || Math.abs(covered - pull) > 0.002 || Math.abs((below() ? sm(0.36, 0.72, water) : 0) - deep) > 0.002 || energy > 0.01 || soft > 0.01 || (stir > 0.01 && water > 0.002);
       // Hold the cadence through the slow tail of a fling instead of stopping between its events.
       moving = playing || settling || leaning || (alive && calm > 0) || time - touched < 300;
     }
