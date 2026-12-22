@@ -61,18 +61,21 @@ void main(){
 // towards the words, and a trace of it carries on behind them, so the words never sit in a box.
 // calm: how far the fade reaches in under the words, how far out, and what is left behind them.
 export const SINK = `
-uniform vec4 text[5];
+uniform vec4 text[10];
 uniform vec4 calm;
 uniform vec4 show[2];
 uniform float near;
 float spot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
 float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+vec2(1,1)),f.x),f.y);}
+// The unevenness is wide outside the edge of the words and small inside it.
+float rise(float d,float n,float out_){return smoothstep(-calm.x,out_,d+n*mix(calm.x,calm.y,smoothstep(-calm.x,calm.y,d)));}
+// l: how far the front of the water is; only its own pipe is lit by it.
 float sink(vec2 p,float jag,float l){
   vec2 q=vec2(p.x,p.y+show[0].w)/calm.y;
   float n=(cloud(q*1.1)+.5*cloud(q*2.7+9.)-.75)*.6+(jag-.5)*.35,d=1e4,open=0.;
-  for(int i=0;i<5;i++){vec2 h=(text[i].zw-text[i].xy)*.5,e=abs(p-text[i].xy-h)-h;d=min(d,length(max(e,0.))+min(max(e.x,e.y),0.));}
-  for(int i=0;i<2;i++)open=max(open,smoothstep(-calm.x,calm.y*.6,min(p.y-show[i].x,show[i].y-p.y)+n*calm.y)*show[i].z);
-  return mix(calm.z,1.,smoothstep(-calm.x,calm.y,d+n*calm.y)*max(open,1.-smoothstep(near*.4,near*1.15,l)));
+  for(int i=0;i<10;i++){vec2 h=(text[i].zw-text[i].xy)*.5,e=abs(p-text[i].xy-h)-h;d=min(d,length(max(e,0.))+min(max(e.x,e.y),0.));}
+  for(int i=0;i<2;i++)open=max(open,rise(min(p.y-show[i].x,show[i].y-p.y),n,calm.y*.6)*show[i].z*step(.5,show[i].y-show[i].x));
+  return mix(calm.z,1.,rise(d,n,calm.y)*max(open,1.-smoothstep(near*.4,near*1.15,l)));
 }`;
 
 export const FRAG = `#version 300 es
@@ -89,6 +92,6 @@ void main(){
   vec2 p=vec2(gl_FragCoord.x,view.y*view.z-gl_FragCoord.y)/view.z;
   float l=length(p-lamp.xy);
   if(f.w<2.5)h*=mix(1.12,calm.w,smoothstep(lamp.w*.25,lamp.w,l));
-  float s=max(h,.42),a=clamp(s+.5-length(vec2(q.x-t*q.z,q.y)),0.,1.)*min(1.,h/.42)*sink(p,f.z,l);
+  float s=max(h,.42),a=clamp(s+.5-length(vec2(q.x-t*q.z,q.y)),0.,1.)*min(1.,h/.42)*sink(p,f.z,f.w>.5?l:1e5);
   o=vec4(col*a,a);
 }`;

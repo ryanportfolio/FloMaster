@@ -189,9 +189,10 @@ export async function pressPlate(root, spring, fallback) {
     stop1 = Math.min(stop1, trip.stops.length - 1);
     speed = Math.min(trip.pace, Math.max(-trip.pace, speed));
     // Quiet fields: each block of words, out to the nearer edge of the sheet.
-    // The first screen's words are two fields: the wide headline and the shorter lines under it.
+    // The first screen's words are two fields: the wide headline and the shorter lines under it. They
+    // overlap, so the drawing cannot rise along the line where they meet.
     const line = rel(root.querySelector(".mouth h1")), under = Math.max(acts.left + 1, ...[...root.querySelectorAll(".mouth-actions a, .mouth-sub")].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; })) + 8;
-    blocks = [{ ...copy, bottom: line.bottom }, { top: line.bottom, bottom: copy.bottom, right: under }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.free, right: short }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
+    blocks = [{ ...copy, bottom: line.bottom }, { top: copy.top, bottom: copy.bottom, right: Math.min(under, copy.right) }, fee, ...services, ...(order.free > order.top ? [{ top: order.top, bottom: order.bottom, right: Math.min(short, order.right) }] : []), { ...order, top: order.free }].map((b) => ((b.side ?? -1) < 0 ? [-1e4, b.top, b.right, b.bottom] : [b.left, b.top, 1e4, b.bottom]));
   }
 
   function frame(now) {
@@ -237,7 +238,7 @@ export async function pressPlate(root, spring, fallback) {
     const open = [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, hold] : [0, 0, 0, hold]));
     gl.uniform4fv(u.show, open);
     gl.uniform1f(u.near, phone ? 112 : 1e5);
-    const quiet = [...blocks].map((b) => [b[0], b[1] - hold, b[2], b[3] - hold]).sort((a, b) => Math.max(a[1] - h / 2, h / 2 - a[3]) - Math.max(b[1] - h / 2, h / 2 - b[3])).slice(0, 5).flat();
+    const quiet = Array.from({ length: 10 }, (_, i) => { const b = blocks[i]; return b ? [b[0], b[1] - hold, b[2], b[3] - hold] : [1e5, 1e5, 1e5, 1e5]; }).flat();
     gl.uniform4fv(u.text, quiet);
     const calm = phone ? [14, 52, 0.12, 1 - 0.14 * near] : [16, 200, 0.13, 1 - 0.3 * near];
     gl.uniform4fv(u.calm, calm);
@@ -274,11 +275,13 @@ export async function pressPlate(root, spring, fallback) {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
     // Part names: only at reading distance and only on bare sheet.
+    // A part that has sunk into the page near the words gets no name.
+    const room = phone ? 40 : 100;
     for (const a of names) {
       const px = w / 2 + (a.x - v.cx) * v.z, py = h / 2 - (a.y - v.cy) * v.z, left = a.side === "l" ? px - a.w - 8 : a.side === "r" ? px + 8 : px - a.w / 2, topY = a.side === "t" ? py - 24 : a.side === "b" ? py + 4 : py - 10;
       const free = (x0, y0, x1, y1) => !blocks.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] - hold && y1 > b[1] - hold), seenPart = a.part < 0 || weights[a.part] > 0.9;
       const framed = !phone || shown.some((o) => o.on > 0.9 && topY > o.top + 4 && topY + 20 < o.bottom - 4 && py > o.top && py < o.bottom);
-      const show = reveal > 0.9 && v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - 40, py - 26, px + 40, py + 26);
+      const show = reveal > 0.9 && v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - room, py - room * 0.65, px + room, py + room * 0.65);
       if (show !== a.on) { a.on = show; a.e.className = show ? "on" : ""; }
       if (show) a.e.style.transform = `translate(${left.toFixed(1)}px,${topY.toFixed(1)}px)`;
     }

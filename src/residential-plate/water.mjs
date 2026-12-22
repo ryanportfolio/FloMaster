@@ -90,19 +90,17 @@ uniform vec4 run;
 uniform vec4 lamp;
 out vec4 o;
 ${SINK}
-float rnd(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
 float hump(float d){return exp(-d*d);}
 void main(){
   float s=m.x,v=m.y,w=m.z,u=g.w,soft=m.w,full=g.x,ny=g.y,t=run.y,px=w*cam.z,aa=1.3/max(px,1.),pool=step(5.,full);
   float x=(run.x-s)/w,fine=smoothstep(4.,13.,px);
   vec2 p=pool>.5?vec2(s*1.3-t*.25,v*w*2.6):vec2(u*.26-t*2.4+20.,v*1.15);
-  float bend=ns(p*vec2(1.3,.9)+vec2(0,t*.35))-.5;
+  float bend=cloud(p*vec2(1.3,.9)+vec2(0,t*.35))-.5;
   p.y+=bend*1.1;
-  float n=ns(p*vec2(1,1.6))*.62+ns(p*vec2(2.7,3.4)+vec2(-t*.5,9.))*.38;
+  float n=cloud(p*vec2(1,1.6))*.62+cloud(p*vec2(2.7,3.4)+vec2(-t*.5,9.))*.38;
   // How high the water stands here: it runs in low and rises behind its front, and the drains
   // never fill. In an upright pipe the front is a round nose.
-  float wave=.05*sin(u*1.04-t*4.6)+.13*(ns(vec2(u*.7-t*2.2,4.))-.5);
+  float wave=.05*sin(u*1.04-t*4.6)+.13*(cloud(vec2(u*.7-t*2.2,4.))-.5);
   float level=min(full,1.15)*(1.-exp(-max(x,0.)*.55)),h=mix(.1+.45*v*v,(1.+v*sign(ny))*.5,ny*ny);
   float over=level+wave*mix(.35,1.,ny*ny)*(1.-.75*smoothstep(1.,1.1,full)*smoothstep(3.,9.,x))-h;
   over-=.3*smoothstep(.6,-.3,x);
@@ -112,14 +110,14 @@ void main(){
   vec3 c=mix(vec3(.035,.20,.36),vec3(.13,.50,.76),smoothstep(.22,.78,n));
   c*=.55+.6*round;
   // Threads of light drawn out along the current, and a steady sheen on the lit side.
-  float thread=smoothstep(.60,.86,ns(p*vec2(.75,3.6)+vec2(3.,bend*2.)));
+  float thread=smoothstep(.60,.86,cloud(p*vec2(.75,3.6)+vec2(3.,bend*2.)));
   c+=vec3(.42,.72,.86)*thread*.62*fine*(.35+.65*round);
   float sheen=hump((v-g.z*.5)/.13)*(.35+.75*n);
   c+=vec3(.62,.84,.94)*sheen*.55*mix(.5,1.,fine)*(1.-pool);
   // The surface, and the broken white water at the front.
   float skin=hump(over/(aa+.045))*(1.-pool)*(1.-soft);
   c=mix(c,vec3(.86,.96,1.),skin*.75);
-  float froth=smoothstep(5.5,.3,x)*(1.-pool),grain=ns(vec2(u*3.2-t*1.8,v*4.+t*.7))*.6+ns(vec2(u*7.-t*3.,v*8.))*.4;
+  float froth=smoothstep(5.5,.3,x)*(1.-pool),grain=cloud(vec2(u*3.2-t*1.8,v*4.+t*.7))*.6+cloud(vec2(u*7.-t*3.,v*8.))*.4;
   c=mix(c,vec3(.93,.98,1.),froth*smoothstep(.50-.16*froth,.86-.1*froth,grain)*.8*mix(.6,1.,fine));
   c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.22,1.05,.9)+vec3(.05,.03,.0),warm*.42);
   a*=mix(.94,.5*smoothstep(.3,.75,n)*round*round,soft);
