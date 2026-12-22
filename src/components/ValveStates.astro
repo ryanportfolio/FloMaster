@@ -16,7 +16,7 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
   const root = document.querySelector(".vs[data-handle]");
   if (!root) return;
   const u = root.dataset.handle;
-  let p = null, tries = 0, ready = false;
+  let p = null, tries = 0, ready = false, down = false, drag = false, sx = 0, sy = 0;
   const pending = [];
   const load = () => (p ||= import(tries++ ? u + "?r=" + tries : u).then(() => {
     ready = true;
@@ -24,18 +24,27 @@ const valveBoot = minifyInlineJs(main ? "valve-boot-lazy" : "valve-boot-eager", 
     return true;
   }).catch(() => { p = null; pending.length = 0; return false; }));
   window.fmValvesReady = load;
+  root.addEventListener("pointerdown", (e) => {
+    if (ready) return;
+    down = true; drag = false; sx = e.clientX; sy = e.clientY;
+    load();
+  }, { capture: true, passive: true });
+  root.addEventListener("pointermove", (e) => {
+    if (!ready && down && !drag && Math.hypot(e.clientX - sx, e.clientY - sy) > 5) drag = true;
+  }, { capture: true, passive: true });
+  for (const k of ["pointerup", "pointercancel"]) root.addEventListener(k, () => { down = false; }, { capture: true, passive: true });
   root.addEventListener("click", (e) => {
     if (ready) return;
     const b = e.target?.closest?.("[data-valve]");
     if (!b) return;
     e.stopImmediatePropagation();
+    if (drag && e.detail) { drag = false; return; }
     pending.push(b);
     load();
   }, { capture: true });
   ${main ? `if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "200% 0px" });
     io.observe(root);
-    root.addEventListener("pointerdown", load, { capture: true, once: true, passive: true });
     root.addEventListener("focusin", load, { capture: true, once: true });
   } else load();` : `load();`}
 })();`);
