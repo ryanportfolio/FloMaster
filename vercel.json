@@ -8,13 +8,6 @@
     {
       "source": "/api/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "no-store" }]
-    },
-    {
-      "source": "/antonio-1q79h4to(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
-      ]
     }
   ]
 }

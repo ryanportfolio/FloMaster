@@ -3,7 +3,7 @@
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server on http://localhost:4321 (not for measuring speed) |
-| `npm run build` | Prototype build into `dist/` (tags, `noindex`, `/review`) |
+| `npm run build` | Prototype build into `dist/` (tags, `noindex`) |
 | `npm run build:public` | Launch build; see `deployment.md` |
 | `npx astro preview --port 4321` | Serve `dist/`. One server at a time; `npx astro preview stop` stops it |
 
