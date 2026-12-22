@@ -16,4 +16,3 @@ Open http://localhost:4321. Add `?tags=on` to any page to see what the owner sti
 - [How it fits together](.claude/reference/architecture.md)
 - [Hosting and publishing](.claude/reference/deployment.md)
 - [Environment variables](.claude/reference/secrets.md)
-- [Research](docs/research.md)
