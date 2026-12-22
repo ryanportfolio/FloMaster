@@ -8,7 +8,7 @@ void main(){
   vec2 G=e*slope*.5+rip*mix(.18,1.,smoothstep(1.,2.8,r));
   vec3 dir=refract(rd,normalize(vec3(-G.x,1.,-G.y)),.75);
   dir=normalize(vec3(dir.x,min(dir.y,-.2),dir.z));
-  vec3 col=ground(P,dir);
+  vec3 col=mix(SKY,ground(P,dir),uJoin.z);
   vec2 q=floorAt.xz;
   float fr=length(q),path=length(floorAt-P),thin=max(depth,L-PLATE-.2*step(.02,L));
 
