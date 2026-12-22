@@ -6,7 +6,7 @@ import fs from "node:fs";
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => { const i = argv.indexOf(name); if (i < 0) return dflt; const v = argv[i + 1]; argv.splice(i, 2); return v; };
-const base = opt("--base", `http://localhost:${defaultPort}`);
+const wanted = opt("--base", `http://localhost:${defaultPort}`);
 const out = opt("--out", "D:/screenshots/FloMaster/latest");
 const tags = opt("--tags", "off");
 const full = opt("--full", "yes") === "yes";
@@ -18,7 +18,9 @@ const viewports = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 
-const server = await startPreview(Number(new URL(base).port || defaultPort));
+const server = await startPreview(Number(new URL(wanted).port || defaultPort));
+// A preview of this build already running on another port is reused, so ask where it is.
+const base = server.base;
 const browser = await launchPlacedChrome({ place: "offscreen", purpose: "flomasters screenshots" });
 try {
   for (const [vp, ctxOpts] of Object.entries(viewports)) {
