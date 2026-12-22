@@ -2,7 +2,7 @@
 
 ## What this project is
 
-Website for FloMasters, a one-person plumbing business in Hampton Roads, Virginia, residential and commercial. The owner, Antonio Spence, is a master plumber who does every job. The site is a prototype for him to review, live at https://flomastersva.com and hidden from search engines. Research behind it: `docs/research.md` (do not edit).
+Website for FloMasters, a one-person plumbing business in Hampton Roads, Virginia, residential and commercial. The owner, Antonio Spence, is a master plumber who does every job. The site is a prototype for him to review, live at https://flomastersva.com and hidden from search engines.
 
 Won't compromise on:
 
