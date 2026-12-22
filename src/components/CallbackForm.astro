@@ -17,6 +17,11 @@ const callbackScript = lazy
       if ("IntersectionObserver" in window) {
         const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "150% 0px" });
         io.observe(f);
+        const signs = ["scroll", "pointermove", "touchstart", "keydown"];
+        const onSign = () => { signs.forEach((n) => removeEventListener(n, onSign)); io.disconnect(); load(); };
+        const arm = () => signs.forEach((n) => addEventListener(n, onSign, { passive: true }));
+        if (document.readyState === "complete") arm();
+        else addEventListener("load", arm, { once: true });
         f.addEventListener("focusin", load, { capture: true, once: true });
         f.addEventListener("pointerdown", load, { capture: true, once: true, passive: true });
       } else load();
