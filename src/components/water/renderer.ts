@@ -103,9 +103,12 @@ function workerMain(parts: Record<string, string[]>) {
       if (gl.isContextLost()) return fail();
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return fail([name, gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) || []).map((s) => gl.getShaderInfoLog(s))].join("\n"));
       const at: Program["at"] = {};
-      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
-        const n = gl.getActiveUniform(p, i)!.name;
-        at[n] = gl.getUniformLocation(p, n)!;
+      const names = name === "light" ? ["uT"]
+        : name === "metal" ? ["uPart", "uNoise"]
+        : ["uSize", "uEye", "uUp", "uFw", "uAim", "uLine", "uWave", "uSea", "uFlow", "uEnd", "uMore", "uDim", "uJoin", "uShape", "uNoise", "uLight", "uDrain", "uWater", "uZero"];
+      for (const n of names) {
+        const loc = gl.getUniformLocation(p, n);
+        if (loc) at[n] = loc;
       }
       gl.useProgram(p);
       ["uNoise", "uLight", "uDrain", "uWater"].forEach((n, i) => at[n] && gl.uniform1i(at[n], i));
@@ -131,7 +134,7 @@ function workerMain(parts: Record<string, string[]>) {
     const par = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
     if (!par) return done();
     const poll = () => (gl.isContextLost() || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR) ? done() : setTimeout(poll, 20));
-    poll();
+    setTimeout(poll, 20);
   }
   // The drain's metal, drawn once into two pictures with smaller copies for the bent, distant parts.
   function drain({ at }: Program) {

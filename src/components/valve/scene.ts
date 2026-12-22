@@ -76,10 +76,12 @@ function workerMain(sources: string[][]) {
         g.linkProgram(p);
         progs.push({ p, u: {} });
       }
+      g.flush();
       // Where the driver compiles in the background, wait for it instead of stalling its other work.
       const par = g.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
-      const poll = () => { if (!par || g.isContextLost() || progs.every((x) => g.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) setup(); else setTimeout(poll, 20); };
-      poll();
+      if (!par) return setup();
+      const poll = () => { if (g.isContextLost() || progs.every((x) => g.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) setup(); else setTimeout(poll, 20); };
+      setTimeout(poll, 20);
     } else if (m.type === "frame" && gl) {
       const g = gl, t0 = performance.now();
       if (canvas.width !== m.w || canvas.height !== m.h) { canvas.width = m.w; canvas.height = m.h; }
