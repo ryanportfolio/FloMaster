@@ -316,6 +316,8 @@ export function draw(l) {
     }
     for (const [x, y] of [[50, 13.4], [50, 7.3], [52.6, 2.51], [57.6, 2.3], [63.6, -7.78]]) joint(x, y);
     joint(39, 23.5, 1.18, 0.4, S.arm);
+    // Which lines fade first beside the words follows from this count, and the walls were tuned with it.
+    g.seed += 4;
     reducer(grow, R.branch, rs, 0.5);
     reducer(l.at(60.6, -0.05, S.foot), rs, R.sewer, 0.85);
     // Hangers under the joists.
