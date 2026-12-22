@@ -173,6 +173,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.uniform1i(U("uNoise"), 0);
+  gl.uniform1i(U("uZero"), 0);
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     bar = root.querySelector<HTMLElement>(".rule b"),

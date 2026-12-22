@@ -27,6 +27,7 @@ uniform vec4 uDeep;   // light in the deep water, 0 until the rise covers the ne
                       // how far shafts and bubbles fade there while both pictures move
 uniform vec4 uWave;   // wave phase, wave height (CSS px), pointer x (CSS px), how hard the pointer stirs
 uniform vec3 uPipe;   // the pipe on screen (CSS px): height at the left edge, slope, half thickness
+uniform int uZero;    // always 0: keeps loops as loops so Firefox/FXC builds far faster
 
 // Pipe runs along x. Outer radius, bore; coupling outer radius, bore; coupling half length.
 const vec3 NAVY=vec3(.10588,.20784,.33725); // the page's --navy: deep water meets the next band
@@ -246,16 +247,18 @@ float chord(float r,float b,float h){return (sqrt(max(r*r-h*h,0.))-sqrt(max(b*b-
 // shafts carry on across the join. How bright it is depends only on the place on the screen, and
 // is even over the top third, where both pictures move: that one comes a frame or two late, and any
 // difference would show as a line where they meet.
-vec3 under(vec2 w,float ph){
+vec3 under(vec2 w,float ph,out float oNet,out float oBub){
   float on=uDeep.x,tall=uRes.y/uWater.w,lit=on*exp(-max(.7*tall-w.y,.14*tall)/(.4*tall));
   float sl=w.x+w.y*.42;
-  float net=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
+  float net0=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
+  net0=net0*net0*3.2;
   float clean=1.-uDeep.w*(1.-smoothstep(40.,150.,w.y-uDeep.y-uDeep.z));
-  net=net*net*3.2*clean;
+  float net=net0*clean;
   vec2 bc=vec2(w.x*.03,w.y*.03-ph*1.3),bi=floor(bc);
   float br=hash(bi);
   vec2 bo=fract(bc)-.5-.5*(vec2(hash(bi+5.),hash(bi+9.))-.5)-vec2(.07*sin(ph*4.+br*40.),0.);
   float rad=.05+.09*br,bub=step(.7,br)*(1.-smoothstep(.0,.03,abs(length(bo)-rad)))*(.5+.5*smoothstep(-rad,rad,bo.y));
+  oNet=net0;oBub=bub;
   vec3 c=mix(NAVY,vec3(.10,.26,.44),.8*lit);
   c+=vec3(.14,.30,.44)*net*(.07*on+.93*lit*lit);
   return c+vec3(.55,.78,.95)*bub*clean*(.05*on+.6*lit*lit);
@@ -266,18 +269,26 @@ vec3 render(vec2 frag){
   ro=uCam;rd=normalize(uFw+uView.x*(s.x*uRt+s.y*uUp));
   vec3 col=backdrop(rd);
   tHit=1e9;hKind=-1.;hAux=0.;hEdge=1.;hCount=0.;
-  tube(vec3(0.),-8.,-uParts.x,R0,B0,0.);tube(vec3(0.),uView.w,8.,R0,B0,0.);
-  if(uParts.y>0.){tube(uOld,-STUB,STUB,R0,B0,3.);tube(uOld,-OLDH,OLDH,R1,B1,1.);}
-  vec3 ray=rd;
-  if(uParts.z>0.){
-    // Trace the rotating sleeve in its own coordinates, then light it in world space.
-    ro-=uNew;
-    ro.xy=transpose(uTilt)*ro.xy;
-    rd.xy=transpose(uTilt)*rd.xy;
-    tube(vec3(0.),-SOCK,SOCK,R1,B1,2.);
-    ro=uCam;
-    if(hKind!=2.)rd=ray;
+  vec3 ray=rd,rD2=rd;
+  for(int i=uZero;i<5;i++){
+    if((i==2||i==3)&&uParts.y<=0.)continue;
+    if(i==4&&uParts.z<=0.)continue;
+    vec3 off=i==2||i==3?uOld:vec3(0.);
+    float lo=i==0?-8.:i==1?uView.w:i==2?-STUB:i==3?-OLDH:-SOCK;
+    float hi=i==0?-uParts.x:i==1?8.:i==2?STUB:i==3?OLDH:SOCK;
+    float r=i==3||i==4?R1:R0,bore=i==3||i==4?B1:B0;
+    float kind=i<2?0.:i==2?3.:i==3?1.:2.;
+    if(i==4){
+      ro=uCam-uNew;ro.xy=transpose(uTilt)*ro.xy;
+      rd=ray;rd.xy=transpose(uTilt)*rd.xy;
+      rD2=rd;
+    }else{
+      ro=uCam;rd=ray;
+    }
+    tube(off,lo,hi,r,bore,kind);
   }
+  ro=uCam;
+  rd=hKind==2.?rD2:ray;
   if(hKind>=0.){
     float pixelSize=2.*uView.x*tHit/uRes.y;
     float soft=hCount<1.5&&hEnd==0.?clamp(hEdge/pixelSize,0.,1.):1.;
@@ -294,8 +305,9 @@ vec3 render(vec2 frag){
     rd=ray;
     col=mix(col,surface(),soft);
   }
-  fillet(1.,uJoint.x,uWick.x,uHot.x,col);
-  fillet(-1.,uJoint.y,uWick.y,uHot.y,col);
+  for(int i=uZero;i<2;i++){
+    fillet(i==0?1.:-1.,i==0?uJoint.x:uJoint.y,i==0?uWick.x:uWick.y,i==0?uHot.x:uHot.y,col);
+  }
 
   // Backlit water: a tight jet, a torn rim, then free drops that fall away from the core.
   float reach=uWork.y;
@@ -311,7 +323,7 @@ vec3 render(vec2 frag){
     float tail=smoothstep(.027,.098,jt)*(1.-smoothstep(.22*reach,.5*reach,jt));
     float cloud=gauss(offset/(.004+.14*jt))*tail;
     col=mix(col,vec3(.16,.21,.24),cloud*(.06+.3*n(vec2(jt*135.-uClock*9.,offset*420.))));
-    for(int i=0;i<6;i++){
+    for(int i=uZero;i<6;i++){
       float k=float(i),phase=jt*33.-uClock*(6.4+.57*k)+k*.38,id=floor(phase),r=hash(vec2(id,k));
       float dx=fract(phase)-.5;
       float dy=offset-jt*((k-2.5)*.031+(r-.5)*.11);
@@ -328,7 +340,7 @@ vec3 render(vec2 frag){
       float phase=fract(uClock*1.67+.37);
       float grow=smoothstep(.08,.93,phase);
       float stretch=smoothstep(.75,1.,phase);
-      for(int i=0;i<2;i++){
+      for(int i=uZero;i<2;i++){
         bool free=i==1;
         float radius=free ? .010 : mix(.003,.010,grow);
         float centre=free ? .017+.055*phase+1.55*phase*phase : .007*grow+.010*stretch;
@@ -448,7 +460,7 @@ void main(){
   vec2 f=gl_FragCoord.xy;
   // Water rises up the picture ahead of the next band. near and far are CSS px below the near and
   // far edge of its surface; the strip between them is the surface seen from just above.
-  float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-99.,far=-99.,deep=1.,body=0.;
+  float k=uWater.w,wx=f.x/k,wy=f.y/k,ph=uWave.x,near=-99.,far=-99.,deep=1.,body=0.,uNet=0.,uBub=0.;
   vec3 below=NAVY;
   if(uWater.z>0.){
     near=(uWater.x-f.y)/k+uWave.y*(.62*sin(wx*.021+ph)+.38*sin(wx*.047-ph*1.7));
@@ -456,7 +468,7 @@ void main(){
     near+=uWave.w*9.*cos(abs(wx-uWave.z)*.075-ph*7.)*gauss((wx-uWave.z)/130.);
     far=near+9.+uWave.y*(1.+.7*sin(wx*.013-ph*.6)+.3*sin(wx*.034+ph*1.3));
     deep=uWater.y/k;
-    below=under(vec2(wx,wy+uDeep.y),ph);
+    below=under(vec2(wx,wy+uDeep.y),ph,uNet,uBub);
     if(near>=deep){pixel=vec4(below+(hash(f)-.5)*.010,1.);return;}
     body=smoothstep(-1.,1.,near);
   }
@@ -470,15 +482,8 @@ void main(){
   if(far>-70.){
     float sink=smoothstep(0.,deep,near);
     // Shafts of light through the surface, and a few bubbles on their way up.
-    float wl=wy+uDeep.y,sl=wx+wl*.42;
-    float net=n(vec2(sl*.034+ph*.22,3.))*n(vec2(sl*.0113-ph*.1,9.));
-    net=net*net*3.2;
-    vec2 bc=vec2(wx*.03,wl*.03-ph*1.3),bi=floor(bc);
-    float br=hash(bi);
-    vec2 bo=fract(bc)-.5-.5*(vec2(hash(bi+5.),hash(bi+9.))-.5)-vec2(.07*sin(ph*4.+br*40.),0.);
-    float rad=.05+.09*br,bub=step(.7,br)*(1.-smoothstep(.0,.03,abs(length(bo)-rad)))*(.5+.5*smoothstep(-rad,rad,bo.y));
     float shallow=body*(1.-sink)*(1.-sink);
-    col+=vec3(.14,.30,.44)*net*shallow+vec3(.55,.78,.95)*bub*shallow*smoothstep(4.,26.,near);
+    col+=vec3(.14,.30,.44)*uNet*shallow+vec3(.55,.78,.95)*uBub*shallow*smoothstep(4.,26.,near);
     col=mix(col,mix(vec3(.10,.26,.44),below,smoothstep(0.,.7,sink)),body*(.06+.94*sink*sink*sink));
     float top=smoothstep(-1.,1.,far)*(1.-body);
     col=mix(col,vec3(.40,.62,.82)+.10*sin(wx*.03+ph*2.3),top*(.42+.2*sin(wx*.017-ph)));
