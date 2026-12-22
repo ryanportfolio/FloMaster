@@ -84,8 +84,9 @@ export function picture(T: number, { w, h, inset }: Stage, o: Drift) {
   // come down past the flange's near edge behind the glass.
   let through = 1;
   if (line > -99) {
-    const rim = onGlass(bent(eye[1], eye[2], glass, 1)), size = rim - onGlass(bent(eye[1], eye[2], glass, -1));
-    through = Math.max(sm(rim - 0.25 * size, rim + 0.3 * size, line), sm(0, -40, line));
+    const rim = onGlass(bent(eye[1], eye[2], glass, 1)), size = onGlass(bent(eye[1], eye[2], glass, -1)) - rim;
+    // In a very low window the line is still in the picture when it is given up above: be done by then.
+    through = Math.max(sm(rim, rim - 0.4 * size, line), sm(1, 1.15, T));
   }
   const a = Math.max(0, dip(T)) * dist * 0.15, core = 0.085 * (1 - sm(0.95, 1.2, T)), reach = 0.02 + tall * 0.75 * sm(0.38, 0.58, T) ** 2;
   const run = 5 * T, clear = sm(0.06, 0.62, T);
