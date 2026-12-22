@@ -1,4 +1,5 @@
-import fragment from "./copper.frag?raw";
+import pipeFrag from "./pipe.frag?raw";
+import postFrag from "./post.frag?raw";
 const vertex = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 
@@ -101,30 +102,34 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     revealFallback();
     return;
   }
-  const prog = gl.createProgram();
-  if (!prog) {
-    revealFallback();
-    return;
-  }
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const s = gl.createShader(type);
-    if (!s) {
-      gl.deleteProgram(prog);
-      revealFallback();
-      return;
-    }
-    gl.shaderSource(s, source);
-    gl.compileShader(s);
-    gl.attachShader(prog, s);
-    gl.deleteShader(s);
-  }
   const parallel = gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null;
-  gl.linkProgram(prog);
-  // Wait for background shader compilation without stalling the main thread during scroll.
+  const makeProg = (fs: string) => {
+    const p = gl.createProgram();
+    if (!p) return null;
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fs]] as const) {
+      const s = gl.createShader(type);
+      if (!s) { gl.deleteProgram(p); return null; }
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      gl.deleteShader(s);
+    }
+    gl.linkProgram(p);
+    return p;
+  };
+  let pipeProg: WebGLProgram | null = null;
+  let postProg: WebGLProgram | null = null;
+  const dropProgs = () => {
+    if (pipeProg) gl.deleteProgram(pipeProg);
+    if (postProg) gl.deleteProgram(postProg);
+    revealFallback();
+  };
   if (parallel) {
+    // Link both passes concurrently on background shader threads.
+    pipeProg = makeProg(pipeFrag);
+    postProg = makeProg(postFrag);
+    if (!pipeProg || !postProg) return dropProgs();
+    gl.flush();
     const ready = await new Promise<boolean>((resolve) => {
       let lost = false;
       const onLost = () => { lost = true; resolve(false); };
@@ -134,32 +139,45 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
           canvas.removeEventListener("webglcontextlost", onLost);
           return resolve(false);
         }
-        if (gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+        if (
+          gl.getProgramParameter(pipeProg!, parallel.COMPLETION_STATUS_KHR) &&
+          gl.getProgramParameter(postProg!, parallel.COMPLETION_STATUS_KHR)
+        ) {
           canvas.removeEventListener("webglcontextlost", onLost);
           return resolve(true);
         }
         requestAnimationFrame(poll);
       };
-      requestAnimationFrame(poll);
+      setTimeout(poll, 20);
     });
-    if (!ready) {
-      gl.deleteProgram(prog);
-      revealFallback();
-      return;
-    }
+    if (!ready) return dropProgs();
+  } else {
+    // Firefox ESR links on the main graphics thread: build the two small programs in separate
+    // frames so neither stalls scrolling for a full second.
+    pipeProg = makeProg(pipeFrag);
+    if (!pipeProg || gl.isContextLost() || !gl.getProgramParameter(pipeProg, gl.LINK_STATUS)) return dropProgs();
+    await new Promise<void>((r) => setTimeout(r, 48));
+    if (gl.isContextLost()) return dropProgs();
+    postProg = makeProg(postFrag);
+    if (!postProg || gl.isContextLost() || !gl.getProgramParameter(postProg, gl.LINK_STATUS)) return dropProgs();
   }
-  if (gl.isContextLost() || !gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    gl.deleteProgram(prog);
-    revealFallback();
-    return;
+  if (gl.isContextLost() || !gl.getProgramParameter(pipeProg, gl.LINK_STATUS) || !gl.getProgramParameter(postProg, gl.LINK_STATUS)) {
+    return dropProgs();
   }
-  gl.useProgram(prog);
-  const U = (name: string) => gl.getUniformLocation(prog, name);
-  const u = {
-    res: U("uRes"), cam: U("uCam"), rt: U("uRt"), up: U("uUp"), fw: U("uFw"), tru: U("uTrue"), view: U("uView"),
-    clock: U("uClock"), parts: U("uParts"), old: U("uOld"), fresh: U("uNew"), tilt: U("uTilt"), work: U("uWork"), joint: U("uJoint"),
-    hot: U("uHot"), flame: U("uFlame"), wire: U("uWire"), torch: U("uTorch"), spray: U("uSpray"), sprayK: U("uSprayK"),
-    drip: U("uDrip"), xray: U("uXray"), wick: U("uWick"), water: U("uWater"), wave: U("uWave"), deep: U("uDeep"), pipe: U("uPipe"),
+  const hasHalfFloat = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+  const packVal = hasHalfFloat ? 0 : 1;
+  const U1 = (name: string) => gl.getUniformLocation(pipeProg!, name);
+  const U2 = (name: string) => gl.getUniformLocation(postProg!, name);
+  const u1 = {
+    res: U1("uRes"), cam: U1("uCam"), rt: U1("uRt"), up: U1("uUp"), fw: U1("uFw"), tru: U1("uTrue"), view: U1("uView"),
+    clock: U1("uClock"), parts: U1("uParts"), old: U1("uOld"), fresh: U1("uNew"), tilt: U1("uTilt"), work: U1("uWork"), joint: U1("uJoint"),
+    hot: U1("uHot"), torch: U1("uTorch"), wick: U1("uWick"), water: U1("uWater"), wave: U1("uWave"),
+  };
+  const u2 = {
+    res: U2("uRes"), cam: U2("uCam"), rt: U2("uRt"), up: U2("uUp"), fw: U2("uFw"), view: U2("uView"),
+    clock: U2("uClock"), parts: U2("uParts"), old: U2("uOld"), fresh: U2("uNew"), work: U2("uWork"), joint: U2("uJoint"),
+    hot: U2("uHot"), flame: U2("uFlame"), wire: U2("uWire"), torch: U2("uTorch"), spray: U2("uSpray"), sprayK: U2("uSprayK"),
+    drip: U2("uDrip"), xray: U2("uXray"), water: U2("uWater"), wave: U2("uWave"), deep: U2("uDeep"), pipe: U2("uPipe"),
   };
   // 256 x 256 random bytes, smoothed by the sampler: the shader's noise.
   const grain = new Uint8Array(65536);
@@ -167,13 +185,32 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
     grain[i] = seed >>> 24;
   }
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, grain);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.uniform1i(U("uNoise"), 0);
-  gl.uniform1i(U("uZero"), 0);
+
+  const pipeFbo = gl.createFramebuffer()!;
+  const pipeTex = gl.createTexture()!;
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, pipeTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  let fboW = 0, fboH = 0;
+
+  gl.useProgram(pipeProg);
+  gl.uniform1i(U1("uNoise"), 0);
+  gl.uniform1i(U1("uZero"), 0);
+  gl.uniform1f(U1("uPack"), packVal);
+  gl.useProgram(postProg);
+  gl.uniform1i(U2("uNoise"), 0);
+  gl.uniform1i(U2("uBase"), 1);
+  gl.uniform1i(U2("uZero"), 0);
+  gl.uniform1f(U2("uPack"), packVal);
   const guide = root.querySelector<HTMLElement>(".callout")!;
   const steps = Array.from(root.querySelectorAll<HTMLElement>(".step")),
     bar = root.querySelector<HTMLElement>(".rule b"),
@@ -185,8 +222,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     countNode = root.querySelector(".count")?.firstChild ?? null;
   // The shader and camera timings describe exactly five repair stages.
   if (steps.length !== 5) {
-    gl.deleteProgram(prog);
-    revealFallback();
+    dropProgs();
     return;
   }
   // Playback seconds to choreography. Give the two solder passes 2.8 seconds.
@@ -363,33 +399,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const drop = project(along([0.202, -R1, 0.012], old, 1));
     const dripping = oldOn ? (1 - sm(0.215, 0.27, p)) * (1 - sm(0, 0.12, lift)) : 0;
 
-    gl!.uniform2f(u.res, width, height);
-    gl!.uniform3fv(u.cam, cam);
-    gl!.uniform3fv(u.rt, rt);
-    gl!.uniform3fv(u.up, top);
-    gl!.uniform3fv(u.fw, fw);
-    gl!.uniform3fv(u.tru, up);
-    gl!.uniform4f(u.view, TAN, shift[0], shift[1], rightEnd);
-    gl!.uniformMatrix2fv(u.tilt, false, [Math.cos(tiltIn), Math.sin(tiltIn), -Math.sin(tiltIn), Math.cos(tiltIn)]);
-    gl!.uniform1f(u.clock, t);
-    gl!.uniform4f(u.parts, leftEnd, oldOn ? 1 : 0, p > 0.36 ? 1 : 0, cut);
-    gl!.uniform3fv(u.old, old);
-    gl!.uniform3fv(u.fresh, fresh);
-    gl!.uniform4f(u.work, clean, pressure, x, y);
-    gl!.uniform4f(u.joint, solderR, solderL, tintR, tintL);
-    gl!.uniform4f(u.hot, hotR, hotL, flame, wire);
-    gl!.uniform4f(u.flame, mouth[0], mouth[1], mouth[0] - slope[0] * flameLength, mouth[1] - slope[1] * flameLength);
-    gl!.uniform4f(u.wire, ws[0] + lean[0] * 2.5, ws[1] + lean[1] * 2.5, ws[0] + lean[0] * hold, ws[1] + lean[1] * hold);
-    gl!.uniform4f(u.torch, heat[0], heat[1] + under[1] * 0.03, heat[2] + under[2] * 0.03, unit);
-    gl!.uniform4f(u.spray, s0[0], s0[1], (s1[0] - s0[0]) / jl, (s1[1] - s0[1]) / jl);
-    gl!.uniform4f(u.sprayK, sUnit, jl / (0.1 * sUnit), (s2[0] - s0[0]) / gl2, (s2[1] - s0[1]) / gl2);
-    gl!.uniform4f(u.drip, drop[0], drop[1], dripping, 1 / (drop[2] * TAN));
-    gl!.uniform4f(u.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
-    gl!.uniform2f(u.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
-    // The surface runs ahead of the band by up to 0.44 of the picture height, and is solid navy
-    // well before the band's own edge, so a frame of scroll lag never shows a seam. It starts
-    // below the picture; that offset goes as it rises, so bigger waves do not pull the level down.
-    // The band's own drawn edge goes once the water here covers it.
     const edge = String(Math.round((1 - sm(0.42, 0.5, water)) * 100) / 100);
     if (edge !== lastEdge) {
       nextBand?.style.setProperty("--edge", edge);
@@ -398,13 +407,83 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     const swell = 6 + 12 * energy, lead = 0.44 * h * water, hidden = (3 * swell + 12) * (1 - water), k = height / h;
     const margin = Math.min(65, Math.max(26, 0.14 * h));
     surface = band + lead - hidden;
-    gl!.uniform4f(u.water, surface * k, Math.max(8, lead - hidden - swell - margin) * k, water > 0.002 ? water : 0, k);
-    gl!.uniform4f(u.deep, deep, Math.max(0, lastPast - cover), cover, soft);
-    gl!.uniform4f(u.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
+    const waterZ = water > 0.002 ? water : 0;
+    const waterDepth = Math.max(8, lead - hidden - swell - margin) * k;
     const pa = project([-1, 0, 0]), pb = project([1, 0, 0]);
     const ax = w / 2 + (pa[0] + shift[0]) * h / 2, ay = h / 2 + (pa[1] + shift[1]) * h / 2;
     const tilt = (h / 2 + (pb[1] + shift[1]) * h / 2 - ay) / ((pb[0] - pa[0]) * h / 2 || 1);
-    gl!.uniform3f(u.pipe, ay - tilt * ax, tilt, (R1 / ((pa[2] + pb[2]) / 2 * TAN)) * (h / 2) * Math.hypot(1, tilt));
+    const tiltMat = [Math.cos(tiltIn), Math.sin(tiltIn), -Math.sin(tiltIn), Math.cos(tiltIn)];
+    const partsY = oldOn ? 1 : 0, partsZ = p > 0.36 ? 1 : 0;
+    const torchY = heat[1] + under[1] * 0.03, torchZ = heat[2] + under[2] * 0.03;
+
+    if (fboW !== width || fboH !== height) {
+      fboW = width; fboH = height;
+      gl!.activeTexture(gl!.TEXTURE1);
+      gl!.bindTexture(gl!.TEXTURE_2D, pipeTex);
+      if (hasHalfFloat) gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA16F, width, height, 0, gl!.RGBA, gl!.HALF_FLOAT, null);
+      else gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
+      gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, pipeTex, 0);
+      gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+    }
+    // Pass 1: render backdrop, pipes, surface and solder fillets into pipeTex.
+    gl!.activeTexture(gl!.TEXTURE1);
+    gl!.bindTexture(gl!.TEXTURE_2D, null);
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, pipeFbo);
+    gl!.viewport(0, 0, width, height);
+    gl!.useProgram(pipeProg);
+    gl!.uniform2f(u1.res, width, height);
+    gl!.uniform3fv(u1.cam, cam);
+    gl!.uniform3fv(u1.rt, rt);
+    gl!.uniform3fv(u1.up, top);
+    gl!.uniform3fv(u1.fw, fw);
+    gl!.uniform3fv(u1.tru, up);
+    gl!.uniform4f(u1.view, TAN, shift[0], shift[1], rightEnd);
+    gl!.uniformMatrix2fv(u1.tilt, false, tiltMat);
+    gl!.uniform1f(u1.clock, t);
+    gl!.uniform4f(u1.parts, leftEnd, partsY, partsZ, cut);
+    gl!.uniform3fv(u1.old, old);
+    gl!.uniform3fv(u1.fresh, fresh);
+    gl!.uniform4f(u1.work, clean, pressure, x, y);
+    gl!.uniform4f(u1.joint, solderR, solderL, tintR, tintL);
+    gl!.uniform4f(u1.hot, hotR, hotL, flame, wire);
+    gl!.uniform4f(u1.torch, heat[0], torchY, torchZ, unit);
+    gl!.uniform2f(u1.wick, Math.atan2(wickR[1], wickR[2]), Math.atan2(wickL[1], wickL[2]));
+    gl!.uniform4f(u1.water, surface * k, waterDepth, waterZ, k);
+    gl!.uniform4f(u1.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+
+    // Pass 2: composite spray, drip, torch, wire, tone-mapping, X-ray and rising water to screen.
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+    gl!.activeTexture(gl!.TEXTURE1);
+    gl!.bindTexture(gl!.TEXTURE_2D, pipeTex);
+    gl!.viewport(0, 0, width, height);
+    gl!.useProgram(postProg);
+    gl!.uniform2f(u2.res, width, height);
+    gl!.uniform3fv(u2.cam, cam);
+    gl!.uniform3fv(u2.rt, rt);
+    gl!.uniform3fv(u2.up, top);
+    gl!.uniform3fv(u2.fw, fw);
+    gl!.uniform4f(u2.view, TAN, shift[0], shift[1], rightEnd);
+    gl!.uniform1f(u2.clock, t);
+    gl!.uniform4f(u2.parts, leftEnd, partsY, partsZ, cut);
+    gl!.uniform3fv(u2.old, old);
+    gl!.uniform3fv(u2.fresh, fresh);
+    gl!.uniform4f(u2.work, clean, pressure, x, y);
+    gl!.uniform4f(u2.joint, solderR, solderL, tintR, tintL);
+    gl!.uniform4f(u2.hot, hotR, hotL, flame, wire);
+    gl!.uniform4f(u2.flame, mouth[0], mouth[1], mouth[0] - slope[0] * flameLength, mouth[1] - slope[1] * flameLength);
+    gl!.uniform4f(u2.wire, ws[0] + lean[0] * 2.5, ws[1] + lean[1] * 2.5, ws[0] + lean[0] * hold, ws[1] + lean[1] * hold);
+    gl!.uniform4f(u2.torch, heat[0], torchY, torchZ, unit);
+    gl!.uniform4f(u2.spray, s0[0], s0[1], (s1[0] - s0[0]) / jl, (s1[1] - s0[1]) / jl);
+    gl!.uniform4f(u2.sprayK, sUnit, jl / (0.1 * sUnit), (s2[0] - s0[0]) / gl2, (s2[1] - s0[1]) / gl2);
+    gl!.uniform4f(u2.drip, drop[0], drop[1], dripping, 1 / (drop[2] * TAN));
+    gl!.uniform4f(u2.xray, mix(HOLE[0], 0.02, windowOpen), 0.5 * windowOpen, windowOpen, front);
+    gl!.uniform4f(u2.water, surface * k, waterDepth, waterZ, k);
+    gl!.uniform4f(u2.deep, deep, Math.max(0, lastPast - cover), cover, soft);
+    gl!.uniform4f(u2.wave, phase, swell, (x * 0.5 + 0.5) * w, stir);
+    gl!.uniform3f(u2.pipe, ay - tilt * ax, tilt, (R1 / ((pa[2] + pb[2]) / 2 * TAN)) * (h / 2) * Math.hypot(1, tilt));
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     const sunk = String(Math.round((1 - sm(0.08, 0.5, water)) * 100) / 100);
     if (record && sunk !== lastRecord) {
       record.style.opacity = sunk;
@@ -537,7 +616,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
         lastBar = fill;
       }
       const alive = pose(width, height);
-      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       // WebGL can report a failed draw without throwing. Only synchronize on startup.
       if (!frame && gl!.getError() !== gl!.NO_ERROR) return fallback();
       frame++;
