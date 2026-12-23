@@ -112,13 +112,15 @@ async function run() {
   check("accepted edge ZIP clears the coverage warning", await page.isHidden("#err-zip"));
   await page.fill("#zip", "23517");
   await page.fill("#phone", "757 555 0142");
+  await page.fill("#name", "Sam");
 
-  // 3. Phone carries into the callback form (WCAG 3.3.7).
+  // 3. Name and phone carry into the callback form (WCAG 3.3.7).
   await page.tap("[data-back]");
   await page.tap("[data-back]");
   check("current problem marked when editing", await page.getAttribute("button[value=water-heaters]", "aria-pressed") === "true");
   await page.tap(".visit-nav a");
   check("phone number carried into callback form live, no reload", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
+  check("name carried into callback form live", (await page.inputValue("#cb-book-name")) === "Sam");
   await page.fill("#cb-book-phone", "757 555 0199");
   check("callback edits flow back to the booking form", (await page.inputValue("#phone")) === "757 555 0199");
   const when = (await page.textContent("#callback [data-when]")) ?? "";
@@ -200,22 +202,26 @@ async function run() {
   // Callback lives on this page, shows a failure via its live region, and
   // retries without losing the number or message (or putting them in the URL).
   const cbForm = "[data-callback]", cbButton = `${cbForm} button[type=submit]`, cbDone = `${cbForm} [data-done]`;
-  const cbPhone = "757 555 0199", what = "Please call about the utility sink";
+  const cbName = "Sam", cbPhone = "757 555 0199", what = "Please call about the utility sink";
   await page.goto(`${base}/emergency`);
   await page.fill("#cb-emergency-phone", cbPhone);
+  await page.click(cbButton);
+  check("callback without a name is stopped at the name", await page.locator("#cb-emergency-name[aria-invalid=true]:focus").count() === 1 && (await page.textContent("#cb-emergency-name-err")) === "Enter your name.");
+  await page.fill("#cb-emergency-name", cbName);
+  check("filling in the name clears its error", await page.isHidden("#cb-emergency-name-err") && await page.getAttribute("#cb-emergency-name", "aria-invalid") === null);
   await page.fill("#cb-emergency-what", what);
   const cbStart = attempts.length;
   await submit("callback", cbForm, cbButton, 502);
   step = "callback: waiting for failure feedback and retry";
   await page.locator(cbDone).filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
   check("failed callback stays on a URL with no personal data", page.url() === `${base}/emergency`);
-  check("failed callback keeps its answers", (await page.inputValue("#cb-emergency-phone")) === cbPhone && (await page.inputValue("#cb-emergency-what")) === what);
+  check("failed callback keeps its answers", (await page.inputValue("#cb-emergency-name")) === cbName && (await page.inputValue("#cb-emergency-phone")) === cbPhone && (await page.inputValue("#cb-emergency-what")) === what);
   check("failed callback enables retry", await page.isEnabled(cbButton));
   await submit("callback retry", cbForm, cbButton, 200);
   step = "callback retry: waiting for sent status";
   await page.locator(cbDone).filter({ hasText: /^Callback request sent\.$/ }).waitFor({ state: "visible", timeout });
   check("callback confirms a successful retry without navigating or leaking personal data", page.url() === `${base}/emergency`);
-  checkPosts("callback", cbStart, { type: "callback", phone: cbPhone, what });
+  checkPosts("callback", cbStart, { type: "callback", name: cbName, phone: cbPhone, what });
   check("no request escaped the expected POST URL", unexpectedWrites.length === 0);
 
   // 5. Tags: off by default, ?tags=on turns them on before paint.

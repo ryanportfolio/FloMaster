@@ -69,8 +69,7 @@
 .time-help { margin-top: 1rem; font-size: 1rem; }
 .visit .send p:empty { display: none; }
 .visit #callback { padding-block: 2rem; }
-.visit #callback h1 { margin-top: 1.5rem; }
-.visit #callback .cbf { padding: 0; border: 0; box-shadow: none; background: transparent; }
+.visit #callback .cbf { margin-top: 1.5rem; padding: 0; border: 0; box-shadow: none; background: transparent; }
 .visit #callback .cbf::before, .visit #callback .cbf-h { display: none; }
 .blueprint {
   position: absolute;

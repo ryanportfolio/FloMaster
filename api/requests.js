@@ -31,11 +31,12 @@ function email(data) {
   const { type, name = "", what = "", biz, addr, need, job, note = "", date, start, street, unit = "", zip } = data;
   const reach = [{ label: "Call", href: telUrl(phone) }, { label: "Text", href: smsUrl(phone) }];
   const phoneRow = { k: "Phone", lines: [prettyPhone(phone)] };
-  if (type === "callback" && only(data, ["type", "phone", "what"]) && message(what, 0)) {
+  if (type === "callback" && only(data, ["type", "name", "phone", "what"]) && line(name, 0, 100) && message(what, 0)) {
+    const who = name.trim();
     return {
       subject: `Callback request: ${prettyPhone(phone)}`,
-      text: `Phone: ${phone}\nMessage: ${what.trim() || "None"}`,
-      html: workOrder({ status: "Callback request", title: prettyPhone(phone), rows: [{ k: "Message", text: what.trim() || "None" }], main: reach }),
+      text: `${who ? `Name: ${who}\n` : ""}Phone: ${phone}\nMessage: ${what.trim() || "None"}`,
+      html: workOrder({ status: "Callback request", title: prettyPhone(phone), rows: [...(who ? [{ k: "Name", lines: [who] }] : []), { k: "Message", text: what.trim() || "None" }], main: reach }),
     };
   }
   if (type === "commercial" && only(data, ["type", "phone", "biz", "addr", "need"]) &&

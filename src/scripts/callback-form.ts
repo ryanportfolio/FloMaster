@@ -24,14 +24,15 @@ if (!win.__fmCallbackInit) {
   };
 
   const init = () => {
-    // Keep every phone field on the page in step, live (WCAG 3.3.7: no re-entering).
+    // Keep every name and phone field on the page in step, live (WCAG 3.3.7: no re-entering).
     document.addEventListener("input", (e) => {
       const src = e.target as HTMLInputElement;
-      if (!src.matches?.("[data-carry-phone]")) return;
-      document.querySelectorAll<HTMLInputElement>("[data-carry-phone]").forEach((el) => {
+      const same = ["[data-carry-phone]", "[data-carry-name]"].find((s) => src.matches?.(s));
+      if (!same) return;
+      document.querySelectorAll<HTMLInputElement>(same).forEach((el) => {
         if (el !== src && !el.disabled) el.value = src.value;
       });
-      try { sessionStorage.setItem("fm-phone", src.value); } catch {}
+      if (same === "[data-carry-phone]") try { sessionStorage.setItem("fm-phone", src.value); } catch {}
     });
 
     document.querySelectorAll<HTMLFormElement>("[data-callback]").forEach((form) => {
@@ -43,7 +44,7 @@ if (!win.__fmCallbackInit) {
       };
       showTiming();
       const phone = form.querySelector<HTMLInputElement>("input[name=phone]")!;
-      const err = form.querySelector<HTMLElement>(".error")!;
+      const name = form.querySelector<HTMLInputElement>("input[name=name]")!;
       const btn = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
       const done = form.querySelector<HTMLElement>("[data-done]")!;
       try {
@@ -51,13 +52,21 @@ if (!win.__fmCallbackInit) {
         if (saved && !phone.value) phone.value = saved;
       } catch {}
       let tried = false;
+      // Shows what is missing and returns the first field that needs attention.
       const check = () => {
-        const ok = !!phoneDigits(phone.value);
-        if (ok) phone.removeAttribute("aria-invalid");
-        else phone.setAttribute("aria-invalid", "true");
-        err.textContent = ok ? "" : "Enter a 10-digit mobile number so I can call you back.";
-        return ok;
+        const fields: [HTMLInputElement, string][] = [
+          [name, name.value.trim() ? "" : "Enter your name."],
+          [phone, phoneDigits(phone.value) ? "" : "Enter a 10-digit mobile number so I can call you back."],
+        ];
+        for (const [field, message] of fields) {
+          const err = document.getElementById(`${field.id}-err`)!;
+          if (err.textContent !== message) err.textContent = message;
+          if (message) field.setAttribute("aria-invalid", "true");
+          else field.removeAttribute("aria-invalid");
+        }
+        return fields.find(([, message]) => message)?.[0];
       };
+      name.addEventListener("input", () => { if (tried) check(); });
       phone.addEventListener("input", () => {
         if (tried) check();
         try { sessionStorage.setItem("fm-phone", phone.value); } catch {}
@@ -68,12 +77,13 @@ if (!win.__fmCallbackInit) {
         if (btn.disabled) return;
         showTiming();
         tried = true;
-        if (!check()) {
-          phone.focus();
+        const missing = check();
+        if (missing) {
+          missing.focus();
           return;
         }
         const sent = await send(
-          { type: "callback", phone: phone.value, what: form.querySelector("textarea")!.value },
+          { type: "callback", name: name.value.trim(), phone: phone.value, what: form.querySelector("textarea")!.value },
           "Callback request sent.",
         );
         if (sent) form.dispatchEvent(new Event("callback-sent", { bubbles: true }));

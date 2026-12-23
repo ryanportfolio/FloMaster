@@ -36,7 +36,7 @@ test('request validation, private delivery and safe retries', async t => {
     assert.deepEqual(await result.json(), { ok: status === 200 });
   }
   const phone = '+1 (757) 555-0100';
-  const callback = { type: 'callback', phone, what: 'Sink\nleaks' };
+  const callback = { type: 'callback', name: 'Jo <b>', phone, what: 'Sink\nleaks' };
   await send(callback, 503);
   process.env.RESEND_TO = 'inbox@example.com';
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
@@ -46,6 +46,7 @@ test('request validation, private delivery and safe retries', async t => {
     await send({ ...visit, ...bad }, 400);
   }
   await send(callback, 400, '');
+  await send({ ...callback, name: 'Jo\nBcc: x' }, 400);
   await send({ ...callback, what: 'x'.repeat(17000) }, 413);
   assert.equal(posted.length, 0);
   await send(visit, 200);
