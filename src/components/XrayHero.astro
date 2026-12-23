@@ -108,7 +108,6 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
         <p class="xr-note-k">Found it</p>
         <p class="xr-note-t">{s.found}</p>
         <p class="xr-note-price"><span class="xr-note-job">{s.job.job}</span> <strong class="num"><Fact k="priceRanges" text={s.job.range} /></strong></p>
-        <p class="xr-note-sub">{s.job.range.includes(" to ") && "Typical range. "}Your exact price is in writing before I start.</p>
       </div>
     ))}
   </div>
@@ -182,12 +181,10 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
   .xr.is-noray .xr-stage { cursor: auto; }
   .xr-note p { margin: 0; max-width: none; text-wrap: pretty; }
   /* Two short lines, never a word or two alone on the last one. */
-  .xr-note .xr-note-sub { text-wrap: balance; }
   .xr-note-k { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; font: 700 1.25rem/1.2 var(--font-slab); color: var(--white); }
   .xr-note-t { margin-top: 0.25rem !important; font-size: var(--step--1); line-height: 1.4; color: var(--sky-100); }
   .xr-note-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; margin-top: 0.45rem !important; padding-top: 0.45rem; border-top: 1px dashed rgb(169 210 234 / 0.45); font-size: var(--step--1); }
   .xr-note-price strong { font: 700 1.375rem/1.2 var(--font-slab); color: var(--white); white-space: nowrap; }
-  .xr-note-sub { margin-top: 0.15rem !important; font-size: 0.9375rem; line-height: 1.35; color: var(--sky-300); }
   /* Phones: a compact note, price on one line. */
   @media (max-width: 899px) {
     /* Phones: the X-ray paints above the business card below it (z-index 3 in index.astro), though

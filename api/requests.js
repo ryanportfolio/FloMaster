@@ -28,7 +28,7 @@ function clean(value) {
 function email(data) {
   const phone = phoneDigits(data?.phone);
   if (!phone) return;
-  const { type, what = "", biz, addr, need, job, note = "", date, start, street, unit = "", zip } = data;
+  const { type, name = "", what = "", biz, addr, need, job, note = "", date, start, street, unit = "", zip } = data;
   const reach = [{ label: "Call", href: telUrl(phone) }, { label: "Text", href: smsUrl(phone) }];
   const phoneRow = { k: "Phone", lines: [prettyPhone(phone)] };
   if (type === "callback" && only(data, ["type", "phone", "what"]) && message(what, 0)) {
@@ -50,9 +50,10 @@ function email(data) {
       }),
     };
   }
-  if (type !== "booking" || !only(data, ["type", "phone", "job", "note", "date", "start", "street", "unit", "zip"]) ||
-      typeof job !== "string" || !Object.hasOwn(jobs, job) || !line(note, 0, 500) || (job !== "other" && note) ||
+  if (type !== "booking" || !only(data, ["type", "name", "phone", "job", "note", "date", "start", "street", "unit", "zip"]) ||
+      !line(name, 0, 100) || typeof job !== "string" || !Object.hasOwn(jobs, job) || !line(note, 0, 500) || (job !== "other" && note) ||
       !line(street, 4, 200) || !line(unit, 0, 50) || typeof zip !== "string" || !Object.hasOwn(zips, zip) || !validWindow(date, start)) return;
+  const who = name.trim();
   const city = zips[zip], check = sometimes.includes(zip);
   const where = `${street.trim()}${unit.trim() ? `, ${unit.trim()}` : ""}`;
   const when = `${day(date)}, ${hours(start, windowHours)}`;
@@ -61,6 +62,7 @@ function email(data) {
   return {
     subject: `Visit request (not scheduled): ${jobs[job]}, ${day(date)} ${hours(start, windowHours).split(" ")[0]}, ${city}`,
     text: [
+      ...(who ? [`Name: ${who}`] : []),
       `Phone: ${phone}`,
       `Requested: ${date}, ${start}:00 to ${start + windowHours}:00 Virginia time (not confirmed)`,
       `Address: ${where}, ${city} VA ${zip}${check ? " (check coverage)" : ""}`,
@@ -71,6 +73,7 @@ function email(data) {
       rows: [
         ...(note.trim() ? [{ k: "Details", text: note.trim() }] : []),
         { k: "When", lines: [day(date), hours(start, windowHours)] },
+        ...(who ? [{ k: "Name", lines: [who] }] : []),
         { k: "Where", lines: [where, `${city}, VA ${zip}`], ...(check && { warn: "Check coverage for this ZIP" }) },
         phoneRow,
         // One flat price is exactly what the customer saw; a service with several rows gets its lowest.
@@ -79,7 +82,7 @@ function email(data) {
       main: [reach[0], { label: "Text to confirm", href: smsUrl(phone, `Hi, this is FloMasters Plumbing. I can come ${when}. Reply YES to confirm.`) }],
       more: [
         { label: "Open in Maps", href: mapsUrl(`${street.trim()}, ${city}, VA ${zip}`) },
-        { label: "Add to calendar", href: calendarUrl({ title: `${jobs[job]} (${prettyPhone(phone)})`, date, start, length: windowHours, location: `${where}, ${city}, VA ${zip}`, details: `${problem}\nPhone: ${prettyPhone(phone)}` }) },
+        { label: "Add to calendar", href: calendarUrl({ title: `${jobs[job]} (${who || prettyPhone(phone)})`, date, start, length: windowHours, location: `${where}, ${city}, VA ${zip}`, details: `${problem}\n${who ? `Name: ${who}\n` : ""}Phone: ${prettyPhone(phone)}` }) },
       ],
     }),
   };

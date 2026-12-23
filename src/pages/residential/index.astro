@@ -53,11 +53,7 @@ const stills: Record<string,string> = {
   'sewer-lines': 'Engraving: the sewer line under the yard, cut open at a joint with tree roots, and a camera on its cable',
 };
 const notes: Record<string,string> = {
-  drains: "Sinks, tubs, showers, toilets, laundry and floor drains.",
-  'water-heaters': "No hot water, a leaking tank, or rust in the water. I'll tell you whether a repair makes sense for a heater of that age. If it doesn't, I'll install a replacement to code with a new expansion tank and shut-off valve.",
-  'leaks-and-pipes': "A single leak gets a single repair. I find it and fix that section. I'll only suggest a repipe if the pipe itself is failing.",
-  fixtures: "I repair what can be repaired. If you're replacing a fixture, I'll fit the one you chose or recommend a reliable one.",
-  'sewer-lines': "Gurgling drains, sewage smells, or a yard that's wet over the line. If someone has told you the whole line needs replacing, I'm glad to give a second opinion."
+  fixtures: "If you're replacing a fixture, I'll fit the one you chose or recommend a reliable one.",
 };
 ---
 <Base plate title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with prices for common jobs.">
@@ -66,7 +62,9 @@ const notes: Record<string,string> = {
   </Fragment>
   <div class="plate pressure-print" data-pressure-plate data-worker={plateWorkerUrl}>
     <canvas class="plate-impression" role="img" aria-label="Engraving: a house cut open from roof to sewer. As you scroll, water runs from the city main through the water heater and the bathtub to the sewer."></canvas>
-    <div class="plate-names" aria-hidden="true"></div>
+    <button type="button" class="plate-pause no-print" aria-label="Pause the water" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /><path d="M7 3v18l14-9z" /></svg>
+    </button>
     <section class="mouth" data-mouth aria-labelledby="res-title">
       <div class="mouth-copy">
         <p class="register mouth-region">Hampton Roads <span>/</span> Residential</p>
@@ -91,8 +89,8 @@ const notes: Record<string,string> = {
             <span class="folio" aria-hidden="true">0{i+1}</span>
             <h2><a href={`/residential/${s.slug}`}><span class="cut-letter">{s.title}</span></a></h2>
           </div>
-          <div class="account-body"><p class="account-note">{notes[s.slug]}</p>
-            <div class="tariff"><table><caption class="register"><span aria-hidden="true">Typical prices</span><span class="visually-hidden">Typical prices for {s.title.toLowerCase()}</span></caption><tbody>
+          <div class="account-body">{notes[s.slug] && <p class="account-note">{notes[s.slug]}</p>}
+            <div class="tariff"><table><caption class="visually-hidden">Typical prices for {s.title.toLowerCase()}</caption><tbody>
               {s.prices.map((p) => (
                 <tr>
                   <th scope="row">{p.job}</th>
@@ -109,7 +107,6 @@ const notes: Record<string,string> = {
       ))}
     </div>
     <section class="last-order" aria-labelledby="order-title">
-      <p class="register">FloMasters <span>/</span> Work order</p>
       <h2 id="order-title"><span class="cut-letter">Call or<br/>request a visit</span></h2>
       <div class="order-lines">
         <a href="/book"><span>Request a visit</span><small>Choose a preferred time</small><Icon name="arrow" /></a>

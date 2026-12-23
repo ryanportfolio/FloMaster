@@ -52,8 +52,8 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     const wide = w > h, gap = (a, b) => ({ top: a, bottom: b, mid: (a + b) / 2, tall: b - a });
     const g = [gap(fee.bottom, leaks.top), gap(leaks.bottom, heater.top), gap(heater.bottom, tub.top), gap(tub.bottom, drains.top), gap(drains.bottom, sewer.top), gap(sewer.bottom, order.top)];
     const first = wide ? fit(w * 0.5, 4, w - 12, h - lead - 4, 0.6, true) : fit(8, actions + 14, w - 8, Math.max(h - lead - 4, actions + 174), 0.74, true);
-    // The last picture reaches down beside the short first lines of the last heading.
-    const house = { top: g[5].top + 6, bottom: order.free - 2 }, last = fit(6, house.top, w - 4, house.bottom, 1, true);
+    // The last picture is the whole house, as wide as the phone allows.
+    const house = { top: g[5].top + 6, bottom: order.top - 4 }, last = fit(6, house.top, w - 6, house.bottom, 0.5, true);
     const hero = wide ? (h - lead) / 2 : (actions + fee.top) / 2, strip = (f) => ({ x: L, f }), ride = (i) => ({ x: L, page: g[i].mid });
     const main = { F: [l.water[0] - 0.12, l.water[1] + 0.7], x: wide ? 0.74 : 0.5, page: hero }, zm = Math.min(72 * u, (fee.top - actions) / 4, (w * (wide ? 0.5 : 1)) / 3.75);
     const open = (top, bottom, y0, y1, keep = []) => windows.push({ top, bottom, y0, y1, keep });
@@ -115,7 +115,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     key(mix(A(g[4].mid, 0.03), e1, 0.45), S.line + 1.8, calm(30) * u, strip(0.5));
     key(e1, S.city - 2.4, last.z, last.spot);
     key(A(order.top, 0.06), S.end, last.z, last.spot);
-    open(house.top, order.free + 40, A(g[5].mid, 0.8), 1e6, ["tub"]);
+    open(house.top, order.top + 14, A(g[5].mid, 0.8), 1e6, ["tub"]);
   } else {
     // Words on one side, the drop on the other; it crosses in the gaps, riding with them.
     const mid = (p, q) => (p.bottom + q.top) / 2, g1 = mid(leaks, heater), g2 = mid(heater, tub), g3 = mid(tub, drains), g4 = mid(drains, sewer);
@@ -186,7 +186,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   };
   for (let i = 1, a = look(ys[0]); i < ys.length; i++) for (let j = 1, n = Math.ceil((ys[i] - ys[i - 1]) / 60); j <= n; j++) { const b = look(mix(ys[i - 1], ys[i], j / n)); walk(a, b, 0); a = b; }
   const read = (v, from, to) => { let lo = 0, hi = film.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (film[m][from] <= v) lo = m; else hi = m; } const a = film[lo], b = film[hi]; return mix(a[to], b[to], clamp((v - a[from]) / (b[from] - a[from] || 1))); };
-  const pace = (phone ? 220 : 330) * u, stops = [{ y: ys[0], c: 0 }];
+  const pace = (phone ? 105 : 135) * u, stops = [{ y: ys[0], c: 0 }];
   // Resting places: views from the list above, each a second or two from the last.
   for (const y of ys) { const c = read(y, 0, 1); if (c - stops.at(-1).c > pace * 1.5) stops.push({ y, c }); }
   const end = { y: ys.at(-1), c: film.at(-1)[1] };
@@ -197,5 +197,16 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   const opens = phone ? [fee, leaks, heater, tub, drains, sewer].map((b) => A(b.bottom, 0.8)) : [leaks, heater, tub, drains, sewer, order].map((b) => A(b.top, 0.74));
   const scenes = phone ? [S.meter - 1.2, S.cold + 0.6, S.wall + 0.4, S.trap - 3.2, S.root - 1.8] : [S.riser - 0.6, S.cold + 1.2, S.valve - 1.6, S.trap - 1.2, S.lateral + 3];
   const chapters = [{ y: -1e9, c: 0 }, ...opens.map((y, i) => ({ y, c: i < 5 ? read((keys.find((k) => k.s >= scenes[i] - 0.01) ?? keys.at(-1)).y, 0, 1) : end.c }))];
-  return { pose, keys, marks: ys.map((y) => read(y, 0, 1)), pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
+  // A phone's pictures: each gap keeps its own view for as long as it is on the screen, wherever the
+  // trip is. from and to are the stretch of the trip spent in it, a and b the first and last of the
+  // water's way that it shows.
+  const runs = [];
+  if (phone) keys.forEach((k, i) => { if (!k.spot.F) return; if (runs.at(-1)?.[1] === i - 1) runs.at(-1)[1] = i; else runs.push([i, i]); });
+  const pictures = runs.map(([i, j], n) => {
+    const { top, bottom, keep } = windows[n], v = pose(ys[j], 0);
+    let a = S.end, b = 0;
+    for (let s = 0; s <= S.end; s += 0.5) { const q = l.point(s), x = w / 2 + (q[0] - v.cx) * v.z, y = h / 2 - (q[1] - v.cy) * v.z; if (x > -10 && x < w + 10 && y > top - 10 && y < bottom + 10) { a = Math.min(a, s); b = Math.max(b, s); } }
+    return { top, bottom, keep, on: 1, from: ys[i], to: ys[j], a: Math.min(a, b), b: b + 1.5 };
+  }).filter((o) => o.bottom - o.top > 20);
+  return { pose, keys, pictures, marks: ys.map((y) => read(y, 0, 1)), pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
 }

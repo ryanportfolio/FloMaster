@@ -58,12 +58,17 @@ import "../../styles/visit.css";
           <p class="time-help">Can't find a time? <a href="#callback">Ask for a callback</a></p>
         </section>
         <section data-panel="3" data-reveal="off" hidden>
-          <h1 tabindex="-1">Your details</h1>
+          <h1 class="visually-hidden" tabindex="-1">Your details</h1>
           <div class="mobile-recap">
             <div><strong data-recap-job></strong><span data-recap-time></span></div>
             <button type="button" class="text-btn" data-edit="1" aria-label="Edit problem">Edit</button>
           </div>
           <p class="error" role="alert" data-summary></p>
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" name="name" maxlength="100" type="text" autocomplete="name" aria-describedby="err-name" />
+            <span class="error" id="err-name"></span>
+          </div>
           <div class="field address-field">
             <label for="street">Street address</label>
             <input id="street" name="street" maxlength="200" type="text" autocomplete="address-line1" aria-describedby="err-street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="streets" />
@@ -93,7 +98,7 @@ import "../../styles/visit.css";
       <div class="send" data-reveal="off" hidden>
         <button class="primary" type="submit" data-submit disabled data-needs-js>Request this time</button>
         <p data-send-error role="status"></p>
-        <p class="hint"><Fact k="bookingConfirm" text="Your visit isn't booked until I confirm by text." /></p>
+        <p class="hint"><Fact k="bookingConfirm" text="I'll confirm your appointment soon." /></p>
       </div>
     </form>
     <section id="callback" data-reveal="off" hidden>
