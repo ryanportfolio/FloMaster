@@ -1,7 +1,7 @@
 // The chart's water. Dark channels that can be followed from the Bay into the rivers, slow uneven
 // light, one bright waterline, and at most two quiet lines behind it, the way engravers lined a shore.
 // Where the falling tide has left the beach it shows stippled sand. Everything is worked out from the
-// distances in field.ts; the current's strokes (strokes.ts) are drawn over it in the same picture.
+// distances in field.ts; the current's lines (strokes.ts) are drawn over it in the same picture.
 // The land on top is the page's own SVG, so the coastline is the Census one at every size.
 import type { Field } from "./field";
 import { strokes, corners, MOST, POINTS, type View } from "./strokes";
@@ -9,7 +9,7 @@ import { strokes, corners, MOST, POINTS, type View } from "./strokes";
 export interface Look {
   /** The waterline's place between high and low water (0 to 1), and its highest place in the last hours. */
   line: number; wet: number;
-  /** How the tide runs, -1 (falling hard) to 1 (rising hard), and how far it has carried the strokes, in points of their paths. */
+  /** How the tide runs, -1 (falling hard) to 1 (rising hard), and how far the light on the lines has run, in points of their paths. */
   flow: number; drift: number;
   /** How far the two quiet lines have come in, and a slow clock in seconds. */
   ride: number; clock: number;
@@ -103,7 +103,7 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, f.fw, Math.min(420, f.fh - y), gl.RED, gl.HALF_FLOAT, f.fine, y * f.fw);
   }
 
-  // Strokes: ribbons of corner pairs, joined by one fixed list of triangles.
+  // Lines: ribbons of corner pairs, joined by one fixed list of triangles.
   const plain = gl.createVertexArray(), ribbons = gl.createVertexArray(), tri = new Uint16Array(MOST * (POINTS - 1) * 6);
   for (let s = 0, i = 0; s < MOST; s++) for (let q = 0; q < POINTS - 1; q++) { const v = (s * POINTS + q) * 2; for (const n of [v, v + 1, v + 2, v + 2, v + 1, v + 3]) tri[i++] = n; }
   gl.bindVertexArray(ribbons);
@@ -139,8 +139,9 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
       gl.enable(gl.BLEND); gl.drawElements(gl.TRIANGLES, n * (POINTS - 1) * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND);
     },
   };
-  // One small frame first, so the first shown one does not wait for the driver.
-  w.draw({ cam: [500, 413, 860], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0 });
+  // One small frame first, so the first shown one does not wait for the driver: a close view of the
+  // Roads, where the current's lines are long enough to be drawn too.
+  w.draw({ cam: [527, 361, 80], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0 });
   await drained();
   return w.live() ? w : null;
 }

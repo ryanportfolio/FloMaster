@@ -1,6 +1,7 @@
-// The live plate: one canvas pinned to the window, one program, one block of lines. It holds still
-// until the first scroll. Scrolling says where the picture should go; it travels there at its own slow
-// speed. From then on the water runs and the drawing drifts a little, until the reader pauses it.
+// The live plate: one canvas pinned to the window, one program, one block of lines.
+// Scrolling says where the picture should go; it travels there at its own slow speed. From
+// the first scroll on the drawing also drifts a little. The water has its own clock: it runs from the
+// start, scrolling or not. The reader can pause both.
 import { layout } from "./plan.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
@@ -103,7 +104,7 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, paused = false, clock = 0, drift = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, paused = false, clock = 0, sway = 0, drift = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for and since when. old: the view it is melting away from, k from 0 to 1.
   let c = -1, speed = 0, stop1 = -1, turned = 0, way = 1, chapter = 0, met = 0, since = 0, old = null, begun = false;
@@ -329,7 +330,7 @@ export async function pressPlate(root, spring, fallback) {
     }
   }
 
-  // Opening: the lines are cut in over a second. After a move the water settles, then rest.
+  // Opening: the lines are cut in over a second. After a move the picture comes to rest and the water runs on.
   function tick(now) {
     raf = 0;
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
@@ -339,15 +340,17 @@ export async function pressPlate(root, spring, fallback) {
     if (stir < 0.04) stir = 0;
     if (trip && stop1 >= 0) { advance(dt, now); fill(dt); }
     born = Math.min(1, born + dt / 0.75);
-    // One slow speed for the water, from the first scroll on; it is only ever changed gradually.
-    flow += ((paused || !begun ? 0 : 0.2) - flow) * (1 - Math.exp(-dt / 0.9));
-    if (flow < 0.003 && (paused || !begun)) flow = 0;
+    // One slow speed for the water, scrolling or not; it is only ever changed gradually.
+    flow += ((paused ? 0 : 0.28) - flow) * (1 - Math.exp(-dt / 0.9));
+    if (flow < 0.003 && paused) flow = 0;
     clock += dt * flow;
-    drift += dt * flow * 5;
+    sway += ((paused || !begun ? 0 : 1) - sway) * (1 - Math.exp(-dt / 0.9));
+    if (sway < 0.01 && paused) sway = 0;
+    drift += dt * sway;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || (begun && !paused) || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || sway > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
