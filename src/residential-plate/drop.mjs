@@ -29,14 +29,14 @@ export function drop(l, pose, add, time, runs) {
       if (pts.length > 1) add(pts, i % 3 ? BODY : SHINE);
     }
     // Curled front of the plume: three open strokes, never a closed rim.
-    for (const [a0, a1, k0] of [[-0.95, -0.55, 0.46], [-0.42, 0.12, 0.34], [-0.36, -0.02, 0.5]]) { const pts = []; for (let k = 0; k <= 10; k++) { const a = mix(a0, a1, k / 10) * Math.PI; pts.push([qx + k0 * mix(1, 0.4, pull) * Math.cos(a), qy + 0.05 + 0.6 * k0 * Math.sin(a), loose * 1.1 * Math.sin((k / 10) * Math.PI)]); } add(pts, SHINE); }
+    for (const [a0, a1, k0] of [[-0.95, -0.55, 0.46], [-0.42, 0.12, 0.34], [-0.36, -0.02, 0.5]]) { const pts = []; for (let k = 0; k <= 10; k++) { const a = mix(a0, a1, k / 10) * Math.PI + k0 * Math.sin(time * 7); pts.push([qx + k0 * mix(1, 0.4, pull) * Math.cos(a), qy + 0.05 + 0.6 * k0 * Math.sin(a), loose * 1.1 * Math.sin((k / 10) * Math.PI)]); } add(pts, SHINE); }
     for (let i = 0; i < 7; i++) { const at = noise(i * 7.7, 34), x = bx + (runs ? Math.abs(at) : at) * 0.85, up = ((s - S.splash) * 0.7 + i * 0.37 + time * 1.6) % 1, y = mix(qy + 0.1, by - 0.1, up), b = 0.035 + 0.03 * noise(i * 3.1, 35), pts = []; if (deep < 0.3) continue; for (let k = 0; k <= 8; k++) { const a = mix(0.1, 1.55, k / 8) * Math.PI; pts.push([x + b * Math.cos(a), y + b * Math.sin(a), loose * 0.7]); } add(pts, SHINE); }
   }
 
   // Out of the spout: the stream it falls with, open at the edges and bright in the middle.
   if (s > S.spout - 0.2 && s < S.drain) {
     const a = l.point(S.spout), b = l.point(S.splash), thin = runs ? 1 : 1 - step(S.splash, S.splash + 0.9, s);
-    if (thin > 0.02) for (let i = -2; i <= 2; i++) { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, y = mix(a[1] - 0.05, b[1], t); if (noise(t * 5 + i * 5.1 + s * 2 - time * 22, 9) > 0.35 && i) { if (pts.length > 1) add(pts.splice(0), BODY); pts.length = 0; continue; } pts.push([mix(a[0], b[0], t) + i * mix(0.1, 0.055, t), y, thin * (i ? 0.45 : 0.85) * step(s + 0.3, s - 0.2, S.spout + t * (S.splash - S.spout))]); } if (pts.length > 1) add(pts, BODY); }
+    if (thin > 0.02) for (let i = -2; i <= 2; i++) { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, y = mix(a[1] - 0.05, b[1], t); if (noise(t * 5 + i * 5.1 + s * 2 - time * 22, 9) > 0.35 && i) { if (pts.length > 1) add(pts.splice(0), BODY); pts.length = 0; continue; } pts.push([mix(a[0], b[0], t) + i * mix(0.1, 0.055, t), y, thin * (i ? 0.45 : runs ? 0.65 + 0.2 * Math.sin(t * 9 - time * 40) : 0.85) * step(s + 0.3, s - 0.2, S.spout + t * (S.splash - S.spout))]); } if (pts.length > 1) add(pts, BODY); }
     // Rings, spreading as it sinks.
     const go = s - S.splash;
     if (go > -0.05) for (let i = 0; i < 4; i++) {

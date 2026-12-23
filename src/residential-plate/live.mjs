@@ -344,7 +344,7 @@ export async function pressPlate(root, spring, fallback) {
     if (flow < 0.003 && paused) flow = 0;
     clock += dt * flow;
     // The front of the water never waits for the reader: about 70 px a second on the screen, to the end of the route.
-    if (trip && c >= 0) {
+    if (trip && c >= 0 && flow > 0) {
       const v = trip.pose(trip.at(c), 0);
       front = Math.min(l.S.end + 8, Math.max(front, v.s) + dt * (flow / 0.28) * Math.min(4, Math.max(1.2, 70 / v.z)));
     }
@@ -395,10 +395,11 @@ export async function pressPlate(root, spring, fallback) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       try { const next = await cut(workerUrl, narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
-      const end = l.S.end;
+      const was = Object.values(l.S);
       l = layout(phone);
-      // The water keeps its place along the new route.
-      front *= l.S.end / end;
+      // The water keeps its place between the same two landmarks of the new route.
+      const now = Object.values(l.S), i = was.findIndex((s) => front < s);
+      front = i < 0 ? front - was.at(-1) + now.at(-1) : i ? now[i - 1] + ((front - was[i - 1]) * (now[i] - now[i - 1])) / (was[i] - was[i - 1]) : (front * now[0]) / was[0];
       lay();
       gl.bindBuffer(gl.ARRAY_BUFFER, lines);
       gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
