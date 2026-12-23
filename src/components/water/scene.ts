@@ -8,12 +8,12 @@ type CopperCanvas = HTMLCanvasElement & { sceneP?: number; sceneWater?: { level:
 interface Photo { box: HTMLElement; c: HTMLCanvasElement; top: number; height: number; w: number; h: number; k: number; asked: string; ready: string; near: boolean; seen: boolean; came: number; t: number; on: boolean; drawn: boolean }
 const PIXELS = 2.55e6;
 // In the order the visitor needs them.
-const PARTS = ["deep", "light", "metal", "side", "dry", "shape", "wet", "sheen", "tube", "hole"];
+const PARTS = ["deep", "light", "clear"];
 // How the photos bend: the slow swell and the chop on it (CSS px) at full scroll speed, and as a
 // photo comes into view; how long that lasts, and how slowly the water calms down after a scroll.
 const STIRRED = [4.2, 1.1], ENTER = [7.5, 1.8], ENTER_MS = 1400, CALM_MS = 480, STILL = 0.35;
 
-// Runs the water behind Services: under the surface, the fall, the drain. `fail` puts the still
+// Runs the water behind Services: under the surface, then the surface coming down and settling as the water clears. `fail` puts the still
 // version back.
 export async function mount(root: HTMLElement, fail: () => void) {
   const section = root.closest("section")!, canvas = root.querySelector("canvas")!, pin = root.querySelector<HTMLElement>(".water-pin")!,
@@ -173,7 +173,7 @@ export async function mount(root: HTMLElement, fail: () => void) {
   w.onerror = (e) => { console.warn("Water:", e.message); answer?.(false); stop(); };
 
   // In a window taller than Services the white heading is still on screen when the fall is due: hold
-  // the surface above it until the heading has left, then catch up while the water drains.
+  // the surface above it until the heading has left, then catch up while the water settles.
   function fall(place: number) {
     const from = Math.min(0.5, 1 - (moreBottom - titleBottom) / plateH);
     if (from <= -0.3 || place >= 0.62) return place;
@@ -222,8 +222,6 @@ export async function mount(root: HTMLElement, fail: () => void) {
       const m: Record<string, any> = picture(T, { w: stageW, h: stageH, inset }, {
         scale: Math.min(Math.max(1.5, Math.min(devicePixelRatio || 1, 2)), Math.sqrt((PIXELS - photoPixels) / (stageW * stageH))) * scale,
         phase, swell: 6 + 12 * energy, reach: (0.4 + 0.15 * sm(-0.25, 0.1, T)) * plateH, shift: plateH - stageH, t,
-        // Once the page takes the picture with it, the drain lags behind a little.
-        hang: 0.22 * plateH * (1 - Math.exp(-Math.max(0, stick - pinTop) / (0.3 * plateH))),
         join: past, soft: rising ? rise.soft : 0, glow: 0.7 * plateH + 0.55 * Math.max(0, past - cover - 0.6 * plateH), light: rising ? rise.light : past < cover && rise?.drawing ? 0 : 1,
       });
       // The photos on screen that are still under the surface.

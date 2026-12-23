@@ -1,9 +1,9 @@
 ---
 // The water behind Services: the visitor is under the surface that rose over the copper pipe, the
-// level falls past the lens, and the last of it turns down a drain on the pale floor Contact stands
-// on. One canvas, pinned with position: sticky behind the section's content; scene.ts draws it in a
+// surface comes down past the lens, and the water clears and settles over the pale floor Contact
+// stands on. One canvas, pinned with position: sticky behind the section's content; scene.ts draws it in a
 // worker. Without the scene (no script, reduced motion, no WebGL, forced colours, print) the section
-// ends in a still of the drain instead, and the extra scroll height is not added.
+// ends in a still of the settled water instead, and the extra scroll height is not added.
 import sceneUrl from "virtual:water-scene-url";
 import { minifyInlineJs } from "../../scripts/inline-bundle";
 
@@ -16,7 +16,7 @@ const boot = minifyInlineJs("water-boot", `(() => {
     started = true;
     if (!section.hasAttribute("data-wet")) return;
     const next = section.nextElementSibling, before = next.getBoundingClientRect().top, head = document.querySelector("header");
-    // Once the last of the Services content is off the top, the visitor is at the drain or past it.
+    // Once the last of the Services content is off the top, the visitor is at the settled water or past it.
     const past = section.querySelector(".svc-more").getBoundingClientRect().bottom <= (head ? head.getBoundingClientRect().bottom : 0);
     section.removeAttribute("data-wet");
     // The extra height goes back. Keep whatever the visitor is looking at where it is.
@@ -62,7 +62,7 @@ const boot = minifyInlineJs("water-boot", `(() => {
 ---
 <div class="water" data-water data-scene={sceneUrl} data-reveal="off" aria-hidden="true">
   <div class="water-pin"><canvas></canvas><i class="water-bar"></i></div>
-  <div class="water-still"><img src="/water/drain.webp" alt="" width="1100" height="460" loading="lazy" decoding="async" /></div>
+  <div class="water-still"><img src="/water/settled.webp" alt="" width="1880" height="300" loading="lazy" decoding="async" /></div>
 </div>
 <script is:inline set:html={boot}></script>
 
@@ -83,21 +83,15 @@ const boot = minifyInlineJs("water-boot", `(() => {
     background-repeat: no-repeat;
   }
 
-  /* Still version: the navy band ends in a wave, and the last of the water runs out from under it
-     to the drain in the pale floor. */
+  /* Still version: the navy water clears toward its foot, the pale floor Contact stands on. */
   :global(.svc-water) { --still-h: clamp(12rem, 10rem + 4vw, 14rem); padding-bottom: calc(var(--band-space) + var(--still-h)); }
-  .water-still { position: absolute; z-index: 0; inset: auto 0 0; height: var(--still-h); overflow: hidden; background: var(--sky-100); }
-  .water-still img { position: absolute; left: 50%; top: 1.5rem; translate: -50% 0; width: auto; height: calc(100% - 1.5rem); max-width: none; }
-  /* The wave matches --navy (#1b3556) in src/styles/global.css. */
-  .water-still::before {
-    content: ""; position: absolute; z-index: 1; inset: -1px 0 auto; height: 24px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath fill='%231b3556' d='M0 0H96V10C84 20.67 60 20.67 48 10S12 -0.67 0 10Z'/%3E%3C/svg%3E") 0 0 / 96px 24px repeat-x;
-  }
-  @media (forced-colors: active) { .water-still { background: Canvas; } .water-still::before { display: none; } }
+  .water-still { position: absolute; z-index: 0; inset: auto 0 0; height: var(--still-h); overflow: hidden; background: linear-gradient(var(--navy), #3f8cc6 38%, #8fc9ed 68%, var(--sky-100) 96%); }
+  .water-still img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 100%; mask-image: linear-gradient(transparent 12%, #000 62%); }
+  @media (forced-colors: active) { .water-still { background: Canvas; } .water-still img { display: none; } }
 
   /* The scene, or the wait for it. The script sets data-wet, and takes it away if the scene fails. */
   @media screen {
-    :global(.svc-water[data-wet]) { padding-bottom: calc(112svh + var(--band-space) + 3.5rem); }
+    :global(.svc-water[data-wet]) { padding-bottom: calc(62svh + var(--band-space) + 3.5rem); }
     :global(.svc-water[data-wet]) .water-pin { display: block; position: sticky; top: var(--sticky-h); height: calc(100lvh - var(--sticky-h)); z-index: 1; opacity: 0; transition: opacity 0.5s ease; }
     .water[data-live] .water-pin { opacity: 1; }
     /* While the band rises over the pipe, the picture stands still and the band's edge uncovers it. */

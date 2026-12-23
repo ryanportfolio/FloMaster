@@ -30,7 +30,12 @@ const callbackScript = await bundleInlineScript("callback-form.ts");
 <script is:inline set:html={callbackScript}></script>
 
 <style>
-  .cbf { border-top: 5px solid var(--sky); }
+  /* The blue edge is a plain shape behind a white one. The first time each is drawn, just as this form
+     scrolls into view, a border on one side of a rounded box holds Firefox for up to 90 ms, and a
+     gradient holds Chrome for about as long. */
+  .cbf { position: relative; isolation: isolate; padding-top: calc(var(--space-3) + 5px); background: var(--sky); }
+  .cbf::before { content: ""; position: absolute; z-index: -1; inset: 5px 0 0; border-radius: inherit; background: var(--surface-raised); }
+  @media (forced-colors: active) { .cbf { border-top: 5px solid; padding-top: var(--space-3); } .cbf::before { display: none; } }
   .cbf-h { font-size: var(--step-1); }
   .cbf-when { margin: 0.75rem 0 0; color: var(--ink-soft); }
   .cbf-when:empty { display: none; }
