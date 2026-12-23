@@ -18,7 +18,7 @@ interface Plan {
   D: number; S: number; path: (t: number) => Cam; ease: (x: number) => number;
   t0: number; m0: number; ms: number; ts: number; ls: number; end: number;
   labelsDone: boolean;
-  // Settle-time label anchors that differ from the base ones (the answer's city, the nearest water).
+  // Settle-time label anchors that differ from the base ones (the answer's city).
   alt: Map<Label, Pt>;
   // The settle region (box px, top and bottom) that must be in view before the glide starts.
   need: [number, number];

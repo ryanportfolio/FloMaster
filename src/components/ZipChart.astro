@@ -111,8 +111,8 @@ const labels: L[] = [
   }
   @media screen and (forced-colors: none) { .zc-soon .zc-water { background-image: none; } }
   /* The living water (sea.ts adds it once its first frame is ready) fades in over the plain one, also with
-     reduced motion: nothing moves, and without the fade it would snap in. */
-  .zc-tide { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease-in-out; }
+     reduced motion: nothing moves, and without the fade it would snap in. !important beats global.css there. */
+  .zc-tide { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease-in-out !important; }
   .has-tide .zc-tide { opacity: 1; }
   .has-tide .zc-water { will-change: auto; }
   /* On paper and in forced colours the plain chart. */
