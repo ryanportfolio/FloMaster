@@ -163,12 +163,12 @@ export async function pressPlate(root, spring, fallback) {
     head = document.querySelector(".site-header")?.offsetHeight || 0;
     const bar = document.querySelector(".sticky-bar"), foot = h - (bar && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
     const copy = rel(root.querySelector(".mouth-copy")), acts = rel(root.querySelector(".mouth-actions")), fee = rel(root.querySelector(".estimate")), order = rel(root.querySelector(".order-lines"));
-    const start = rel(root.querySelector(".last-order .register")), title = root.querySelector(".last-order h2 .cut-letter"), rows = [...title.getClientRects()], half = title.getBoundingClientRect();
-    order.top = start.top;
+    const title = root.querySelector(".last-order h2 .cut-letter"), rows = [...title.getClientRects()], half = title.getBoundingClientRect();
+    order.top = half.top - off;
     order.bottom = rel(root.querySelector(".order-foot")).bottom;
     // The last heading's first line is short; on a phone the picture may stand beside it.
     order.free = phone && rows.length > 1 ? (half.top + half.bottom) / 2 - off - 4 : order.top;
-    const short = Math.max(start.left + 190, rows[0].right) + 6;
+    const short = rows[0].right + 6;
     const services = [...root.querySelectorAll("[data-service]")].map((a) => { const r = rel(a.querySelector(".account-head")), b = rel(a.querySelector(".account-body")), left = Math.min(r.left, b.left), right = Math.max(r.right, b.right); return { left, right, top: r.top, bottom: b.bottom, side: phone || left + right < w ? -1 : 1 }; });
     const was = trip?.marks;
     trip = plan(l, { w, h, lead: top, head, foot, blocks: { actions: acts.bottom, fee, services, order } });
