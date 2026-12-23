@@ -103,7 +103,7 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], filling = false, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
   let c = -1, speed = 0, stop1 = -1, turned = 0, way = 1, chapter = 0, met = 0, since = 0, lift = false;
@@ -175,8 +175,9 @@ export async function pressPlate(root, spring, fallback) {
     // Same place in the new trip; a phone's address bar coming and going must not move the picture.
     // Both trips have the same views in the same order, so it keeps its place between the same two.
     if (was && c >= 0) {
-      const i = Math.min(was.length - 2, Math.max(0, was.findLastIndex((m) => m <= c + 1e-6))), part = (c - was[i]) / (was[i + 1] - was[i] || 1);
-      c = trip.marks[i] + part * (trip.marks[i + 1] - trip.marks[i]);
+      const same = (c) => { const i = Math.min(was.length - 2, Math.max(0, was.findLastIndex((m) => m <= c + 1e-6))), part = (c - was[i]) / (was[i + 1] - was[i] || 1); return trip.marks[i] + part * (trip.marks[i + 1] - trip.marks[i]); };
+      c = same(c);
+      for (const e of views) if (e) e.c = same(e.c);
     } else c = -1;
     stop1 = Math.min(stop1, trip.stops.length - 1);
     speed = Math.min(trip.pace, Math.max(-trip.pace, speed));
@@ -192,7 +193,7 @@ export async function pressPlate(root, spring, fallback) {
     const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h));
     aim(hold, now);
     if (c < 0) c = trip.stops[stop1].c;
-    const at = trip.at(c), v = trip.pose(at, hold);
+    const v = trip.pose(trip.at(c), hold);
     canvas.style.transform = `translate3d(0,${hold}px,0)`;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -203,7 +204,7 @@ export async function pressPlate(root, spring, fallback) {
       paint(v, pics, hold, -112, reveal);
       gl.enable(gl.SCISSOR_TEST);
       for (const o of pics) {
-        const p = trip.pose(Math.min(o.to, Math.max(o.from, at)), hold), q = l.point((p.s = fronts[o.i]));
+        const p = trip.pose(trip.at(views[o.i].c), hold), q = l.point((p.s = fronts[o.i]));
         p.x = w / 2 + (q[0] - p.cx) * p.z;
         p.y = h / 2 - (q[1] - p.cy) * p.z;
         p.at = q;
@@ -216,17 +217,21 @@ export async function pressPlate(root, spring, fallback) {
     api.frames++;
     if (!drawn) { drawn = true; root.classList.add("impressed"); }
   }
-  // The pictures on the screen. Water that has not been seen yet stands where the trip is.
+  // The pictures on the screen. One that has not been seen yet stands where the trip is.
   function seenNow(hold) {
     const s = trip.pose(trip.at(c), hold).s;
-    return trip.pictures.map((o, i) => ({ ...o, i, top: o.top - hold, bottom: o.bottom - hold, goal: Math.min(o.b, Math.max(o.a, s)) })).filter((o) => { const on = o.bottom > 0 && o.top < h; if (!on || fronts[o.i] === undefined) fronts[o.i] = o.goal; return on; }).slice(0, 3);
+    return trip.pictures.map((o, i) => ({ ...o, i, top: o.top - hold, bottom: o.bottom - hold, goal: Math.min(o.b, Math.max(o.a, s)), aim: Math.min(trip.to(o.to), Math.max(trip.to(o.from), c)) })).filter((o) => { const on = o.bottom > 0 && o.top < h; if (!on || !views[o.i]) { fronts[o.i] = o.goal; views[o.i] = { c: o.aim, speed: 0 }; } return on; }).slice(0, 3);
   }
-  // In a picture the water runs at the calm speed too, also when the trip has jumped ahead.
+  // A picture on the screen moves and fills at the calm speed too, also when the trip has jumped.
   function fill(dt) {
     filling = false;
     if (!phone) return;
     const hold = Math.min(Math.max(0, scroll - top), Math.max(0, extent - h));
+    const gain = trip.pace / 0.8;
     for (const o of seenNow(hold)) {
+      const e = views[o.i], far = o.aim - e.c;
+      if (Math.abs(far) <= trip.pace * dt * 1.5 + 0.5) { e.c = o.aim; e.speed = 0; }
+      else { e.speed += Math.max(-gain * dt, Math.min(gain * dt, Math.sign(far) * Math.min(trip.pace, Math.sqrt(1.6 * gain * Math.abs(far))) - e.speed)); e.c += e.speed * dt; filling = true; }
       const left = o.goal - fronts[o.i], go = Math.max(trip.pace / trip.pose(o.to, hold).z, Math.abs(left) / 1.2) * dt;
       if (Math.abs(left) <= go) fronts[o.i] = o.goal; else { fronts[o.i] += Math.sign(left) * go; filling = true; }
     }
@@ -372,6 +377,7 @@ export async function pressPlate(root, spring, fallback) {
       lift = false;
       reveal = born = way = 1;
       fronts = [];
+      views = [];
       turned = scroll - top;
     }
     measure();
