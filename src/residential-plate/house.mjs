@@ -734,21 +734,31 @@ export function draw(l) {
   }
 
   // ───────── Outside: tree, road, ground, sky ─────────
-  const scale = tall ? 0.62 : 1, top = 13.2 * (tall ? 1.35 : 1);
+  const scale = tall ? 0.62 : 1, top = tall ? 12.4 : 12, wide = tall ? 3.5 : 5.3, high = tall ? 4.9 : 4.6;
   {
-    const bx = X(74.6);
+    const bx = X(74.6), mid = bx + (tall ? 0.35 : 0);
     g.part("tree");
-    // Tree: broken leaf arcs in clumps, lit from the left; trunk with bark lines.
-    const clumps = [];
-    for (let i = 0; i < 17; i++) { const a = rnd(i + 200) * 6.28, q = Math.sqrt(rnd(i + 230)); clumps.push([bx + Math.cos(a) * q * 3.1 * scale, top + Math.sin(a) * q * 2.9 * (tall ? 1.1 : 1), (1.15 + 0.7 * rnd(i + 260)) * scale]); }
-    clumps.sort((p, q) => p[1] + p[0] * 0.2 - q[1] - q[0] * 0.2);
-    for (const [i, [cx, cy, r]] of clumps.entries()) {
-      for (let k = 0; k < 64; k++) { const a = rnd(k + i * 71) * 6.28, q = Math.sqrt(rnd(k * 3 + i * 57)) * r, x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q * 0.86, I = lit((x - bx) / (4.4 * scale) + ((x - cx) / r) * 0.5, (y - top) / 4.4 + ((y - cy) / r) * 0.5); if (I < 0.05 && k % 3) continue; const w = 0.2 * (0.7 + 0.6 * rnd(k)), pts = arc(x, y, w, w * 0.7, 0.05 + 0.2 * rnd(k + 5), 0.95, 5).map(([u, v]) => [u, v, 0.2 + 0.78 * I]); g.put(pts, { ink: leaf, d: k % 4 === 0 ? 0.9 : k % 2 ? 0.3 : 0.5 }); }
-      g.mask(ellipse(cx, cy, r * 0.88, r * 0.74, 18), 0);
+    // Tree: a round crown built of leaf clumps, the nearest ones low in the middle, on a trunk that
+    // forks into it. Each clump has a rim that holds its shape at a distance and leaves for close by.
+    const clumps = [[0.05, -0.34, 0.4], [-0.44, -0.4, 0.34], [0.5, -0.42, 0.33], [-0.24, 0.1, 0.4], [0.3, 0.08, 0.41], [-0.7, -0.12, 0.31], [0.74, -0.14, 0.29], [-0.56, 0.32, 0.33], [0.6, 0.34, 0.32], [0.04, 0.46, 0.38], [-0.28, 0.68, 0.29], [0.33, 0.7, 0.28]];
+    for (const [n, [u, v, k]] of clumps.entries()) {
+      const cx = mid + u * wide, cy = top + v * high, rx = k * wide, ry = k * high * 0.86, bump = (a) => 1 + 0.07 * Math.sin(a * 5 + n * 1.7) + 0.05 * noise(a * 2.2 + n * 3.1, 207), rim = [];
+      const light = (x, y) => lit((x - mid) / wide * 0.75 + ((x - cx) / rx) * 0.5, (y - top) / high * 0.75 + ((y - cy) / ry) * 0.5);
+      for (let q = 0; q <= 40; q++) { const a = (q / 40) * Math.PI * 2, x = cx + Math.cos(a) * rx * bump(a), y = cy + Math.sin(a) * ry * bump(a); rim.push([x, y, noise(a * 3.4 + n * 5.3, 208) > 0.42 ? 0 : 0.16 + 0.8 * light(x, y) * step(-1.6, 0.25, Math.sin(a))]); }
+      g.put(rim, { ink: leaf });
+      for (let q = 0; q < 90; q++) {
+        const a = rnd(q + n * 71) * 6.28, d = Math.sqrt(rnd(q * 3 + n * 57)) * 0.9, x = cx + Math.cos(a) * d * rx, y = cy + Math.sin(a) * d * ry, I = light(x, y);
+        if (I < 0.12 && q % 2) continue;
+        const far = q % 9 === 0, r = far ? 0.42 : 0.2 * (0.7 + 0.6 * rnd(q));
+        g.put(arc(x, y, r, r * 0.6, 0.08 + 0.2 * rnd(q + 5), 0.92, 6).map(([m, o]) => [m, o, 0.2 + 0.62 * I]), { ink: leaf, d: far ? 1.1 : q % 4 === 0 ? 0.6 : q % 2 ? 0.24 : 0.36 });
+      }
+      g.mask(Array.from({ length: 24 }, (_, q) => { const a = (q / 24) * Math.PI * 2; return [cx + Math.cos(a) * rx * bump(a), cy + Math.sin(a) * ry * bump(a)]; }), 0);
     }
-    const tw = 0.62 * scale, trunk = [[bx - tw * 1.5, 0], [bx - tw * 0.85, 2.2], [bx - tw * 0.7, top - 0.6], [bx + tw * 0.7, top - 0.6], [bx + tw * 0.9, 2.2], [bx + tw * 1.7, 0]];
+    const tw = tall ? 0.5 : 0.72, fork = top - high * 1.02, limb = (x0, y0, x1, y1, w) => { const e = [[x0 - w, y0], [x1 - w * 0.55, y1], [x1 + w * 0.55, y1], [x0 + w, y0]]; g.line(e.slice(0, 2), 0.75, { ink: wood }); g.line(e.slice(2), 0.45, { ink: wood }); g.mask(e); };
+    const trunk = [[bx - tw * 2, 0], [bx - tw * 1.2, 0.7], [bx - tw, 2.2], [bx - tw * 0.86, fork], [bx + tw * 0.86, fork], [bx + tw, 2.2], [bx + tw * 1.25, 0.7], [bx + tw * 2.2, 0]];
     g.hatch(trunk, { ang: 90, d: 0.085, max: 2, ink: wood, wob: 0.14, freq: 0.9, gap: 0.24, seed: 201, tone: (x, y, i) => (noise(y * 0.9 + i * 4.7, 202) > 0.25 ? 0 : 0.15 + 0.75 * Math.max(0, lit((x - bx) / tw * 0.8, 0) - 0.3)) });
-    g.line(trunk.slice(0, 3), 0.8, { ink: wood }); g.line(trunk.slice(3), 0.5, { ink: wood }); g.mask(trunk);
+    g.line(trunk.slice(0, 4), 0.8, { ink: wood }); g.line(trunk.slice(4), 0.5, { ink: wood }); g.mask(trunk);
+    limb(bx - tw * 0.4, fork - 0.1, mid - wide * 0.52, top - high * 0.5, tw * 0.46); limb(bx + tw * 0.45, fork - 0.1, mid + wide * 0.52, top - high * 0.48, tw * 0.44); limb(bx, fork - 0.1, mid + 0.1, top - high * 0.4, tw * 0.5);
     // Its roots, down past the water line to the sewer joint.
     g.part("roots");
     const [jx, jy] = l.point(S.root), root = (pts, w) => { const t2 = trace(pts, 0.8, 0.25); for (const o of [-1, -0.2, 0.55]) g.put(t2.map((q) => { const e = w * (1 - (q[4] / t2.len) * 0.75) * 0.5; return [q[0] + q[2] * o * e + 0.06 * noise(q[4] * 1.3 + o, 203), q[1] + q[3] * o * e, 0.85 - 0.4 * (o + 1) * 0.5]; }), { ink: leaf, d: o === -1 ? 99 : 0.5 }); };
@@ -814,7 +824,7 @@ export function draw(l) {
     g.part();
     const sky = [[X(-12), 1], [X(112), 1], [X(112), Y(57)], [X(-12), Y(57)]];
     // Leave air around the house and tree so their edges read.
-    g.mask([P(-1.6, 0), P(-1.6, 23), P(20, 30.4), P(20, 41.4), P(44, 55.4), P(68, 41.4), P(68, 0)], 0.5); g.mask(ellipse(X(74.6), top, 3.6 * scale, 3.6 * scale, 24), 0.1);
+    g.mask([P(-1.6, 0), P(-1.6, 23), P(20, 30.4), P(20, 41.4), P(44, 55.4), P(68, 41.4), P(68, 0)], 0.5); g.mask(ellipse(X(74.6) + (tall ? 0.35 : 0), top, wide * 1.02, high * 1.02, 24), 0.1);
     g.hatch(sky, { ang: 0, d: tall ? 0.36 : 0.22, max: 3, ink: far, gap: 0.8, seed: 240, wob: 0.12, freq: 0.1, tone: (x, y, i) => { const h = y / Y(57), c = noise2(x * 0.075 + 3, y * 0.17, 241) + 0.45 * noise2(x * 0.21, y * 0.4, 242), away = Math.max(X(-1.6) - x, x - X(68)), clear = y > Y(41) || away > 0.4 + 3.4 * rnd(i * 7 + 1) ? 1 : 0, gust = step(-0.5, 0.15, noise(x * 0.24 + i * 9.1, 249)), v = clear * gust * step(0.08, 0.72, c + 0.7 * (rnd(i * 5 + 3) - 0.5) + 0.25 * noise(x * 0.5 + i * 3.7, 248)) * step(0.06, 0.3, h) * step(1, 0.72, h) * sides(x); return 0.56 * v; } });
   }
   return g;
