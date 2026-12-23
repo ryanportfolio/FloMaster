@@ -520,31 +520,6 @@
   font-size: 1px;
   letter-spacing: 0;
 }
-.plate-names {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 100vh;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-.plate-names span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  opacity: 0;
-  font: italic 500 0.82rem/20px var(--font-slab);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  color: #f0e4c9;
-  text-shadow: 0 0 3px #12233a, 0 0 3px #12233a, 0 0 5px #12233a, 0 0 7px #12233a;
-}
-.plate-names .on {
-  visibility: visible;
-  opacity: 0.86;
-  transition: opacity 0.35s;
-}
 @media (min-width: 851px) {
   .mouth {
     min-height: calc(100vh - var(--sticky-h) - 2.4rem);
@@ -815,8 +790,7 @@ html:not(.press-ready) .last-order {
 
 /* On paper and in forced colours the still drawings stand in, in one ink. */
 @media (forced-colors: active), print {
-  .plate-impression,
-  .plate-names {
+  .plate-impression {
     display: none !important;
   }
   .pressure-print .mouth,

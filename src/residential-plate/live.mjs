@@ -2,7 +2,6 @@
 // says where the picture should go; it travels there at its own calm speed. A frame is drawn only
 // while the page or the picture moves (or for a moment after, while the water settles).
 import { layout } from "./plan.mjs";
-import { labels } from "./labels.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
 import { FLOATS, write } from "./segment.mjs";
@@ -103,7 +102,7 @@ export async function pressPlate(root, spring, fallback) {
     gl.vertexAttribPointer(4, 3, gl.FLOAT, false, st, o + 44);
   };
 
-  let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], names = [], head = 0, weights = new Float32Array(48);
+  let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
   let scroll = -spring.y.get(), reveal = 0, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
@@ -150,13 +149,6 @@ export async function pressPlate(root, spring, fallback) {
     c = Math.min(stops.at(-1).c, Math.max(0, c));
     stir = Math.max(stir, Math.abs(speed) / pace);
   }
-  const plaque = root.querySelector(".plate-names");
-  const tag = () => {
-    plaque.replaceChildren();
-    names = labels(l).map(([text, x, y, side, part, from = phone ? 24 : 40]) => { const e = document.createElement("span"); e.textContent = text; e.dataset.side = side; plaque.append(e); return { e, x, y, side, from, part: sheet.parts.findIndex((p) => p.name === part), on: false, w: 0 }; });
-    for (const n of names) n.w = n.e.offsetWidth;
-  };
-
   function measure() {
     const box = root.getBoundingClientRect(), off = box.top;
     // A minimised window has no size to plan for.
@@ -201,7 +193,7 @@ export async function pressPlate(root, spring, fallback) {
     aim(hold, now);
     if (c < 0) c = trip.stops[stop1].c;
     const v = trip.pose(trip.at(c), hold);
-    canvas.style.transform = plaque.style.transform = `translate3d(0,${hold}px,0)`;
+    canvas.style.transform = `translate3d(0,${hold}px,0)`;
     // Beside the words of a phone there is room for the pipe only: what lies mostly outside a
     // picture is left out there.
     const shown = v.show, keep = (name) => shown.reduce((a, o) => (o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
@@ -274,17 +266,6 @@ export async function pressPlate(root, spring, fallback) {
       from(0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
-    // Part names: only at reading distance and only on bare sheet.
-    // A part that has sunk into the page near the words gets no name.
-    const room = phone ? 40 : 100;
-    for (const a of names) {
-      const px = w / 2 + (a.x - v.cx) * v.z, py = h / 2 - (a.y - v.cy) * v.z, left = a.side === "l" ? px - a.w - 8 : a.side === "r" ? px + 8 : px - a.w / 2, topY = a.side === "t" ? py - 24 : a.side === "b" ? py + 4 : py - 10;
-      const free = (x0, y0, x1, y1) => !blocks.some((b) => x0 < b[2] && x1 > b[0] && y0 < b[3] - hold && y1 > b[1] - hold), seenPart = a.part < 0 || weights[a.part] > 0.9;
-      const framed = !phone || shown.some((o) => o.on > 0.9 && topY > o.top + 4 && topY + 20 < o.bottom - 4 && py > o.top && py < o.bottom);
-      const show = reveal > 0.9 && v.z > a.from && seenPart && framed && px > 20 && px < w - 20 && left > 6 && left + a.w < w - 6 && topY > head + 6 && topY < h - 30 && Math.hypot(Math.max(left - v.x, 0, v.x - left - a.w), py - v.y) > d.r * v.z * 1.8 + 12 && free(left - 20, topY - 10, left + a.w + 20, topY + 30) && free(px - room, py - room * 0.65, px + room, py + room * 0.65);
-      if (show !== a.on) { a.on = show; a.e.className = show ? "on" : ""; }
-      if (show) a.e.style.transform = `translate(${left.toFixed(1)}px,${topY.toFixed(1)}px)`;
-    }
     spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
     api.frames++;
     if (!drawn) { drawn = true; root.classList.add("impressed"); }
@@ -327,7 +308,6 @@ export async function pressPlate(root, spring, fallback) {
     off();
     watch.disconnect();
     sight.disconnect();
-    plaque.replaceChildren();
     delete window.oneDrop;
   }
   let shape = 0;
@@ -345,7 +325,6 @@ export async function pressPlate(root, spring, fallback) {
       trip = null;
       c = -1;
       gl.clear(gl.COLOR_BUFFER_BIT);
-      for (const a of names) { a.on = false; a.e.className = ""; }
       try { const next = await cut(workerUrl, narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
       l = layout(phone);
@@ -357,7 +336,6 @@ export async function pressPlate(root, spring, fallback) {
       lift = false;
       reveal = way = 1;
       turned = scroll - top;
-      tag();
     }
     measure();
     frame(performance.now());
@@ -376,7 +354,6 @@ export async function pressPlate(root, spring, fallback) {
     wake();
   }, on);
   lay();
-  tag();
   measure();
   if (scroll > innerHeight * 0.4) reveal = 1;
   watch.observe(root);
