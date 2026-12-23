@@ -12,7 +12,7 @@ type MarkKind = "ring-solid" | "ring-dashed" | "dot" | "none";
 type Box = [number, number, number, number];
 type Pt = [number, number];
 interface Answer { kind: Kind; zip: string; city: string }
-interface Label { id: string; el: SVGSVGElement; g: SVGGElement; bx: number; by: number; x: number; y: number; zoom: boolean; city: string; box: Box; op: number; from: number; to: number; ends: Pt[] }
+interface Label { id: string; el: SVGSVGElement; g: SVGGElement; bx: number; by: number; x: number; y: number; city: string; box: Box; op: number; from: number; to: number; ends: Pt[] }
 interface Plan {
   a: Answer; mark: MarkKind; pt: number[] | null; to: Cam; redraw: boolean; armed: boolean; pending?: boolean;
   D: number; S: number; path: (t: number) => Cam; ease: (x: number) => number;
@@ -29,8 +29,8 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const inBox = (b: Box, W: number, H: number, i: number) => b[0] >= i && b[1] >= i && b[2] <= W - i && b[3] <= H - i;
 
-/** What the sea needs from the chart: the view, the names on the water, and when it moves. */
-export interface Chart { view(): View; names(): number[][]; busy(): boolean; onPaint(f: () => void): void }
+/** What the sea needs from the chart: the view, and when it moves. */
+export interface Chart { view(): View; busy(): boolean; onPaint(f: () => void): void }
 
 export function initChart(root: HTMLElement): Chart {
   const camG = root.querySelector<SVGGElement>("[data-cam-g]")!;
@@ -40,7 +40,6 @@ export function initChart(root: HTMLElement): Chart {
   const draw = root.querySelector<SVGPathElement>("[data-draw]")!;
   const tag = root.querySelector<HTMLElement>("[data-tag]")!;
   const ghost = root.querySelector<HTMLElement>("[data-ghost]")!;
-  const credit = root.querySelector<HTMLElement>(".zc-credit")!;
   const wrap = root.parentElement!;
   const factTag = wrap.querySelector<HTMLElement>(".zc-fact .fact-tag");
   const neighbours = root.querySelector<SVGPathElement>(".zc-nb")!;
@@ -54,10 +53,8 @@ export function initChart(root: HTMLElement): Chart {
 
   const labels: Label[] = [...root.querySelectorAll<SVGSVGElement>("[data-lbl]")].map((el) => {
     const [x, y] = el.dataset.a!.split(",").map(Number);
-    const op = el.hasAttribute("data-zoom") ? 0 : 1;
-    return { id: el.dataset.lbl!, el, g: el.querySelector("g")!, bx: x, by: y, x, y, zoom: op === 0, city: el.dataset.c || "", box: [0, 0, 0, 0], op, from: op, to: op, ends: [] };
+    return { id: el.dataset.lbl!, el, g: el.querySelector("g")!, bx: x, by: y, x, y, city: el.dataset.c || "", box: [0, 0, 0, 0], op: 1, from: 1, to: 1, ends: [] };
   });
-  const restSet = new Set(labels.filter((l) => !l.zoom));
 
   let W = 0, H = 0, tx0 = 0, ty0 = 0, ox = 0, oy = 0;
   let cam: Cam = [...REST] as Cam;
@@ -71,8 +68,8 @@ export function initChart(root: HTMLElement): Chart {
   let ghostOp = 0, ghostFrom = 0, ghostT0 = -1;
   // A pending answer fades the old mark out at once, without a glide.
   let outT0 = -1, outFrom = 0;
-  // The credit gives way to a tag placed over it; the Fact tag (tags on) is kept clear of labels and marks.
-  let creditBox: Box = [0, 0, 0, 0], creditHit = false, factBox: Box | null = null, factW = 0, factH = 0;
+  // The Fact tag (tags on) is kept clear of labels and marks.
+  let factBox: Box | null = null, factW = 0, factH = 0;
   let resolveSettled: (v: unknown) => void = () => {};
   let painted: () => void = () => {};
 
@@ -97,12 +94,10 @@ export function initChart(root: HTMLElement): Chart {
     labels.forEach((l) => {
       const r = l.g.getBBox(), text = l.g.querySelector("text")!, b = text.getBBox(), turn = l.g.getCTM()!.inverse().multiply(text.getCTM()!);
       l.box = [r.x, r.y, r.x + r.width, r.y + r.height];
-      // The corners of the letters themselves, turned with the name (a river's name runs along it).
+      // The corners of the letters themselves.
       l.ends = [[b.x, b.y + 3], [b.x + b.width, b.y + 3], [b.x + b.width, b.y + b.height - 3], [b.x, b.y + b.height - 3]].map(([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(turn); return [q.x, q.y]; });
     });
     if (tagOn) { tagW = tag.offsetWidth; tagH = tag.offsetHeight; }
-    const cb = credit.getBoundingClientRect();
-    creditBox = [cb.left - b.left - 2, cb.top - b.top - 2, cb.right - b.left + 2, cb.bottom - b.top + 2];
     const on = factTag && document.documentElement.classList.contains("tags-on");
     factW = on ? factTag!.offsetWidth : 0; factH = on ? factTag!.offsetHeight : 0;
     setFact(wrap.classList.contains("fact-low"));
@@ -133,7 +128,6 @@ export function initChart(root: HTMLElement): Chart {
     markG.classList.toggle("drawn", drawOff <= 0);
     tag.style.opacity = String(tagOp);
     ghost.style.opacity = String(ghostOp);
-    credit.style.opacity = creditHit ? String(1 - tagOp) : "";
     // The living water is drawn here, in the same frame as the land above it.
     painted();
   }
@@ -169,15 +163,14 @@ export function initChart(root: HTMLElement): Chart {
   const full = (c: Cam) => c[2] >= 700;
   const ownLabel = (p: Plan) => (p.a.city ? labels.find((l) => l.city === p.a.city) : undefined);
 
-  // A name on the water must stand clear of land, and Williamsburg, which has no shape of its own
-  // here, on land. At a size where a name can't, it is left out.
+  // Williamsburg, which has no shape of its own here, must stand on land. At a size where its name
+  // can't, it is left out.
   function sited(l: Label, c: Cam, at: Pt) {
-    const land = !!l.city;
-    if (land ? cityPath.has(l.city) : !l.id.startsWith("water")) return true;
-    const [sx, sy] = screen(at, c), [a, b, e, d] = l.ends, tight = land ? 1.5 : 0, n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
+    if (!l.city || cityPath.has(l.city)) return true;
+    const [sx, sy] = screen(at, c), [a, b, e, d] = l.ends, tight = 1.5, n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9));
     for (let i = 0; i <= n; i++) for (const [p, q] of [[a, b], [d, e]]) {
       const w = world([sx + p[0] + ((q[0] - p[0]) * i) / n, sy + p[1] + ((q[1] - p[1]) * i) / n + (p === a ? tight : -tight)], c);
-      if ((fills(neighbours, w) || [...cityPath.values()].some((s) => fills(s, w))) !== land) return false;
+      if (!fills(neighbours, w) && ![...cityPath.values()].some((s) => fills(s, w))) return false;
     }
     return true;
   }
@@ -186,10 +179,6 @@ export function initChart(root: HTMLElement): Chart {
   const RING: Pt[] = [];
   for (const d of [30, 44, 60, 78, 98, 120]) for (const a of [90, 270, 60, 120, 240, 300, 30, 150, 210, 330, 0, 180]) RING.push([Math.cos((a * Math.PI) / 180) * d * 1.6, Math.sin((a * Math.PI) / 180) * d]);
 
-  // A river's second place, for a view that leaves out its first.
-  function placeRivers(p: Plan) {
-    for (const l of labels) if (l.el.dataset.b && !inBox(labelBox(l, p.to, p, [l.bx, l.by]), W, H, 4)) p.alt.set(l, l.el.dataset.b.split(",").map(Number) as Pt);
-  }
   // The answer's city is always named at the settle: at its usual anchor when that is in view and
   // clear of the mark, else at the nearest spot around the mark that lies inside the city.
   function placeOwn(p: Plan) {
@@ -202,7 +191,7 @@ export function initChart(root: HTMLElement): Chart {
       return;
     }
     const mb = markBoxOf(p, 3);
-    const ok = (at: Pt) => { const b = labelBox(own, p.to, p, at); return inBox(b, W, H, 6) && !(mb && hit(b, mb)) && !(factBox && hit(b, factBox)) && !hit(b, creditBox); };
+    const ok = (at: Pt) => { const b = labelBox(own, p.to, p, at); return inBox(b, W, H, 6) && !(mb && hit(b, mb)) && !(factBox && hit(b, factBox)); };
     if (ok([own.bx, own.by])) return;
     const [mx, my] = screen(p.pt!, p.to);
     for (const [dx, dy] of RING) {
@@ -226,7 +215,7 @@ export function initChart(root: HTMLElement): Chart {
     placeTag(p);
   }
   // Right of the mark, else left of it (spec section 8). When that would cover the mark, a label the
-  // settled view shows, or the credit, the tag tries above and below the mark, then the top and the
+  // settled view shows, the tag tries above and below the mark, then the top and the
   // bottom of the chart, and takes the place that covers least (the answer's own city counts most).
   // While a phone's sticky bar is shown the bottom spot costs more than hiding two names: a tag there
   // is under the bar until the whole chart is scrolled into view.
@@ -253,12 +242,11 @@ export function initChart(root: HTMLElement): Chart {
     for (const [sx, sy, extra] of spots) {
       const x = Math.min(W - 8 - tagW, Math.max(8, sx)), y = Math.min(H - 8 - tagH, Math.max(8, sy));
       const t: Box = [x - 2, y - 2, x + tagW + 2, y + tagH + 2];
-      let cost = extra + (short && (y < v0 || y + tagH > v1) ? 500 : 0) + (markBox && hit(t, markBox) ? 1000 : 0) + (hit(t, creditBox) ? 1 : 0) + (factBox && hit(t, factBox) ? 1000 : 0);
+      let cost = extra + (short && (y < v0 || y + tagH > v1) ? 500 : 0) + (markBox && hit(t, markBox) ? 1000 : 0) + (factBox && hit(t, factBox) ? 1000 : 0);
       want.forEach((l, i) => { if (hit(t, lbl[i])) cost += l.city && l.city === p.a.city ? 200 : full(p.to) ? 50 : 10; });
       if (cost < best) { best = cost; tagX = x; tagY = y; }
       if (cost === 0) break;
     }
-    creditHit = hit([tagX, tagY, tagX + tagW, tagY + tagH], creditBox);
     tag.style.transform = `translate(${tagX.toFixed(1)}px,${tagY.toFixed(1)}px)`;
   }
   // Everything a settle shows that must be in view: the mark and the tag (box px, top and bottom).
@@ -269,7 +257,7 @@ export function initChart(root: HTMLElement): Chart {
   // Positions for a planned settle, worked out with the answer (no layout reads in the glide).
   function layoutPlan(p: Plan) {
     p.alt = new Map(); p.W = W;
-    placeOwn(p); placeRivers(p);
+    placeOwn(p);
     writeTag(p);
     settleRegion(p);
   }
@@ -286,25 +274,23 @@ export function initChart(root: HTMLElement): Chart {
     const own = (l: Label) => !!l.city && l.city === p.a.city;
     const clear = (l: Label) => sited(l, c, anchorOf(l, p));
     let cand: Label[];
-    if (full(c)) cand = [...restSet];
+    if (full(c)) cand = [...labels];
     else {
       let cities = labels.filter((l) => l.city && inside(l, 8)).sort((a, b) => Number(own(b)) - Number(own(a)) || dist(a) - dist(b));
       if (!wide.matches) cities = cities.slice(0, 2);
       cand = [...cities, ...labels.filter((l) => !l.city && inside(l, 0))];
     }
-    // Water names stay at their own anchors (on their own water) and give way when they collide.
-    const rank = (l: Label) => (own(l) ? 0 : l.city ? 1 : l.id.startsWith("shield") ? 2 : 3);
+    const rank = (l: Label) => (own(l) ? 0 : l.city ? 1 : 2);
     return cand.filter(clear).sort((a, b) => rank(a) - rank(b));
   }
   function labelSet(c: Cam, p: Plan | null): Set<Label> {
-    // Before an answer every covered city keeps its name; only a name on the water may be left out.
-    if (!p) return new Set([...restSet].filter((l) => l.city || sited(l, c, [l.bx, l.by])));
+    // Before an answer every covered city keeps its name.
+    if (!p) return new Set(labels);
     const out = new Set<Label>(), taken: Box[] = [];
     const mb = markBoxOf(p, 3);
     if (mb) taken.push(mb);
     if (tagOn && p.a.kind !== "bad") taken.push(tagBox()); // boxes inflated 2 px on both sides
     if (factBox) taken.push(factBox);
-    if (!creditHit) taken.push(creditBox);
     for (const l of wanted(c, p)) {
       const b = labelBox(l, c, p);
       if (taken.some((t) => hit(t, b))) continue;
@@ -603,7 +589,7 @@ export function initChart(root: HTMLElement): Chart {
     else snapLabels(labelSet(cam, null));
     paint();
   });
-  sizes.observe(root); sizes.observe(credit); // the credit grows when the tide comes on
+  sizes.observe(root);
   document.fonts?.ready.then(measure);
   // Tags on or off (prototype review bar): measure the Fact tag again and keep it clear.
   new MutationObserver(() => {
@@ -614,20 +600,14 @@ export function initChart(root: HTMLElement): Chart {
   const early = (root as HTMLElement & { zcLast?: Answer }).zcLast;
   if (early) { measure(); answer(early); }
   return {
-    // Every name on show, the mark, the tag and the credit, where they are drawn right now.
+    // Every name on show, the mark and the tag, where they are drawn right now.
     view() {
-      const boxes: Box[] = creditHit ? [] : [creditBox];
+      const boxes: Box[] = [];
       for (const l of labels) if (l.op > 0) { const [x, y] = screen([l.x, l.y], cam); boxes.push([x + l.box[0], y + l.box[1], x + l.box[2], y + l.box[3]]); }
       if (markPt && markOp > 0) { const [x, y] = screen(markPt, cam), r = radius(); boxes.push([x - r, y - r, x + r, y + r]); }
       if (tagOn && tagOp > 0) boxes.push(tagBox());
       return { cam, W, H, boxes };
     },
-    names: () => labels.filter((l) => l.op > 0 && l.id.startsWith("water")).map((l) => {
-      const [x, y] = screen([l.x, l.y], cam), [a, b, c, d] = l.ends, half = Math.hypot(d[0] - a[0], d[1] - a[1]) / 2, far = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(0.5, half / far);
-      const mid = (p: Pt, q: Pt, r: Pt, s: Pt) => [0, 1].map((i) => ((p[i] + q[i]) / 2) * (1 - t) + ((r[i] + s[i]) / 2) * t);
-      const [x0, y0] = mid(a, d, b, c), [x1, y1] = mid(b, c, a, d);
-      return [x + x0, y + y0, x + x1, y + y1, half * l.op];
-    }),
     busy: () => raf !== 0,
     onPaint: (f) => { painted = f; },
   };

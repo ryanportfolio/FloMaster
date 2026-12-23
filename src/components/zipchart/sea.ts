@@ -1,65 +1,47 @@
 // Moves the sea on the chart by itself: the water stands at the predicted level for this moment
-// (tide.ts) and never stops moving. When the chart comes into view the day so far runs past once,
-// midnight to now. A ZIP answer comes first and ends that at once. States (data-tide-state): arrive,
-// now, off (no prediction for this date); not set while the water waits, already at the present level.
-import { height, rate, midnight, known } from "./tide";
+// (tide.ts) and never stops moving. It fades in over flat navy, already at the present level. States
+// (data-tide-state): now, off (no prediction for this date); not set while the water is being made.
+import { height, rate, known } from "./tide";
 import type { Chart } from "./chart";
 import type { Field } from "./field";
 import { makeWater, type Water } from "./water";
 
 const HOUR = 3600e3;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const ease = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 // Feet to the waterline's place: 0 at the shoreline (an ordinary high), 1 at the lowest water.
 const lineOf = (ft: number) => clamp((2.2 - ft) / 3.1, 0, 1) ** 1.1;
 const flowOf = (ms: number) => clamp(rate(ms) / 0.65, -1, 1);
 
 export function initSea(root: HTMLElement, chart: Chart) {
   const ds = root.dataset, stats = ((window as unknown as { __tide: { frames: number } }).__tide = { frames: 0 });
-  if (!known(Date.now())) { ds.tideState = "off"; return; }
+  if (!known(Date.now())) { ds.tideState = "off"; root.classList.remove("zc-soon"); return; }
   const rm = matchMedia("(prefers-reduced-motion: reduce)");
-  let water: Water | null = null, near = false, seen = false, whole = false, fresh = true, answered = !!(root as HTMLElement & { zcLast?: unknown }).zcLast;
-  let raf = 0, last = 0, drawn = 0, drawnFt = 0, noted = 0;
-  // The moment shown and the level drawn. The level can lag the moment for a blink: it never jumps.
+  let water: Water | null = null, near = false, seen = false;
+  let raf = 0, last = 0, drawn = 0, noted = 0;
+  // The moment shown and the level drawn.
   let t = Date.now(), ft = height(t), wet = 0, wetAt = 0, ride = 0, drift = 0, clock = 40;
-  // The run through the day: when it began, how long it takes, where the level stood, and midnight.
-  let run: { t0: number; ms: number; from: number; day: number } | null = null;
 
-  function note(state?: "arrive" | "now") {
-    if (state) ds.tideState = state;
+  function note() {
     ds.tideT = String(Math.round(t)); ds.tideFt = ft.toFixed(3);
   }
   function draw() {
     if (!water) return;
     // Sand the water left within the last two and a half hours is still damp.
     if (Math.abs(t - wetAt) > HOUR / 15) { wetAt = t; wet = 1; for (let i = 0; i <= 5; i++) wet = Math.min(wet, lineOf(height(t - i * 0.5 * HOUR))); }
-    water.draw(chart.view(), { line: lineOf(ft), wet: Math.min(wet, lineOf(ft)), flow: flowOf(t), drift, ride, clock, names: chart.names() });
-    drawnFt = ft; stats.frames++;
+    water.draw(chart.view(), { line: lineOf(ft), wet: Math.min(wet, lineOf(ft)), flow: flowOf(t), drift, ride, clock });
+    stats.frames++;
   }
   function tick(ts: number) {
     raf = 0;
     const dt = clamp((ts - last) / 1000, 0, 0.1), was = ft;
-    last = ts;
-    let hurry = 1;
-    if (run) {
-      // First the level eases from now to midnight's, then the day runs, then it is now.
-      const x = clamp((ts - run.t0) / run.ms, 0, 1), go = ease((x - 0.16) / 0.84), into = ease(x / 0.24);
-      t = run.day + (Date.now() - run.day) * go;
-      ft = run.from + (height(t) - run.from) * into;
-      hurry = 1 + 2.5 * into * (1 - x);
-      if (x >= 1) { run = null; note("now"); } else note();
-    } else {
-      t = Date.now();
-      const to = height(t);
-      ft = Math.abs(to - ft) < 0.002 ? to : ft + (to - ft) * (1 - Math.exp(-dt / 0.05));
-      if (ts - noted > 5000 || Math.abs(ft - was) > 0.002) { noted = ts; note(); }
-    }
+    last = ts; t = Date.now(); ft = height(t);
+    if (ts - noted > 5000) { noted = ts; note(); }
     // The strokes' way is added up at each frame's own zoom, so a glide does not throw them about.
     const flow = flowOf(t), v = chart.view();
-    clock += dt; if (v.W) drift += (flow * dt * 15 * hurry * v.cam[2]) / (3 * v.W); ride += flow * dt * 0.2 + (ft - was) * 0.5;
+    clock += dt; if (v.W) drift += (flow * dt * 15 * v.cam[2]) / (3 * v.W); ride += flow * dt * 0.2 + (ft - was) * 0.5;
     // At rest things move a few px a second: 30 drawings a second show that as well as 60. While the
     // chart itself moves, it asks for the drawing in the same frame as the land.
-    if (!chart.busy() && (run || Math.abs(ft - drawnFt) > 0.003 || ts - drawn > 30)) { drawn = ts; draw(); }
+    if (!chart.busy() && ts - drawn > 30) { drawn = ts; draw(); }
     wake();
   }
   const moving = () => !!water && seen && !document.hidden && !rm.matches;
@@ -67,25 +49,12 @@ export function initSea(root: HTMLElement, chart: Chart) {
   /** Out of sight, or without motion: at the present, drawn once if any of it shows. */
   function still() {
     if (raf) cancelAnimationFrame(raf);
-    raf = 0; run = null; t = Date.now(); ft = height(t);
-    note(water && (rm.matches || !fresh) ? "now" : undefined);
+    raf = 0; t = Date.now(); ft = height(t); note();
     if (near && !document.hidden) draw();
   }
-  function arrive() {
-    if (!moving() || !whole || !fresh || run) return;
-    fresh = false;
-    if (answered) { note("now"); return; }
-    const day = midnight(Date.now());
-    last = performance.now();
-    run = { t0: last, ms: 2300 + 650 * ((Date.now() - day) / (24 * HOUR)), from: ft, day };
-    note("arrive"); wake();
-  }
+  /** Goes on moving from the present, after a time out of sight. */
+  function go() { last = performance.now(); t = Date.now(); ft = height(t); note(); wake(); }
 
-  root.addEventListener("zc:answer", () => {
-    answered = true;
-    // The level is at the present in a quarter of a second, before the view has moved far.
-    if (water && (run || fresh)) { run = null; fresh = false; t = Date.now(); note("now"); wake(); }
-  });
   // The chart moved its view. Out of sight nothing is drawn; coming back draws it again.
   chart.onPaint(() => { if (near && !document.hidden) draw(); });
 
@@ -94,21 +63,19 @@ export function initSea(root: HTMLElement, chart: Chart) {
   const top = tall(".site-header"), bottom = tall("[data-sticky]");
   new IntersectionObserver((es) => {
     const e = es[es.length - 1], fits = Math.min(e.boundingClientRect.height, innerHeight - top - bottom), shown = e.intersectionRect.height, on = e.isIntersecting && shown > 0.12 * fits, was = near;
-    near = e.isIntersecting; whole = shown >= fits * 0.94;
-    // Fully gone: the next time in view it plays again.
-    if (!near && !answered && !fresh) { fresh = true; delete ds.tideState; }
-    if (on === seen && near === was) { arrive(); return; }
+    near = e.isIntersecting;
+    if (on === seen && near === was) return;
     seen = on;
-    if (moving()) { last = performance.now(); if (!run) { t = Date.now(); ft = height(t); } arrive(); wake(); } else still();
+    if (moving()) go(); else still();
   }, { rootMargin: `-${top}px 0px -${bottom}px 0px`, threshold: Array.from({ length: 51 }, (_, i) => i / 50) }).observe(root);
-  document.addEventListener("visibilitychange", () => { if (moving()) { last = performance.now(); if (!run) { t = Date.now(); ft = height(t); note(); } arrive(); wake(); } else still(); });
-  rm.addEventListener("change", () => { if (rm.matches) still(); else wake(); });
+  document.addEventListener("visibilitychange", () => { if (moving()) go(); else still(); });
+  rm.addEventListener("change", () => { if (moving()) go(); else still(); });
   setInterval(() => { if (!moving() && !document.hidden) still(); }, 60e3);
   note();
 
   // The water: measured in a worker, built in the background, faded in when its first frame is ready.
-  // Whatever fails, or takes longer than six seconds, leaves the plain chart.
-  const plain = () => { water = null; still(); note("now"); root.classList.remove("has-tide"); root.querySelector(".zc-tide")?.remove(); };
+  // Whatever fails, or takes longer than six seconds, leaves the plain chart, with its waves.
+  const plain = () => { water = null; still(); ds.tideState = "now"; root.classList.remove("has-tide", "zc-soon"); root.querySelector(".zc-tide")?.remove(); };
   function begin() {
     if (matchMedia("(forced-colors: active)").matches || typeof Worker === "undefined") { plain(); return; }
     let worker: Worker, late = false, away = document.hidden;
@@ -134,7 +101,9 @@ export function initSea(root: HTMLElement, chart: Chart) {
       // One true drawing before it is shown, also when the chart is still below the screen.
       if (!moving()) still();
       draw();
-      requestAnimationFrame(() => { if (water) root.classList.add("has-tide"); arrive(); wake(); });
+      // Without this read the browser never sees the canvas at opacity 0, and shows it at once instead of fading it in.
+      void getComputedStyle(canvas).opacity;
+      requestAnimationFrame(() => { if (water) { root.classList.add("has-tide"); ds.tideState = "now"; } wake(); });
     };
     const lands = [...root.querySelectorAll(".zc-city")].map((p) => p.getAttribute("d")!);
     worker.postMessage({ paths: [...lands, root.querySelector(".zc-nb")!.getAttribute("d")!], neighbours: lands.length });

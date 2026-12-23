@@ -13,12 +13,8 @@ export interface Look {
   flow: number; drift: number;
   /** How far the two quiet lines have come in, and a slow clock in seconds. */
   ride: number; clock: number;
-  /** The middle lines of the names on the water, to leave clear: x, y, x, y, half height, in CSS px. */
-  names: number[][];
 }
 export interface Water { draw(view: View, look: Look): void; live(): boolean }
-
-const NAMES = 6;
 
 // Shared by both drawings: the shape of the shore at a point of the chart.
 const SHORE = `#version 300 es
@@ -33,9 +29,9 @@ const VERT = `#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.);}`;
 
 const FRAG = SHORE + `
-uniform vec4 C[${NAMES}],O;uniform float H[${NAMES}];out vec4 o;
+uniform vec4 O;out vec4 o;
 const vec3 DEEP=vec3(.047,.108,.196),MID=vec3(.086,.192,.322),SHELF=vec3(.122,.262,.418),SHOAL=vec3(.176,.357,.533);
-void main(){vec2 s=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R.z,p=V.xy+(s-.5*R.xy/R.z)*V.z;float u=1./V.z,e=.6/R.z;shore(p);vec2 w1=vec2(T.w*.03,-T.w*.022);vec4 n1=cloud(p*O.x+w1)*O.y+cloud(p*O.z+w1)*O.w;float back=T.x*reach,sand=back*u,left=max(room-back,0.)*u,slim=clamp(left/7.,0.,1.),breath=(.6*sin(T.w*.95+n0.g*8.+n0.a*3.)+.4*sin(T.w*.61+n0.b*9.))*mix(1.2,3.2,smoothstep(0.,6.,sand));breath=(breath-1.1*(1.-smoothstep(0.,2.5,sand)))*tide*slim;float D0=(d-back)*u+(n1.r-.5)*1.5*tide*slim,D=D0+breath,ft=g.g+(n0.g-.5)*2.;ft=mix(1.5,ft,smoothstep(0.,5.,d-back));ft=mix(max(ft,13.),ft,home);vec3 col=mix(mix(mix(SHOAL,SHELF,smoothstep(3.,11.,ft)),MID,smoothstep(10.,22.,ft)),DEEP,smoothstep(22.,40.,ft));vec2 q=p*.013+n0.ba*.7;float light=cloud(q+vec2(T.w*.016,-T.w*.011)).g+.6*cloud(q.yx*2.3+vec2(-T.w*.021,T.w*.015)).b-.8;col*=1.+.24*light;float calm=1.,hush=1.;for(int i=0;i<${NAMES};i++)if(H[i]>0.){vec2 a=s-C[i].xy,b=C[i].zw-C[i].xy;float c=length(a-b*clamp(dot(a,b)/max(dot(b,b),1e-3),0.,1.))-H[i];calm=min(calm,smoothstep(1.,9.,c));hush=min(hush,smoothstep(-1.,5.,c));}col=mix(min(col,vec3(.125,.262,.41)),col,hush);float off=max(D+(n1.g-.5)*5.,0.),ph=1.75*log(1.+off/6.)+T.y+n0.r*2.6+n0.b*1.4,gap=(6.+off)/1.75,ink=smoothstep(.3,.72,n1.b*.55+n0.a*.5),wt=mix(.25,.6,ink),quiet=smoothstep(wt+e,wt-e,abs(fract(ph)-.5)*gap)*ink*smoothstep(3.,6.,D)*(1.-smoothstep(11.,21.,D));quiet*=tide*calm*(1.-smoothstep(.55,.85,d/max(room,.1)))*smoothstep(3.,9.,left)*smoothstep(.8,.99,flat_);col=mix(col,vec3(.50,.72,.87),quiet*.55);float lip=mix(.4,1.15,n1.a)*mix(.3,1.,slim);col=mix(col,vec3(.36,.58,.77),.36*slim*hush*tide*exp(-max(D,0.)/3.));col=mix(col,mix(vec3(.62,.80,.91),vec3(.93,.975,1.),n1.a),smoothstep(lip+e,lip-e,abs(D-lip*.6))*mix(.12,1.,tide)*home*mix(.08,1.,hush));if(sand>.05&&D<e+1.){float up=d/max(reach,.01),damp=max(smoothstep(T.z-.05,T.z+.03,up+(n1.b-.5)*.12),smoothstep(-5.6,-4.6,D0+(n1.r-.5)*2.));vec3 c=mix(vec3(.835,.805,.710),vec3(.655,.640,.565),damp*.85);c=mix(c,vec3(.50,.535,.53),smoothstep(-2.6,-.4,D)*.7);float sl=log2(5.2*V.z)+8.,s0=floor(sl),sf=sl-s0,dots=0.;for(int i=0;i<2;i++){float cell=exp2(s0-8.+float(i));vec2 a=p/cell,b=floor(a);vec4 r=textureLod(N,(b+.5)/256.,0.);float rad=mix(.45,.95,r.b)*(i==0?1.-sf*.6:.4+.6*sf);dots=max(dots,smoothstep(rad+e,rad-e,length((a-b-.25-.5*r.rg)*cell*u))*step(r.a,.8)*(i==0?1.-sf:sf));}c=mix(c,vec3(.33,.36,.37),dots*.5);c=mix(vec3(.145,.255,.375),c,hush);col=mix(col,c,smoothstep(e,-e,D)*smoothstep(.3,1.6,sand));}o=vec4(col,1.);}`;
+void main(){vec2 s=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R.z,p=V.xy+(s-.5*R.xy/R.z)*V.z;float u=1./V.z,e=.6/R.z;shore(p);vec2 w1=vec2(T.w*.03,-T.w*.022);vec4 n1=cloud(p*O.x+w1)*O.y+cloud(p*O.z+w1)*O.w;float back=T.x*reach,sand=back*u,left=max(room-back,0.)*u,slim=clamp(left/7.,0.,1.),breath=(.6*sin(T.w*.95+n0.g*8.+n0.a*3.)+.4*sin(T.w*.61+n0.b*9.))*mix(1.2,3.2,smoothstep(0.,6.,sand));breath=(breath-1.1*(1.-smoothstep(0.,2.5,sand)))*tide*slim;float D0=(d-back)*u+(n1.r-.5)*1.5*tide*slim,D=D0+breath,ft=g.g+(n0.g-.5)*2.;ft=mix(1.5,ft,smoothstep(0.,5.,d-back));ft=mix(max(ft,13.),ft,home);vec3 col=mix(mix(mix(SHOAL,SHELF,smoothstep(3.,11.,ft)),MID,smoothstep(10.,22.,ft)),DEEP,smoothstep(22.,40.,ft));vec2 q=p*.013+n0.ba*.7;float light=cloud(q+vec2(T.w*.016,-T.w*.011)).g+.6*cloud(q.yx*2.3+vec2(-T.w*.021,T.w*.015)).b-.8;col*=1.+.24*light;float off=max(D+(n1.g-.5)*5.,0.),ph=1.75*log(1.+off/6.)+T.y+n0.r*2.6+n0.b*1.4,gap=(6.+off)/1.75,ink=smoothstep(.3,.72,n1.b*.55+n0.a*.5),wt=mix(.25,.6,ink),quiet=smoothstep(wt+e,wt-e,abs(fract(ph)-.5)*gap)*ink*smoothstep(3.,6.,D)*(1.-smoothstep(11.,21.,D));quiet*=tide*(1.-smoothstep(.55,.85,d/max(room,.1)))*smoothstep(3.,9.,left)*smoothstep(.8,.99,flat_);col=mix(col,vec3(.50,.72,.87),quiet*.55);float lip=mix(.4,1.15,n1.a)*mix(.3,1.,slim);col=mix(col,vec3(.36,.58,.77),.36*slim*tide*exp(-max(D,0.)/3.));col=mix(col,mix(vec3(.62,.80,.91),vec3(.93,.975,1.),n1.a),smoothstep(lip+e,lip-e,abs(D-lip*.6))*mix(.12,1.,tide)*home);if(sand>.05&&D<e+1.){float up=d/max(reach,.01),damp=max(smoothstep(T.z-.05,T.z+.03,up+(n1.b-.5)*.12),smoothstep(-5.6,-4.6,D0+(n1.r-.5)*2.));vec3 c=mix(vec3(.835,.805,.710),vec3(.655,.640,.565),damp*.85);c=mix(c,vec3(.50,.535,.53),smoothstep(-2.6,-.4,D)*.7);float sl=log2(5.2*V.z)+8.,s0=floor(sl),sf=sl-s0,dots=0.;for(int i=0;i<2;i++){float cell=exp2(s0-8.+float(i));vec2 a=p/cell,b=floor(a);vec4 r=textureLod(N,(b+.5)/256.,0.);float rad=mix(.45,.95,r.b)*(i==0?1.-sf*.6:.4+.6*sf);dots=max(dots,smoothstep(rad+e,rad-e,length((a-b-.25-.5*r.rg)*cell*u))*step(r.a,.8)*(i==0?1.-sf:sf));}c=mix(c,vec3(.33,.36,.37),dots*.5);col=mix(col,c,smoothstep(e,-e,D)*smoothstep(.3,1.6,sand));}o=vec4(col,1.);}`;
 
 const STROKE = SHORE + `
 in vec2 a;in vec3 b;out vec3 c;
@@ -81,7 +77,7 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
     if (gl.isContextLost()) return null;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn("Chart water:", gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) ?? []).map((s) => gl.getShaderInfoLog(s))); return null; }
   }
-  const at = progs.map((p) => { gl.useProgram(p); const o: Record<string, WebGLUniformLocation | null> = {}; for (const n of ["V", "R", "T", "C", "H", "O"]) o[n] = gl.getUniformLocation(p, n); ["F", "S", "K", "N"].forEach((n, i) => gl.uniform1i(gl.getUniformLocation(p, n), i)); return o; });
+  const at = progs.map((p) => { gl.useProgram(p); const o: Record<string, WebGLUniformLocation | null> = {}; for (const n of ["V", "R", "T", "O"]) o[n] = gl.getUniformLocation(p, n); ["F", "S", "K", "N"].forEach((n, i) => gl.uniform1i(gl.getUniformLocation(p, n), i)); return o; });
 
   const tex = (unit: number, ifmt: number, w: number, h: number, fmt: number, type: number, wrap: number, data: ArrayBufferView | null) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -117,7 +113,6 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, tri, gl.STATIC_DRAW);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const seg = new Float32Array(NAMES * 4), high = new Float32Array(NAMES);
   const w: Water = {
     live: () => !gl.isContextLost(),
     draw(v, k) {
@@ -135,9 +130,6 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
         gl.uniform4f(at[i].T, k.line, k.ride % 4096, k.wet, k.clock);
       });
       gl.useProgram(progs[0]);
-      seg.fill(0); high.fill(0);
-      k.names.slice(0, NAMES).forEach((c, i) => { seg.set(c.slice(0, 4), i * 4); high[i] = c[4]; });
-      gl.uniform4fv(at[0].C, seg); gl.uniform1fv(at[0].H, high);
       const z = Math.log2(k1 * 1.3), z0 = Math.floor(z), t = z - z0;
       gl.uniform4f(at[0].O, 0.045 * 2 ** z0, 1 - t, 0.045 * 2 ** (z0 + 1), t);
       gl.bindVertexArray(plain); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -148,7 +140,7 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
     },
   };
   // One small frame first, so the first shown one does not wait for the driver.
-  w.draw({ cam: [500, 413, 860], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0, names: [] });
+  w.draw({ cam: [500, 413, 860], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0 });
   await drained();
   return w.live() ? w : null;
 }
