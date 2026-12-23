@@ -36,9 +36,9 @@ export function initSea(root: HTMLElement, chart: Chart) {
     const dt = clamp((ts - last) / 1000, 0, 0.1), was = ft;
     last = ts; t = Date.now(); ft = height(t);
     if (ts - noted > 5000) { noted = ts; note(); }
-    // The strokes' way is added up at each frame's own zoom, so a glide does not throw them about.
+    // How far the lines' light has run is added up at each frame's own zoom, so a glide does not throw it about.
     const flow = flowOf(t), v = chart.view();
-    clock += dt; if (v.W) drift += (flow * dt * 15 * v.cam[2]) / (3 * v.W); ride += flow * dt * 0.2 + (ft - was) * 0.5;
+    clock += dt; if (v.W) drift += (flow * dt * 24 * v.cam[2]) / (3 * v.W); ride += flow * dt * 0.2 + (ft - was) * 0.5;
     // At rest things move a few px a second: 30 drawings a second show that as well as 60. While the
     // chart itself moves, it asks for the drawing in the same frame as the land.
     if (!chart.busy() && ts - drawn > 30) { drawn = ts; draw(); }
