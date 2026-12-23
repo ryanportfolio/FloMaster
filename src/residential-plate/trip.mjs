@@ -186,7 +186,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   };
   for (let i = 1, a = look(ys[0]); i < ys.length; i++) for (let j = 1, n = Math.ceil((ys[i] - ys[i - 1]) / 60); j <= n; j++) { const b = look(mix(ys[i - 1], ys[i], j / n)); walk(a, b, 0); a = b; }
   const read = (v, from, to) => { let lo = 0, hi = film.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (film[m][from] <= v) lo = m; else hi = m; } const a = film[lo], b = film[hi]; return mix(a[to], b[to], clamp((v - a[from]) / (b[from] - a[from] || 1))); };
-  const pace = (phone ? 220 : 330) * u, stops = [{ y: ys[0], c: 0 }];
+  const pace = (phone ? 105 : 135) * u, stops = [{ y: ys[0], c: 0 }];
   // Resting places: views from the list above, each a second or two from the last.
   for (const y of ys) { const c = read(y, 0, 1); if (c - stops.at(-1).c > pace * 1.5) stops.push({ y, c }); }
   const end = { y: ys.at(-1), c: film.at(-1)[1] };

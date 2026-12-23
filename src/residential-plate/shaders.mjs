@@ -65,6 +65,7 @@ uniform vec4 text[10];
 uniform vec4 calm;
 uniform vec4 show[3];
 uniform float near;
+uniform float fade;
 float spot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
 float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+vec2(1,1)),f.x),f.y);}
 // The unevenness is wide outside the edge of the words and small inside it.
@@ -77,7 +78,7 @@ float sink(vec2 p,float jag,float l){
   for(int i=0;i<10;i++){vec2 h=(text[i].zw-text[i].xy)*.5,e=abs(p-text[i].xy-h)-h;d=min(d,length(max(e,0.))+min(max(e.x,e.y),0.));}
   for(int i=0;i<3;i++)open=max(open,rise(min(p.y-show[i].x,show[i].y-p.y),n,calm.y*.6)*show[i].z*step(.5,show[i].y-show[i].x));
   float s=abs(near),lit=1.-smoothstep(s*.4,s*1.15,l),t=rise(d,n,calm.y);
-  return near<0.?mix(calm.z,1.,t*lit)*(1.-open):mix(calm.z,1.,t*max(open,lit));
+  return fade*(near<0.?mix(calm.z,1.,t*lit)*(1.-open):mix(calm.z,1.,t*max(open,lit)));
 }`;
 
 export const FRAG = `#version 300 es
