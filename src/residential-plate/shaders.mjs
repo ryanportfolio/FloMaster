@@ -66,7 +66,7 @@ uniform vec4 calm;
 uniform vec4 show[3];
 uniform float near;
 float spot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.);}
-float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+vec2(1,1)),f.x),f.y);}
+float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(spot(i),spot(i+vec2(1,0)),f.x),mix(spot(i+vec2(0,1)),spot(i+vec2(1,1)),f.x),f.y);}
 // The unevenness is wide outside the edge of the words and small inside it.
 float rise(float d,float n,float out_){return smoothstep(-calm.x,out_,d+n*mix(calm.x,calm.y,smoothstep(-calm.x,calm.y,d)));}
 // l: how far the front of the water is; only its own pipe is lit by it. A negative near leaves the

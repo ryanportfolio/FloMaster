@@ -1,6 +1,6 @@
 // The live plate: one canvas pinned to the window, one program, one block of lines. Scrolling only
-// says where the picture should go; it travels there at its own calm speed. A frame is drawn only
-// while the page or the picture moves (or for a moment after, while the water settles).
+// says where the picture should go; it travels there at its own calm speed. The water runs on for as
+// long as the drawing is on the screen, slowly while the picture rests, until the reader pauses it.
 import { layout } from "./plan.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
@@ -103,7 +103,7 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, paused = false, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
   let c = -1, speed = 0, stop1 = -1, turned = 0, way = 1, chapter = 0, met = 0, since = 0, lift = false;
@@ -149,6 +149,13 @@ export async function pressPlate(root, spring, fallback) {
     c = Math.min(stops.at(-1).c, Math.max(0, c));
     stir = Math.max(stir, Math.abs(speed) / pace);
   }
+  const pause = root.querySelector(".plate-pause");
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.setAttribute("aria-pressed", String(paused));
+    wake();
+  }, on);
+
   function measure() {
     const box = root.getBoundingClientRect(), off = box.top;
     // A minimised window has no size to plan for.
@@ -162,6 +169,7 @@ export async function pressPlate(root, spring, fallback) {
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); canvas.style.height = `${h}px`; }
     head = document.querySelector(".site-header")?.offsetHeight || 0;
     const bar = document.querySelector(".sticky-bar"), foot = h - (bar && getComputedStyle(bar).display !== "none" ? bar.offsetHeight : 0);
+    pause.style.top = `${foot - 56}px`;
     const copy = rel(root.querySelector(".mouth-copy")), acts = rel(root.querySelector(".mouth-actions")), fee = rel(root.querySelector(".estimate")), order = rel(root.querySelector(".order-lines"));
     const title = root.querySelector(".last-order h2 .cut-letter"), rows = [...title.getClientRects()], half = title.getBoundingClientRect();
     order.top = half.top - off;
@@ -194,7 +202,7 @@ export async function pressPlate(root, spring, fallback) {
     aim(hold, now);
     if (c < 0) c = trip.stops[stop1].c;
     const v = trip.pose(trip.at(c), hold);
-    canvas.style.transform = `translate3d(0,${hold}px,0)`;
+    canvas.style.transform = pause.style.transform = `translate3d(0,${hold}px,0)`;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -215,7 +223,7 @@ export async function pressPlate(root, spring, fallback) {
     } else paint(v, v.show.slice(0, 2), hold, 1e5, reveal);
     spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
     api.frames++;
-    if (!drawn) { drawn = true; root.classList.add("impressed"); }
+    if (!drawn) { drawn = true; pause.hidden = false; root.classList.add("impressed"); }
   }
   // The pictures on the screen. One that has not been seen yet stands where the trip is.
   function seenNow(hold) {
@@ -321,21 +329,20 @@ export async function pressPlate(root, spring, fallback) {
     if (stir < 0.04) stir = 0;
     if (trip && stop1 >= 0) { advance(dt, now); fill(dt); }
     born = Math.min(1, born + dt / 0.75);
-    // The water runs on for a few seconds after the picture has arrived, then comes to rest.
-    idle = speed || filling || reveal < 1 ? 0 : idle + dt;
-    flow = Math.max(0, Math.min(1, flow + (idle > 3 ? -dt / 1.2 : dt / 0.6)));
+    // The water runs a little quicker while the picture travels, and changes its speed slowly.
+    flow += ((paused ? 0 : speed || filling ? 0.65 : 0.3) - flow) * (1 - Math.exp(-dt / 0.9));
+    if (paused && flow < 0.004) flow = 0;
     clock += dt * flow;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || idle < 3 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
     const goal = spring.targetY.get(), next = Math.abs(goal - y) < 0.6 ? -goal : -y;
     if (Math.abs(scroll - next) < 0.01) return;
     scroll = next;
-    idle = 0;
     // One drawing per frame: when the picture is travelling too, its step comes after this one and
     // draws both. If it came first this time, draw again and let it follow from now on.
     if (raf && Math.abs(document.timeline.currentTime - ticked) > 1.5) return;
@@ -349,6 +356,7 @@ export async function pressPlate(root, spring, fallback) {
     off();
     watch.disconnect();
     sight.disconnect();
+    pause.hidden = true;
     delete window.oneDrop;
   }
   let shape = 0;

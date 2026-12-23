@@ -39,6 +39,32 @@
   opacity: var(--sunk);
   transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Stops and starts the water, in the corner of the screen beside the words. */
+.plate-pause {
+  position: absolute;
+  right: 0.4rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--blue-ink);
+  background: none;
+  cursor: pointer;
+}
+.plate-pause[hidden] {
+  display: none;
+}
+.plate-pause:hover {
+  color: var(--cream);
+}
+.plate-pause[aria-pressed="false"] path:last-child,
+.plate-pause[aria-pressed="true"] path:first-child {
+  display: none;
+}
 @starting-style {
   .pressure-print.impressed .plate-impression {
     opacity: 0;
