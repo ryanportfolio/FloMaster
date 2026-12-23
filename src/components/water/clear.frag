@@ -27,8 +27,10 @@ void main(){
   float back_=clamp(-near/uLine.z,0.,1.),far=1./(1.06-back_);
   vec2 q=vec2(mid*.0016*mix(1.,far,.18),far*.13);
   float rip=textureLod(uNoise,q+vec2(ph*.006,-ph*.004),1.).r+textureLod(uNoise,q*vec2(2.3,2.9)-vec2(ph*.009,ph*.003),1.).r-1.;
-  vec3 top=mix(vec3(.45,.69,.88),SKY,smoothstep(0.,.95,back_))+rip*.42*(1.-back_)*vec3(.8,.9,1.);
-  top+=.16*smoothstep(.22,.55,rip)*(1.-back_);
+  vec3 top=mix(vec3(.50,.76,.94),SKY,smoothstep(0.,.95,back_));
+  // Hollows turn a deeper blue instead of darker, which looks grey here; crests turn to light.
+  top=mix(top,vec3(.27,.60,.88),clamp(-rip*2.2,0.,.75)*(1.-back_));
+  top=mix(top,vec3(.97,.99,1.),clamp(rip*1.5,0.,.8)*(1.-back_));
   col=mix(min(top,vec3(1.)),col,smoothstep(-1.,1.,near));
   col+=vec3(.60,.72,.80)*.62*gauss(near*.6)+vec3(.10,.13,.15)*exp(-max(near,0.)*.09)*step(0.,near)*cl;
   pixel=vec4(mix(SKY,col,smoothstep(-uLine.z,-uLine.z*.8,near))+(hash(f)-.5)*.010,1.);

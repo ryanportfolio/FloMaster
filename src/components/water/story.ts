@@ -26,7 +26,7 @@ function track(keys: number[][]) {
 // Places on the scroll, in heights of the pinned picture since the end of the Services content
 // reached its bottom edge. The surface, in the same heights from the bottom: it slows all the way
 // down and never speeds up, so scrolling on never feels like a jolt.
-const surface = track([[-0.3, 1.14], [-0.1, 0.94], [0.2, 0.68], [0.5, 0.48], [0.75, 0.38], [1, 0.35]]);
+const surface = track([[-0.3, 1.14], [-0.1, 0.96], [0.2, 0.74], [0.45, 0.6], [0.72, 0.52]]);
 
 export interface Stage { w: number; h: number; inset: number } // CSS px; inset: the part of h under the phone's bottom bar
 export interface Drift {
@@ -44,7 +44,7 @@ export interface Drift {
 
 // One frame's message for the worker: everything the shaders need for one place and one moment.
 export function picture(T: number, { w, h, inset }: Stage, o: Drift) {
-  const line = inset + surface(T) * (h - inset), calm = sm(0.35, 0.95, T), clear = sm(-0.05, 0.62, T);
+  const line = inset + surface(T) * (h - inset), calm = sm(0.25, 0.7, T), clear = sm(-0.1, 0.52, T);
   // Until the surface and its waves are in the picture there is only the light.
   const name = line - o.swell > h + 4 ? "deep" : "clear";
   return {
@@ -54,7 +54,7 @@ export function picture(T: number, { w, h, inset }: Stage, o: Drift) {
       uLine: [line, o.swell * mix(1, 0.7, calm), mix(74, 58, calm), o.reach],
       uWave: [o.phase, o.light, clear, Math.min(o.glow, line + o.shift)],
       uJoin: [o.join, o.soft, o.shift],
-      uRest: [sm(0.1, 0.7, T), calm, 0.35 * o.reach * (1 - sm(-0.25, 0.1, T))],
+      uRest: [sm(0.05, 0.55, T), calm, 0.35 * o.reach * (1 - sm(-0.25, 0.1, T))],
     } as Record<string, number[]>,
   };
 }

@@ -91,7 +91,7 @@ const boot = minifyInlineJs("water-boot", `(() => {
 
   /* The scene, or the wait for it. The script sets data-wet, and takes it away if the scene fails. */
   @media screen {
-    :global(.svc-water[data-wet]) { padding-bottom: calc(62svh + var(--band-space) + 3.5rem); }
+    :global(.svc-water[data-wet]) { padding-bottom: calc(48svh + var(--band-space) + 3.5rem); }
     :global(.svc-water[data-wet]) .water-pin { display: block; position: sticky; top: var(--sticky-h); height: calc(100lvh - var(--sticky-h)); z-index: 1; opacity: 0; transition: opacity 0.5s ease; }
     .water[data-live] .water-pin { opacity: 1; }
     /* While the band rises over the pipe, the picture stands still and the band's edge uncovers it. */
