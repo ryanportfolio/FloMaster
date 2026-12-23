@@ -11,14 +11,16 @@ export interface View { cam: Cam; W: number; H: number; boxes: Box[] }
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-// A path: its tier (4 the rivers and the Roads, 0 open water, 1 to 3 added as the view comes closer)
-// and its points, the same time apart, in chart units.
+// A path: its tier (4 the rivers and the Roads, 0 and 1 open water, 2 and 3 added as the view comes
+// closer), its points, the same time apart, and its length, both in chart units.
 const paths = data.lines.split(" ").map((s, id) => {
   const cut = s.indexOf(",", s.indexOf(",", 2) + 1), [tier, X, Y] = s.slice(0, cut).split(",").map(Number), n = (s.length - cut - 1) / 2 + 1;
   const xy = new Float32Array(n * 2), step = (i: number) => { const c = s.charCodeAt(cut + 1 + i); return (c === 126 ? 92 : c) - 80; };
   xy[0] = X / 5; xy[1] = Y / 5;
   for (let i = 2; i < n * 2; i++) xy[i] = xy[i - 2] + step(i - 2) / 5;
-  return { tier, last: n - 1, xy, seed: (id * 0.61803) % 1 };
+  let long = 0;
+  for (let i = 2; i < n * 2; i += 2) long += Math.hypot(xy[i] - xy[i - 2], xy[i + 1] - xy[i - 1]);
+  return { tier, last: n - 1, long, xy, seed: (id * 0.61803) % 1 };
 });
 
 /** Points along one piece of a line, and the most pieces in one drawing. */
@@ -37,7 +39,7 @@ export function strokes(v: View, flow: number, drift: number): number {
   let count = 0, o = 0;
   for (const p of paths) {
     // A path too short to read as a line is left out until the view makes it longer.
-    const show = strength * (p.tier < 2 || p.tier === 4 ? 1 : p.tier === 2 ? smooth(1.7, 2.4, k) : smooth(2.4, 3.2, k)) * smooth(24, 44, p.last * 3 * k);
+    const show = strength * (p.tier < 2 || p.tier === 4 ? 1 : p.tier === 2 ? smooth(1.7, 2.4, k) : smooth(2.4, 3.2, k)) * smooth(24, 44, p.long * k);
     if (show <= 0) continue;
     const ends = Math.min(14, p.last * 0.3), [low, light] = p.tier === 4 ? [0.2, 0.55] : [0.13, 0.45];
     for (let from = 0; from < p.last; from += POINTS - 1) {

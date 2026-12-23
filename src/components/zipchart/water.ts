@@ -139,8 +139,9 @@ export async function makeWater(canvas: HTMLCanvasElement, f: Field): Promise<Wa
       gl.enable(gl.BLEND); gl.drawElements(gl.TRIANGLES, n * (POINTS - 1) * 6, gl.UNSIGNED_SHORT, 0); gl.disable(gl.BLEND);
     },
   };
-  // One small frame first, so the first shown one does not wait for the driver.
-  w.draw({ cam: [500, 413, 860], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0 });
+  // One small frame first, so the first shown one does not wait for the driver: a close view of the
+  // Roads, where the current's lines are long enough to be drawn too.
+  w.draw({ cam: [527, 361, 80], W: 40, H: 33, boxes: [] }, { line: 0.5, wet: 0.5, flow: 1, drift: 0, ride: 0, clock: 0 });
   await drained();
   return w.live() ? w : null;
 }

@@ -345,11 +345,12 @@ export async function pressPlate(root, spring, fallback) {
     if (flow < 0.003 && paused) flow = 0;
     clock += dt * flow;
     sway += ((paused || !begun ? 0 : 1) - sway) * (1 - Math.exp(-dt / 0.9));
+    if (sway < 0.01 && paused) sway = 0;
     drift += dt * sway;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || sway > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
