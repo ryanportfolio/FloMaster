@@ -42,7 +42,7 @@ export function drop(l, pose, add, time, runs) {
     if (go > -0.05) for (let i = 0; i < 4; i++) {
       const R = runs ? ((time * 1.5 + i / 4) % 1) * 3 : go * 1.5 - i * 0.42 + 0.15;
       if (R < 0.06 || R > 3) continue;
-      const pts = []; for (let k = 0; k <= 40; k++) { const t = (k / 40) * Math.PI * 2, x = b[0] + R * Math.cos(t); if (x < b[0] - 0.55) { if (pts.length > 1) add(pts.splice(0), SHINE); pts.length = 0; continue; } pts.push([x, b[1] + 0.02 + R * 0.13 * Math.sin(t), 0.95 * (1 - R / 3) * (runs ? Math.min(1, R * 2) : 1)]); } if (pts.length > 1) add(pts, SHINE);
+      const pts = []; for (let k = 0; k <= 40; k++) { const t = (k / 40) * Math.PI * 2, x = b[0] + R * Math.cos(t); if (x < b[0] - 0.55) { if (pts.length > 1) add(pts.splice(0), SHINE); pts.length = 0; continue; } pts.push([x, b[1] + 0.02 + R * 0.13 * Math.sin(t), 0.95 * (1 - R / 3) * (runs ? Math.min(1, R * 2) * step(-0.05, 0.35, go) : 1)]); } if (pts.length > 1) add(pts, SHINE);
     }
     // Crown at the moment it lands.
     const c = step(-0.1, 0.12, go) * (runs ? 0.7 + 0.3 * noise(time * 16, 36) : step(0.7, 0.2, go)) * mix(0.6, 1, step(30, 60, z));
