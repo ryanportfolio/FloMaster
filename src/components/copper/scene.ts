@@ -76,8 +76,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     }
   };
   const canvas = root.querySelector("canvas")!,
-    plate = root.querySelector<HTMLElement>(".plate")!,
-    motion = matchMedia("(prefers-reduced-motion: reduce)");
+    plate = root.querySelector<HTMLElement>(".plate")!;
   let frame = 0, p = 0;
   // Read-only measurements: frames actually submitted, and the eased story position.
   Object.defineProperty(canvas, "sceneFrames", { get: () => frame, configurable: true });
@@ -86,11 +85,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
   let surface = 0, deep = 0, soft = 0;
   // Without it the band below is still water, plain navy where the two meet.
   const below = () => (canvas as HTMLCanvasElement & { sceneBelow?: boolean }).sceneBelow === true;
-  if (motion.matches) {
-    revealFallback();
-    motion.addEventListener("change", () => { void mount(root, showFallback); }, { once: true });
-    return;
-  }
   const gl = canvas.getContext("webgl2", {
     alpha: false,
     antialias: false,
@@ -230,7 +224,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     bar = root.querySelector<HTMLElement>(".rule b"),
     tail = root.querySelector<HTMLElement>(".tail"),
     record = root.querySelector<HTMLElement>(".record"),
-    // What the next band holds floats up a little behind the band's own edge.
+    // What the next band holds floats up a little behind the band's own edge, except with reduced
+    // motion on: only the film itself ignores that setting.
+    motion = matchMedia("(prefers-reduced-motion: reduce)"),
     nextBand = root.nextElementSibling?.nextElementSibling as HTMLElement | null,
     cargo = nextBand?.querySelector<HTMLElement>(":scope > .wrap") ?? null,
     countNode = root.querySelector(".count")?.firstChild ?? null;
@@ -279,7 +275,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     stir = 0,
     lastPast = 0,
     adrift = true;
-  Object.defineProperty(canvas, "sceneWater", { get: () => ({ level: surface, phase, light: deep, soft, drawing: visible && !failed && !motion.matches }), configurable: true });
+  Object.defineProperty(canvas, "sceneWater", { get: () => ({ level: surface, phase, light: deep, soft, drawing: visible && !failed }), configurable: true });
   Object.defineProperty(canvas, "scenePhase", { set: (v: number) => { phase = v; }, configurable: true });
   // While the film is unfinished the section carries extra height below the pinned picture, so
   // scrolling on cannot bring the next band up early. `hold` is that height in px; `fly` is set
@@ -531,7 +527,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       record.style.opacity = sunk;
       lastRecord = sunk;
     }
-    const float = pull > 0.998 ? "" : `translate3d(0, ${Math.round(56 * (1 - pull) * (1 - pull) * 10) / 10}px, 0)`;
+    const float = motion.matches || pull > 0.998 ? "" : `translate3d(0, ${Math.round(56 * (1 - pull) * (1 - pull) * 10) / 10}px, 0)`;
     if (cargo && float !== lastCargo) {
       cargo.style.transform = float;
       lastCargo = float;
@@ -563,8 +559,6 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     }
   }
   function render(time: number) {
-    // A preference can change before the browser delivers its change event.
-    if (motion.matches) return sync();
     if (checkLayout) layout();
     guard(time);
     // How far the page has moved past the held picture, and how far it still is above it.
@@ -671,7 +665,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     if (moving || dirty) raf = requestAnimationFrame(draw);
   }
   function wake() {
-    if (!raf && visible && !document.hidden && !failed && !motion.matches) {
+    if (!raf && visible && !document.hidden && !failed) {
       prev = last = 0;
       raf = requestAnimationFrame(draw);
     }
@@ -682,7 +676,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     wake();
   }
   function sync() {
-    const live = !failed && !motion.matches;
+    const live = !failed;
     const activating = live && !root.hasAttribute("data-live");
     // The hold only has height while the scene is live: give it back before that changes.
     if (!live) release();
@@ -711,7 +705,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       cargo.style.transform = "";
       lastCargo = "";
     }
-    if (failed || !visible || document.hidden || motion.matches) {
+    if (failed || !visible || document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
       adrift = true;
@@ -728,13 +722,11 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     removeEventListener("keydown", onKey);
     removeEventListener("hashchange", jump);
     document.removeEventListener("visibilitychange", sync);
-    motion.removeEventListener("change", sync);
     canvas.removeEventListener("webglcontextlost", fallback);
     releaseGl();
     sync();
     if (pinned) scrollTo({ top: start, behavior: "instant" });
   }
-  motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   canvas.addEventListener("webglcontextlost", fallback);
   const io = new IntersectionObserver((entries) => {

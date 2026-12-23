@@ -351,6 +351,15 @@ async function run() {
       !await d.locator('#zoom .pause').isVisible() && await d.locator('#zoom .step:last-child[data-current]').isVisible());
     await d.close();
 
+    // Reduced motion does not stop the film (owner decision, 2026-12-22).
+    const calm = withTimeouts(await browser.newPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'reduce' }));
+    await enter(calm);
+    step = 'copper repair film with reduced motion';
+    await calm.waitForFunction(() => document.querySelector('#zoom canvas').sceneP >= 1, null, { timeout: 14000 });
+    check('the repair film plays with reduced motion on', await calm.locator('#zoom').evaluate(el =>
+      el.hasAttribute('data-live') && el.querySelector('canvas').sceneFrames > 100));
+    await calm.close();
+
     // Touch: phone width, real touch input through the DevTools protocol.
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const t = withTimeouts(await tctx.newPage());
