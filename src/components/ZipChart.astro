@@ -4,9 +4,9 @@
 // is checked, zipchart/chart.ts glides the view to it and marks it. Hidden from screen readers:
 // the written answer beside it says everything the chart shows.
 // The sea on it moves by itself: zipchart/sea.ts sets the water to the predicted tide of the moment
-// (zipchart/tide.ts), zipchart/water.ts draws it.
+// (zipchart/tide.ts), zipchart/water.ts draws it. Its data and the map's are credited on the privacy page.
 import Fact from "./Fact.astro";
-import { CITIES, SEAMS_D, NEIGHBORS_D, STATE_LINE_D, CROSSINGS, WATER, NUDGE, VERTICAL, REST } from "./zipchart/shapes";
+import { CITIES, SEAMS_D, NEIGHBORS_D, STATE_LINE_D, CROSSINGS, NUDGE, REST } from "./zipchart/shapes";
 import { pins, williamsburgPoint } from "./zipchart/coverage";
 import { transformOf } from "./zipchart/camera";
 // Bundled on its own as one classic script (Vite's worker bundling, used only to get a
@@ -18,32 +18,29 @@ import { minifyInlineJs } from "../scripts/inline-bundle";
 // The chart's code loads a second after the page's load event, so its download never competes
 // with the first paint (as an early module request it delayed the largest paint by 150 ms in the
 // Lighthouse phone run). The still chart needs no script; an answer given before the code
-// arrives is picked up when it starts.
+// arrives is picked up when it starts. Until the moving water is ready the sea is flat navy (zc-soon):
+// the plain chart's waves would be seen turning into other water. They stay when no script runs or loads.
 const zipBoot = minifyInlineJs("zipchart-boot", `(() => {
   const s = document.querySelector("[data-zipchart]");
   const src = s && s.dataset.boot;
   if (!src) return;
-  const go = () => setTimeout(() => { const el = document.createElement("script"); el.type = "module"; el.src = src; document.head.append(el); }, 1000);
+  s.classList.add("zc-soon");
+  const go = () => setTimeout(() => { const el = document.createElement("script"); el.type = "module"; el.src = src; el.onerror = () => s.classList.remove("zc-soon"); document.head.append(el); }, 1000);
   if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
 })();`);
 
 const [rx, ry, rw] = REST;
 const pct = (x: number, y: number) => [(((x - rx) / rw + 0.5) * 100).toFixed(2) + "%", (((y - ry) / (rw * 0.827) + 0.5) * 100).toFixed(2) + "%"];
-// Names that stood on the wrong side of a shore: x, y in chart units, then px from there. The ones on
-// narrow water are set in two lines or along the river; chart.ts leaves a name out where it can't fit.
-const PLACE: Record<string, { x: number; y: number; at?: [number, number, string]; lines?: string[]; up?: boolean; else?: [number, number] }> = {
-  "water:james-river": { x: 340, y: 253, else: [226, 130] },
-  "water:hampton-roads": { x: 514, y: 350, lines: ["Hampton", "Roads"] },
-  "water:elizabeth-river": { x: 535.5, y: 390, up: true },
+// Names that stood on the wrong side of a shore: x, y in chart units, then px from there.
+const PLACE: Record<string, { x: number; y: number; at: [number, number, string] }> = {
   "city:williamsburg": { x: williamsburgPoint[0], y: williamsburgPoint[1], at: [12, 4, "start"] },
   "shield:i664": { x: 475, y: 394, at: [-14, -2, "middle"] },
 };
-const nudge = (id: string) => (PLACE[id] ? (PLACE[id].at ?? [0, 0, "middle"]) : (NUDGE[id] ?? [0, 0, "middle"])) as [number, number, string];
+const nudge = (id: string) => (PLACE[id]?.at ?? NUDGE[id] ?? [0, 0, "middle"]) as [number, number, string];
 // Shield plates: width from the route's characters (11 px bold digits about 6.2 px, "I" 3.2, "-" 4).
 const shieldW = (s: string) => Math.round([...s].reduce((n, c) => n + (c === "I" ? 3.2 : c === "-" ? 4 : 6.2), 0) + 8);
-type L = { id: string; cls: string; text: string; x: number; y: number; zoom?: boolean; city?: string; shield?: number };
+type L = { id: string; cls: string; text: string; x: number; y: number; city?: string; shield?: number };
 const labels: L[] = [
-  ...WATER.map((w) => ({ id: `water:${w.slug}`, cls: "zc-w", text: w.name, x: w.x, y: w.y, zoom: w.zoomOnly })),
   ...CROSSINGS.map((c) => ({ id: `shield:${c.id}`, cls: "zc-s", text: c.route, x: c.shield[0], y: c.shield[1], shield: shieldW(c.route) })),
   ...pins.map((c) => ({ id: `city:${c.slug}`, cls: "zc-c", text: c.name, x: c.label[0], y: c.label[1], city: c.name })),
 ].map((l) => (PLACE[l.id] ? { ...l, x: PLACE[l.id].x, y: PLACE[l.id].y } : l));
@@ -68,12 +65,12 @@ const labels: L[] = [
         const w = l.shield ?? 0;
         const sx = anchor === "end" ? dx - w : anchor === "start" ? dx : dx - w / 2;
         return (
-          <svg data-lbl={l.id} data-a={`${l.x},${l.y}`} data-b={PLACE[l.id]?.else?.join()} data-c={l.city} data-zoom={l.zoom ? "" : undefined} x={x} y={y} style={l.zoom ? "opacity:0;visibility:hidden" : undefined}>
+          <svg data-lbl={l.id} data-a={`${l.x},${l.y}`} data-c={l.city} x={x} y={y}>
             <g class={l.cls}>
               {l.shield ? (
                 <><rect x={sx} y={dy - 8} width={w} height="16" rx="3" /><text x={sx + w / 2} y={dy || undefined} dy=".35em" text-anchor="middle">{l.text}</text></>
               ) : (
-                <text x={dx || undefined} y={dy || undefined} dy=".35em" text-anchor={anchor} transform={VERTICAL.includes(l.id) || PLACE[l.id]?.up ? `rotate(-90 ${dx} ${dy})` : undefined}>{PLACE[l.id]?.lines ? PLACE[l.id].lines!.map((t, i) => <tspan x="0" dy={i ? "1.05em" : "-0.18em"}>{t}</tspan>) : l.text}</text>
+                <text x={dx || undefined} y={dy || undefined} dy=".35em" text-anchor={anchor}>{l.text}</text>
               )}
             </g>
           </svg>
@@ -92,7 +89,6 @@ const labels: L[] = [
     </svg>
     <div class="zc-tag" data-tag hidden></div>
     <div class="zc-tag" data-ghost hidden></div>
-    <p class="zc-credit">Map: US Census Bureau<span>. Predicted tide: NOAA</span></p>
   </div>
   <span class="zc-fact"><Fact k="zipList" text="" /></span>
 </div>
@@ -113,14 +109,13 @@ const labels: L[] = [
     position: absolute; left: -96px; top: -48px; right: -96px; bottom: -48px;
     background: var(--navy) var(--waves) 0 0 / 96px 48px; will-change: transform;
   }
-  /* The living water (sea.ts adds it once its first frame is ready) covers the plain one. */
-  .zc-tide { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.35s; }
+  @media screen and (forced-colors: none) { .zc-soon .zc-water { background-image: none; } }
+  /* The living water (sea.ts adds it once its first frame is ready) fades in over the plain one, also with
+     reduced motion: nothing moves, and without the fade it would snap in. !important beats global.css there. */
+  .zc-tide { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease-in-out !important; }
   .has-tide .zc-tide { opacity: 1; }
   .has-tide .zc-water { will-change: auto; }
-  @media (prefers-reduced-motion: reduce) { .zc-tide { transition: none; } }
-  /* On paper and in forced colours the plain chart, with its own credit. */
-  .zc-credit span { display: none; }
-  @media screen and (forced-colors: none) { .has-tide .zc-credit span { display: inline; } }
+  /* On paper and in forced colours the plain chart. */
   @media print { .zc-tide { display: none; } }
   @media (forced-colors: active) { .zc-tide { display: none; } .zc-water { forced-color-adjust: none; } }
   .zc-land, .zc-over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; }
@@ -136,20 +131,15 @@ const labels: L[] = [
   .zc-over svg { overflow: visible; }
   .zc-over text { paint-order: stroke; stroke-linejoin: round; }
   .zc-c text { font: 700 12px var(--font-slab); fill: var(--ink); stroke: var(--paper); stroke-width: 3px; }
-  .zc-w text { font: italic 400 12px var(--font-body); fill: var(--sky-300); stroke: var(--navy); stroke-width: 3px; }
   /* Williamsburg: a pin, and its name on the neighbouring county's land beside it. */
   .zc-pin { fill: none; stroke: var(--paper); stroke-width: 11px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .zc-over [data-lbl="city:williamsburg"] text { fill: var(--paper); stroke: #3a4e66; }
-  .zc-over [data-lbl="water:hampton-roads"] text { font-size: 10.5px; }
   .zc-s rect { fill: var(--sky-300); }
   .zc-s text { font: 700 11px var(--font-body); fill: var(--navy-950); }
   /* City names size to the chart, not the window: 14 px once the chart is 520 px wide. */
   @container (min-width: 520px) { .zc-c text { font-size: 14px; } }
-  /* On a phone's chart the James carries its name along the river, and the Roads have no room for theirs. */
   @container (max-width: 519px) {
-    .zc-over [data-lbl="water:james-river"] text { font-size: 11px; transform: translate(13px, 10.5px) rotate(36deg); }
     .zc-over [data-lbl="city:williamsburg"] text { font-size: 10px; transform: translate(-4px, 1.9px); }
-    .zc[data-state="rest"] [data-lbl="water:hampton-roads"] { visibility: hidden; }
   }
 
   .zc [data-mark-g] { opacity: 0; }
@@ -172,7 +162,6 @@ const labels: L[] = [
   .zc-tag.wide { max-width: calc(100% - 16px); }
   .zc-tag b, .zc-tag span { display: block; }
   .zc-tag b { font-weight: 800; }
-  .zc-credit { position: absolute; right: 8px; bottom: 8px; margin: 0; padding: 1px 4px; border-radius: 2px; font: 11px/1.2 var(--font-body); color: var(--sky-300); background: rgb(12 27 48 / 0.8); }
   .zc-fact { position: absolute; left: 8px; top: 8px; z-index: 2; }
   /* Tags on: when a mark would sit under the Fact tag, it moves to the bottom-left corner. */
   .fact-low .zc-fact { top: auto; bottom: 8px; }
