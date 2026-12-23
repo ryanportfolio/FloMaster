@@ -4,7 +4,7 @@ import { minifyInlineJs } from '../scripts/inline-bundle';
 
 const zoomBoot = minifyInlineJs("zoom-story-boot", `(() => {
   const section = document.querySelector('#zoom');
-  if (section && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) section.setAttribute('data-pending', '');
+  if (section && 'IntersectionObserver' in window) section.setAttribute('data-pending', '');
   const showFallback = (root) => {
     root.querySelectorAll('img[data-src]').forEach((img) => {
       if (!img.getAttribute('src')) img.src = img.dataset.src;
@@ -30,7 +30,6 @@ const zoomBoot = minifyInlineJs("zoom-story-boot", `(() => {
     const load = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       load.disconnect();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFallback(section); startMount(); return; }
       if (!scrollY && document.readyState !== 'complete') {
         addEventListener('load', () => setTimeout(startMount, 0), { once: true });
         addEventListener('scroll', startMount, { once: true, passive: true });
@@ -93,8 +92,8 @@ const stages = [
   .copper {
     --pad: clamp(1rem, 5.1vw, 7rem);
     --cta: 0px;
-    /* The repair plays by itself as a film; the plate pins until it ends, then while the next band
-       rises over it. */
+    /* The repair plays by itself as a film, with reduced motion on too (owner decision, 2026-12-22);
+       the plate pins until it ends, then while the next band rises over it. */
     --stage: calc(100svh - var(--sticky-h) - var(--cta));
     --cover: calc(.7 * var(--stage));
     position: relative;
@@ -110,7 +109,7 @@ const stages = [
     grid-template-columns: minmax(0, 1fr);
   }
   /* Reserve the height while the lazy scene downloads, not after a fast scroll. */
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) {
     .copper:not([data-ready]) { min-height: calc(var(--stage) + var(--cover)); }
     .copper:not([data-ready]) .plate { position: sticky; top: var(--sticky-h); }
   }
@@ -152,10 +151,6 @@ const stages = [
   @media (max-width: 899px) {
     .copper:is([data-live], [data-pending]:not([data-ready])) + :global(script) + :global(section) { margin-top: calc(-.7 * (100svh - var(--sticky-h) - var(--bar-h) - env(safe-area-inset-bottom, 0px))); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .copper + :global(script) + :global(section) { margin-top: 0 !important; }
-    .copper + :global(script) + :global(section)::before, .copper + :global(script) + :global(section)::after { content: none !important; }
-  }
   @media (forced-colors: active) {
     .copper + :global(script) + :global(section)::before, .copper + :global(script) + :global(section)::after { content: none !important; }
   }
@@ -192,7 +187,7 @@ const stages = [
   .drawing canvas, .copper[data-live] .drawing img, .copper[data-live] .fallback-before, .drawing img:not([src]), .fallback-before img:not([src]), .fallback-before:has(img:not([src])) span { display: none; }
   /* While the scene is on its way, hold its opening picture across the whole plate, so the film
      starts from what is already on screen instead of replacing the two stills. */
-  @media screen and (prefers-reduced-motion: no-preference) {
+  @media screen {
     .copper[data-pending]:not([data-ready], [data-live]) .plate { display: block; height: var(--stage); }
     .copper[data-pending]:not([data-ready], [data-live]) .fallback-before { position: absolute; inset: 0; width: auto; height: auto; aspect-ratio: auto; }
     .copper[data-pending]:not([data-ready], [data-live]) :is(.drawing, .record, .fallback-before span) { display: none; }
