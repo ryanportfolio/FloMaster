@@ -111,7 +111,10 @@ void main(){
   c*=.55+.6*round;
   // Threads of light drawn out along the current, and a steady sheen on the lit side.
   float thread=smoothstep(.60,.86,cloud(p*vec2(.75,3.6)+vec2(3.,bend*2.)));
-  c+=vec3(.42,.72,.86)*thread*.62*mix(.6,1.,fine)*(.35+.65*round);
+  c+=vec3(.42,.72,.86)*thread*.62*fine*(.35+.65*round);
+  // Too narrow for threads: soft lights run along the pipe instead, one every 9 units of the sheet.
+  float glow=.5+.5*cos(s*.7-t*10.);
+  c+=vec3(.42,.72,.86)*glow*glow*.9*(1.-fine)*(1.-pool);
   float sheen=hump((v-g.z*.5)/.13)*(.35+.75*n);
   c+=vec3(.62,.84,.94)*sheen*.55*mix(.5,1.,fine)*(1.-pool);
   // The surface, and the broken white water at the front.
