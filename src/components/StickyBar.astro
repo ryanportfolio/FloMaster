@@ -47,6 +47,9 @@ import { facts } from "../data/facts";
     transition: transform 0.2s ease;
     will-change: transform;
   }
+  /* iPhone Safari can leave fixed elements about 10px too high after a scroll (WebKit bug 297779),
+     and the page shows in the gap. Carry the bar's colour on below it; normally this is off screen. */
+  .sticky-bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 3rem; background: inherit; }
   .sticky-bar .btn { min-height: 3rem; }
   /* Stay hidden until initial load settles so cold startup and shader compilation are untouched,
      then pre-rasterize offscreen (past its 30px upward shadow) while inert to avoid a mid-scroll stall. */
