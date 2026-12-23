@@ -224,7 +224,9 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
     bar = root.querySelector<HTMLElement>(".rule b"),
     tail = root.querySelector<HTMLElement>(".tail"),
     record = root.querySelector<HTMLElement>(".record"),
-    // What the next band holds floats up a little behind the band's own edge.
+    // What the next band holds floats up a little behind the band's own edge, except with reduced
+    // motion on: only the film itself ignores that setting.
+    motion = matchMedia("(prefers-reduced-motion: reduce)"),
     nextBand = root.nextElementSibling?.nextElementSibling as HTMLElement | null,
     cargo = nextBand?.querySelector<HTMLElement>(":scope > .wrap") ?? null,
     countNode = root.querySelector(".count")?.firstChild ?? null;
@@ -525,7 +527,7 @@ export async function mount(root: HTMLElement, showFallback?: (root: HTMLElement
       record.style.opacity = sunk;
       lastRecord = sunk;
     }
-    const float = pull > 0.998 ? "" : `translate3d(0, ${Math.round(56 * (1 - pull) * (1 - pull) * 10) / 10}px, 0)`;
+    const float = motion.matches || pull > 0.998 ? "" : `translate3d(0, ${Math.round(56 * (1 - pull) * (1 - pull) * 10) / 10}px, 0)`;
     if (cargo && float !== lastCargo) {
       cargo.style.transform = float;
       lastCargo = float;

@@ -292,4 +292,18 @@ const stages = [
     .readout { width: 53%; }
     .step strong { font-size: 1.35rem; margin: .15em 0 .25em; }
   }
+  /* On paper: the two stills and the last caption, wherever the film is. */
+  @media print {
+    .copper { height: auto !important; min-height: 0 !important; }
+    .copper .plate { position: relative !important; top: 0 !important; display: grid !important; height: auto !important; container-type: normal !important; }
+    .copper :is(.drawing, .fallback-before) { position: relative !important; inset: auto !important; height: 18rem !important; }
+    .copper .drawing img, .copper .fallback-before { display: block !important; }
+    .copper :is(.drawing canvas, .callout, .index, .step:not(:last-child)) { display: none !important; }
+    .copper .record { position: static !important; padding-block: 1.5rem !important; opacity: 1 !important; background: none !important; }
+    .copper .step:last-child { display: block !important; opacity: 1 !important; transform: none !important; }
+    .copper .rule b { transform: none !important; }
+    .copper + :global(script) + :global(section) { margin-top: 0 !important; }
+    .copper + :global(script) + :global(section)::before, .copper + :global(script) + :global(section)::after { content: none !important; }
+    .copper + :global(script) + :global(section) > :global(.wrap) { transform: none !important; }
+  }
 </style>
