@@ -43,6 +43,13 @@ void main(){
   t*=part[int(own+.5)];
   if(r.y>=0.&&kind<.5)t*=vec2(gone(r.y),gone(r.z));
   if(r.y>=0.&&kind==2.)t*=vec2(after(r.y+.5),after(r.z+.5))*(1.-.8*smoothstep(12.,24.,cam.z));
+  // Standing water (tub, trap, tank, mains) is never still: its lines rock and a light runs along them.
+  if((id>3.5&&id<5.5&&kind<3.5)||(id>6.5&&id<7.5&&kind==1.)){
+    vec4 k=vec4(a.x,a.z,a.x,a.z)*vec4(1.9,1.9,.8,.8)+vec4(a.y,a.w,a.y,a.w)*vec4(1.3,1.3,3.1,3.1)-path.y*vec4(9.,9.,14.,14.);
+    p.y+=sin(k.x)*.055*cam.z*view.z;
+    e.y+=sin(k.y)*.055*cam.z*view.z;
+    t*=.72+.5*sin(k.zw);
+  }
   vec2 w=t*cam.w*view.z,d=e-p;
   float len=max(length(d),1e-3),hw=max(max(w.x,w.y),1.)*.5+1.;
   vec2 u=d/len,g=vec2(gl_VertexID&1,gl_VertexID>>1);

@@ -3,9 +3,10 @@
 import { clamp, mix, noise, step } from "./engrave.mjs";
 
 const BODY = 14, SHINE = 15;
-// `add` takes one stroke: points [x, y, tone] and an ink.
-export function drop(l, pose, add, time, stir) {
-  const { s, z } = pose, { S } = l, pipe = l.radius(s), phone = l.tall;
+// `add` takes one stroke: points [x, y, tone] and an ink. runs: the live plate, where the tap keeps
+// running once the water has reached it and only `time` moves it; the still drawings show one moment.
+export function drop(l, pose, add, time, runs) {
+  const { z } = pose, { S } = l, s = runs ? Math.min(pose.s, S.drain - 0.5) : pose.s, pipe = l.radius(s), phone = l.tall;
   // In the city main it is a large body of water; the tap squeezes it into the service pipe.
   const early = step(S.tap + 1.6, S.tap - 0.4, s), wide = clamp((z - 9) / 60);
   let r = clamp((pipe || 0.24) * z * 0.66, phone ? 7.5 : 12, phone ? 24 : 32) / z;
@@ -21,30 +22,30 @@ export function drop(l, pose, add, time, stir) {
     for (let i = 0; i < few; i++) {
       const e = (i / (few - 1)) * 2 - 1, reach = (0.62 + 0.5 * noise(i * 3.3, 31)) * mix(1, 0.35, pull), side = e * mix(0.62, 0.16, pull), pts = [];
       for (let k = 0; k <= 16; k++) {
-        const t = k / 16, y = mix(by - 0.04, qy - 0.16 * (1 - e * e) - 0.1 * reach, t * mix(1, 0.8, e * e)), x = mix(bx, qx, t) + side * Math.sin(t * 1.9) * (0.5 + 0.8 * t) + 0.1 * noise(t * 3.2 + i * 5.7 + s * 1.3 + stir * 0.3 * Math.sin(time * 2), 32);
-        if (noise(t * 4.4 + i * 9.1 + s * 0.8, 33) > 0.34) { if (pts.length > 1) add(pts.splice(0), i % 3 ? BODY : SHINE); pts.length = 0; continue; }
+        const t = k / 16, y = mix(by - 0.04, qy - 0.16 * (1 - e * e) - 0.1 * reach, t * mix(1, 0.8, e * e)), x = mix(bx, qx, t) + side * Math.sin(t * 1.9) * (0.5 + 0.8 * t) + 0.1 * noise(t * 3.2 + i * 5.7 + s * 1.3 - time * 4, 32);
+        if (noise(t * 4.4 + i * 9.1 + s * 0.8 - time * 6, 33) > 0.34) { if (pts.length > 1) add(pts.splice(0), i % 3 ? BODY : SHINE); pts.length = 0; continue; }
         pts.push([x, y, loose * mix(0.62, 1, step(30, 60, z)) * (0.95 - 0.35 * Math.abs(e)) * Math.sin((0.08 + 0.92 * t) * Math.PI) ** 0.6]);
       }
       if (pts.length > 1) add(pts, i % 3 ? BODY : SHINE);
     }
     // Curled front of the plume: three open strokes, never a closed rim.
     for (const [a0, a1, k0] of [[-0.95, -0.55, 0.46], [-0.42, 0.12, 0.34], [-0.36, -0.02, 0.5]]) { const pts = []; for (let k = 0; k <= 10; k++) { const a = mix(a0, a1, k / 10) * Math.PI; pts.push([qx + k0 * mix(1, 0.4, pull) * Math.cos(a), qy + 0.05 + 0.6 * k0 * Math.sin(a), loose * 1.1 * Math.sin((k / 10) * Math.PI)]); } add(pts, SHINE); }
-    for (let i = 0; i < 7; i++) { const x = bx + (noise(i * 7.7, 34)) * 0.85, up = ((s - S.splash) * 0.7 + i * 0.37) % 1, y = mix(qy + 0.1, by - 0.1, up), b = 0.035 + 0.03 * noise(i * 3.1, 35), pts = []; if (deep < 0.3) continue; for (let k = 0; k <= 8; k++) { const a = mix(0.1, 1.55, k / 8) * Math.PI; pts.push([x + b * Math.cos(a), y + b * Math.sin(a), loose * 0.7]); } add(pts, SHINE); }
+    for (let i = 0; i < 7; i++) { const at = noise(i * 7.7, 34), x = bx + (runs ? Math.abs(at) : at) * 0.85, up = ((s - S.splash) * 0.7 + i * 0.37 + time * 1.6) % 1, y = mix(qy + 0.1, by - 0.1, up), b = 0.035 + 0.03 * noise(i * 3.1, 35), pts = []; if (deep < 0.3) continue; for (let k = 0; k <= 8; k++) { const a = mix(0.1, 1.55, k / 8) * Math.PI; pts.push([x + b * Math.cos(a), y + b * Math.sin(a), loose * 0.7]); } add(pts, SHINE); }
   }
 
   // Out of the spout: the stream it falls with, open at the edges and bright in the middle.
   if (s > S.spout - 0.2 && s < S.drain) {
-    const a = l.point(S.spout), b = l.point(S.splash), thin = 1 - step(S.splash, S.splash + 0.9, s);
-    if (thin > 0.02) for (let i = -2; i <= 2; i++) { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, y = mix(a[1] - 0.05, b[1], t); if (noise(t * 5 + i * 5.1 + s * 2, 9) > 0.35 && i) { if (pts.length > 1) add(pts.splice(0), BODY); pts.length = 0; continue; } pts.push([mix(a[0], b[0], t) + i * mix(0.1, 0.055, t), y, thin * (i ? 0.45 : 0.85) * step(s + 0.3, s - 0.2, S.spout + t * (S.splash - S.spout))]); } if (pts.length > 1) add(pts, BODY); }
+    const a = l.point(S.spout), b = l.point(S.splash), thin = runs ? 1 : 1 - step(S.splash, S.splash + 0.9, s);
+    if (thin > 0.02) for (let i = -2; i <= 2; i++) { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, y = mix(a[1] - 0.05, b[1], t); if (noise(t * 5 + i * 5.1 + s * 2 - time * 22, 9) > 0.35 && i) { if (pts.length > 1) add(pts.splice(0), BODY); pts.length = 0; continue; } pts.push([mix(a[0], b[0], t) + i * mix(0.1, 0.055, t), y, thin * (i ? 0.45 : 0.85) * step(s + 0.3, s - 0.2, S.spout + t * (S.splash - S.spout))]); } if (pts.length > 1) add(pts, BODY); }
     // Rings, spreading as it sinks.
     const go = s - S.splash;
     if (go > -0.05) for (let i = 0; i < 4; i++) {
-      const R = go * 1.5 - i * 0.42 + 0.15;
+      const R = runs ? ((time * 1.5 + i / 4) % 1) * 3 : go * 1.5 - i * 0.42 + 0.15;
       if (R < 0.06 || R > 3) continue;
-      const pts = []; for (let k = 0; k <= 40; k++) { const t = (k / 40) * Math.PI * 2, x = b[0] + R * Math.cos(t); if (x < b[0] - 0.55) { if (pts.length > 1) add(pts.splice(0), SHINE); pts.length = 0; continue; } pts.push([x, b[1] + 0.02 + R * 0.13 * Math.sin(t), 0.95 * (1 - R / 3)]); } if (pts.length > 1) add(pts, SHINE);
+      const pts = []; for (let k = 0; k <= 40; k++) { const t = (k / 40) * Math.PI * 2, x = b[0] + R * Math.cos(t); if (x < b[0] - 0.55) { if (pts.length > 1) add(pts.splice(0), SHINE); pts.length = 0; continue; } pts.push([x, b[1] + 0.02 + R * 0.13 * Math.sin(t), 0.95 * (1 - R / 3) * (runs ? Math.min(1, R * 2) : 1)]); } if (pts.length > 1) add(pts, SHINE);
     }
     // Crown at the moment it lands.
-    const c = step(-0.1, 0.12, go) * step(0.7, 0.2, go) * mix(0.6, 1, step(30, 60, z));
+    const c = step(-0.1, 0.12, go) * (runs ? 0.7 + 0.3 * noise(time * 16, 36) : step(0.7, 0.2, go)) * mix(0.6, 1, step(30, 60, z));
     if (c > 0.02) for (let i = 0; i < 9; i++) { const e = i / 8 - 0.5; add([[b[0] + e * 0.34, b[1], 0.9 * c], [b[0] + e * 0.75, b[1] + 0.42 * c * (1 - e * e * 2.4), 0.7 * c], [b[0] + e * 1.15, b[1] + 0.5 * c * (1 - e * e * 3), 0]], SHINE); }
   }
   return { r, early, wide, loose };

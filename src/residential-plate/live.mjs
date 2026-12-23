@@ -1,7 +1,8 @@
 // The live plate: one canvas pinned to the window, one program, one block of lines.
 // Scrolling says where the picture should go; it travels there at its own slow speed. From
 // the first scroll on the drawing also drifts a little. The water has its own clock: it runs from the
-// start, scrolling or not. The reader can pause both.
+// start, scrolling or not, and its front runs on through the pipes while the picture rests. The reader
+// can pause both.
 import { layout } from "./plan.mjs";
 import { plan } from "./trip.mjs";
 import { drop } from "./drop.mjs";
@@ -104,7 +105,7 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, stir = 0, flow = 0, paused = false, clock = 0, sway = 0, drift = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], views = [], filling = false, front = 0, flow = 0, paused = false, clock = 0, sway = 0, drift = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for and since when. old: the view it is melting away from, k from 0 to 1.
   let c = -1, speed = 0, stop1 = -1, turned = 0, way = 1, chapter = 0, met = 0, since = 0, old = null, begun = false;
@@ -146,7 +147,6 @@ export async function pressPlate(root, spring, fallback) {
     speed += Math.max(-gain * dt, Math.min(gain * dt, want - speed));
     if (Math.abs(goal - c) < 0.4 && Math.abs(speed) < pace * 0.08) { c = goal; speed = 0; } else c += speed * dt;
     c = Math.min(stops.at(-1).c, Math.max(0, c));
-    stir = Math.max(stir, Math.abs(speed) / pace);
   }
   const pause = root.querySelector(".plate-pause");
   pause.addEventListener("click", () => {
@@ -275,16 +275,17 @@ export async function pressPlate(root, spring, fallback) {
     // The stream, the splash and the plume.
     let n = 0;
     const o = { d: 99, flag: 4, hash: 0, ink: 0, r: 1, id: 0 };
-    const strokes = [], d = drop(l, v, (pts, ink) => strokes.push([pts, ink]), clock, stir), tone = Math.min(1, reveal * 2) * weights[no("tub")];
+    const strokes = [], wet = Math.max(front, v.s), tone = Math.min(1, reveal * 2) * weights[no("tub")];
+    drop(l, { s: wet, z: v.z }, (pts, ink) => strokes.push([pts, ink]), clock, true);
     for (const [pts, ink] of strokes) { o.ink = ink; for (let i = 1; i < pts.length && n < LIVE; i++) write(live, bytes, n++, [pts[i - 1][0], pts[i - 1][1], pts[i - 1][2] * tone], [pts[i][0], pts[i][1], pts[i][2] * tone], o); }
-    const heat = l.heat(v.s), ink = INKS.flat();
+    const heat = l.heat(Math.min(wet, l.S.splash)), ink = INKS.flat();
     for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
     gl.useProgram(program);
     const pitch = phone ? 3.5 : 3.9, close = Math.min(1, Math.max(0, (v.z - 14) / 26));
     gl.uniform4f(u.cam, v.cx, v.cy, v.z, (phone ? 2.1 : 2.7) * (1 + 0.28 * Math.min(1, Math.max(0, v.z - 100) / 60)));
     gl.uniform4f(u.view, w, h, ratio, pitch);
     gl.uniform4f(u.drop, v.at[0], v.at[1], 0.001, 1);
-    gl.uniform4f(u.path, v.s, d.r * 2.5, 0, reveal);
+    gl.uniform4f(u.path, wet, clock, 0, reveal);
     gl.uniform3fv(u.ink, ink);
     gl.uniform1fv(u.part, weights);
     const open = [0, 1, 2].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, hold] : [0, 0, 0, hold]));
@@ -300,7 +301,7 @@ export async function pressPlate(root, spring, fallback) {
     gl.useProgram(water);
     gl.uniform4f(wu.cam, v.cx, v.cy, v.z, 0);
     gl.uniform4f(wu.view, w, h, ratio, 0);
-    gl.uniform4f(wu.run, v.s, clock, Math.min(1, reveal * 1.4), weights[no("tub")]);
+    gl.uniform4f(wu.run, wet, clock, Math.min(1, reveal * 1.4), weights[no("tub")]);
     gl.uniform4fv(wu.text, quiet);
     gl.uniform4fv(wu.calm, calm);
     gl.uniform4f(wu.lamp, v.x, v.y, 0, 0);
@@ -336,21 +337,24 @@ export async function pressPlate(root, spring, fallback) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     ticked = now;
-    stir *= Math.exp(-dt / 0.4);
-    if (stir < 0.04) stir = 0;
     if (trip && stop1 >= 0) { advance(dt, now); fill(dt); }
     born = Math.min(1, born + dt / 0.75);
     // One slow speed for the water, scrolling or not; it is only ever changed gradually.
     flow += ((paused ? 0 : 0.28) - flow) * (1 - Math.exp(-dt / 0.9));
     if (flow < 0.003 && paused) flow = 0;
     clock += dt * flow;
+    // The front of the water never waits for the reader: about 70 px a second on the screen, to the end of the route.
+    if (trip && c >= 0) {
+      const v = trip.pose(trip.at(c), 0);
+      front = Math.min(l.S.end + 8, Math.max(front, v.s) + dt * (flow / 0.28) * Math.min(4, Math.max(1.2, 70 / v.z)));
+    }
     sway += ((paused || !begun ? 0 : 1) - sway) * (1 - Math.exp(-dt / 0.9));
     if (sway < 0.01 && paused) sway = 0;
     drift += dt * sway;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || sway > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || flow > 0 || sway > 0 || !paused || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
@@ -391,7 +395,10 @@ export async function pressPlate(root, spring, fallback) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       try { const next = await cut(workerUrl, narrow, job.signal); if (stop.signal.aborted || turn !== shape) return; sheet = next; } catch { if (turn === shape) end(); return; }
       phone = narrow;
+      const end = l.S.end;
       l = layout(phone);
+      // The water keeps its place along the new route.
+      front *= l.S.end / end;
       lay();
       gl.bindBuffer(gl.ARRAY_BUFFER, lines);
       gl.bufferData(gl.ARRAY_BUFFER, sheet.data, gl.STATIC_DRAW);
@@ -408,7 +415,7 @@ export async function pressPlate(root, spring, fallback) {
     // The new layout can have moved the resting place: go there.
     wake();
   };
-  const watch = new ResizeObserver(resize), sight = new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { frame(performance.now()); wake(); } });
+  const watch = new ResizeObserver(resize), sight = new IntersectionObserver((all) => { const was = seen; seen = all.at(-1).isIntersecting; if (seen && !was) { frame(performance.now()); wake(); } });
   running = true;
   // A scroll sets the page's spring going in this same frame. Step behind it, so both are drawn once.
   addEventListener("scroll", () => { if (raf) { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); } }, { ...on, passive: true });
