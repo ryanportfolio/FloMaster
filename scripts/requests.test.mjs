@@ -46,7 +46,7 @@ test('request validation, private delivery and safe retries', async t => {
     await send({ ...visit, ...bad }, 400);
   }
   await send(callback, 400, '');
-  await send({ ...callback, name: 'Jo\nBcc: x' }, 400);
+  for (const name of ['Jo\nBcc: x', 'x'.repeat(101)]) await send({ ...callback, name }, 400);
   await send({ ...callback, what: 'x'.repeat(17000) }, 413);
   assert.equal(posted.length, 0);
   await send(visit, 200);
@@ -77,11 +77,17 @@ test('request validation, private delivery and safe retries', async t => {
   assert.equal(new Set(keys).size, 3);
   await send(callback, 200, randomUUID());
   assert.notEqual(posted.at(-1).headers['Idempotency-Key'], keys[2]);
+  const named = JSON.parse(posted.at(-1).body);
+  assert.equal(named.text, 'Name: Jo <b>\nPhone: 7575550100\nMessage: Sink\nleaks');
+  assert.match(named.html, /Jo &lt;b&gt;/);
+  // A form opened before the name was asked for still sends.
+  await send({ type: 'callback', phone, what: '' }, 200);
+  assert.equal(JSON.parse(posted.at(-1).body).text, 'Phone: 7575550100\nMessage: None');
   reply = () => Response.json({}, { status: 409 });
   await send(callback, 409);
   count = 10;
   await send(callback, 429);
   counter.exec = async () => { throw Error('unavailable'); };
   await send(callback, 503);
-  assert.equal(posted.length, 8);
+  assert.equal(posted.length, 9);
 });

@@ -66,11 +66,8 @@ if (!win.__fmCallbackInit) {
         }
         return fields.find(([, message]) => message)?.[0];
       };
-      name.addEventListener("input", () => { if (tried) check(); });
-      phone.addEventListener("input", () => {
-        if (tried) check();
-        try { sessionStorage.setItem("fm-phone", phone.value); } catch {}
-      });
+      // On the document, after the copying above: a value typed in the other form clears its error here too.
+      document.addEventListener("input", () => { if (tried) check(); });
       const send = requestSender(form, done);
       form.addEventListener("submit", async (e) => {
         e.preventDefault();

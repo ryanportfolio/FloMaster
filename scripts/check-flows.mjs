@@ -121,6 +121,12 @@ async function run() {
   await page.tap(".visit-nav a");
   check("phone number carried into callback form live, no reload", (await page.inputValue("#cb-book-phone")) === "757 555 0142");
   check("name carried into callback form live", (await page.inputValue("#cb-book-name")) === "Sam");
+  await page.fill("#cb-book-name", "");
+  await page.click("#callback button[type=submit]");
+  const nameError = async () => (await page.textContent("#cb-book-name-err")) || (await page.getAttribute("#cb-book-name", "aria-invalid"));
+  check("callback without a name shows an error", (await nameError()) === "Enter your name.");
+  await page.locator("#name").evaluate((el) => { el.value = "Sam"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  check("a name typed in the booking form clears the callback's error", (await page.inputValue("#cb-book-name")) === "Sam" && !(await nameError()));
   await page.fill("#cb-book-phone", "757 555 0199");
   check("callback edits flow back to the booking form", (await page.inputValue("#phone")) === "757 555 0199");
   const when = (await page.textContent("#callback [data-when]")) ?? "";
