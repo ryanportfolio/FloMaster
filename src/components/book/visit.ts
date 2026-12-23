@@ -113,7 +113,7 @@ form.addEventListener('input', event => {
   if (tried) validate(false);
   else if (event.target === zip) showError(zip, zipError());
 });
-// CallbackForm mirrors the mobile number across the two forms.
+// CallbackForm mirrors the name and mobile number across the two forms.
 callback.addEventListener('input', () => { if (tried) queueMicrotask(() => validate(false)); });
 show(job ? 2 : 1, false);
 route(false);
