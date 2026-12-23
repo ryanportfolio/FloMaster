@@ -6,6 +6,7 @@ import { streetSuggestions } from './streetSuggestions';
 
 const form = document.querySelector<HTMLFormElement>('[data-book]')!;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => form.querySelector<T>(selector)!;
+const customer = $<HTMLInputElement>('#name');
 const street = $<HTMLInputElement>('#street');
 const unit = $<HTMLInputElement>('#unit');
 const zip = $<HTMLInputElement>('#zip');
@@ -95,6 +96,7 @@ function showError(field: HTMLInputElement, message: string) {
 }
 function validate(focus: boolean) {
   const fields: [HTMLInputElement, string][] = [
+    [customer, customer.value.trim() ? '' : 'Enter your name.'],
     [street, street.value.trim().length > 3 ? '' : 'Enter the street address where the job is.'],
     [zip, zipError()],
     [phone, phoneDigits(phone.value) ? '' : 'Enter a 10-digit mobile number.'],
@@ -134,7 +136,7 @@ form.addEventListener('submit', async e => {
     street: [street.value.trim(), unit.value.trim()].filter(Boolean).join(', '), zip: zip.value.trim(), city: zips[zip.value.trim()], phone: phone.value.trim(),
   };
   const sent = await send({
-    type: 'booking', job: b.jobId, date: b.windowDate, start: b.windowStart,
+    type: 'booking', name: customer.value.trim(), job: b.jobId, date: b.windowDate, start: b.windowStart,
     street: street.value.trim(), unit: unit.value.trim(), zip: b.zip, phone: b.phone, note: comment,
   }, 'Request sent. Your time isn’t booked until I confirm it by text.');
   if (!sent) return;

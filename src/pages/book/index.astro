@@ -64,6 +64,11 @@ import "../../styles/visit.css";
             <button type="button" class="text-btn" data-edit="1" aria-label="Edit problem">Edit</button>
           </div>
           <p class="error" role="alert" data-summary></p>
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" name="name" maxlength="100" type="text" autocomplete="name" aria-describedby="err-name" />
+            <span class="error" id="err-name"></span>
+          </div>
           <div class="field address-field">
             <label for="street">Street address</label>
             <input id="street" name="street" maxlength="200" type="text" autocomplete="address-line1" aria-describedby="err-street" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="streets" />

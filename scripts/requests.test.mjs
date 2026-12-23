@@ -41,8 +41,8 @@ test('request validation, private delivery and safe retries', async t => {
   process.env.RESEND_TO = 'inbox@example.com';
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   const date = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10);
-  const visit = { type: 'booking', phone, job: 'drains', street: '123\tExample', unit: 'Apt <2>', zip: '23517', date, start: 12 };
-  for (const bad of [{ zip: '00000' }, { date: today }, { start: 13 }, { job: 'unknown' }, { phone: '123' }, { unit: 'x'.repeat(51) }, { to: 'other@example.com' }]) {
+  const visit = { type: 'booking', name: 'Jo <b>', phone, job: 'drains', street: '123\tExample', unit: 'Apt <2>', zip: '23517', date, start: 12 };
+  for (const bad of [{ zip: '00000' }, { date: today }, { start: 13 }, { job: 'unknown' }, { phone: '123' }, { unit: 'x'.repeat(51) }, { name: 'x'.repeat(101) }, { name: 'Jo\nBcc: x' }, { to: 'other@example.com' }]) {
     await send({ ...visit, ...bad }, 400);
   }
   await send(callback, 400, '');
@@ -54,10 +54,11 @@ test('request validation, private delivery and safe retries', async t => {
   const mail = JSON.parse(posted[0].body);
   assert.equal(mail.from, 'sender@example.com');
   assert.deepEqual(mail.to, ['inbox@example.com']);
-  assert.match(mail.text, /7575550100.*not confirmed.*123 Example, Apt <2>, Norfolk VA 23517/s);
+  assert.match(mail.text, /Name: Jo <b>\nPhone: 7575550100.*not confirmed.*123 Example, Apt <2>, Norfolk VA 23517/s);
   // The HTML work order: customer text escaped, and links to call and to text.
   assert.match(mail.html, /123 Example, Apt &lt;2&gt;/);
-  assert.doesNotMatch(mail.html, /Apt <2>/);
+  assert.doesNotMatch(mail.html, /Apt <2>|Jo <b>/);
+  assert.match(mail.html, /Jo &lt;b&gt;/);
   assert.match(mail.html, /href="tel:\+17575550100"/);
   assert.match(mail.html, /href="sms:\+17575550100\?&amp;body=/);
   await send({ type: 'commercial', biz: 'Shop', addr: '123 Example', need: 'Sink\r\n' + 'x'.repeat(1995), phone }, 200);

@@ -86,9 +86,9 @@ async function run() {
   await page.tap("[data-continue]");
   await page.click("[data-submit]");
   check("empty contact step shows an error summary", !!(await page.textContent("[data-summary]")));
-  check("focus moves to street address", await page.locator("#street:focus").count() === 1);
+  check("focus moves to the name", await page.locator("#name:focus").count() === 1);
   const invalid = await page.$$eval("[aria-invalid=true]", (els) => els.map((e) => e.id));
-  check("text fields marked aria-invalid", ["street", "zip", "phone"].every((id) => invalid.includes(id)), invalid.join(","));
+  check("text fields marked aria-invalid", ["name", "street", "zip", "phone"].every((id) => invalid.includes(id)), invalid.join(","));
 
   // 2. Select a street with touch, then keyboard. Editing must leave manual input usable.
   step = "street suggestions";
@@ -135,7 +135,7 @@ async function run() {
   check("reload never substitutes a different window", await page.locator("input[name=window]:checked").count() === 0);
 
   // 4. Browse the full request range, including month boundaries, and retry the last day.
-  const street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";
+  const name = "Sam", street = "1200 Colonial Ave", zip = "23517", phone = "757 555 0142", note = "Fixture makes a ticking noise";
   await page.goto(`${base}/book`);
   await page.tap("button[name=job][value=other]");
   await page.fill("#other-note", note);
@@ -157,6 +157,7 @@ async function run() {
   const { date, start } = await page.locator("input[name=window]:checked").evaluate((input) => input.dataset);
   check("latest request date is selectable", await page.isDisabled("[data-next]") && date === dates.at(-1));
   await page.tap("[data-continue]");
+  await page.fill("#name", name);
   await page.fill("#street", street);
   await page.fill("#unit", "Apt 2B");
   await page.fill("#zip", "235");
@@ -172,14 +173,14 @@ async function run() {
   step = "booking: waiting for failure feedback and retry";
   await page.locator("[data-send-error]").filter({ hasText: /try again/i }).waitFor({ state: "visible", timeout });
   check("failed booking stays on a URL with no personal data", page.url() === `${base}/book`);
-  check("failed booking keeps its answers", (await page.inputValue("#street")) === street && (await page.inputValue("#zip")) === zip && (await page.inputValue("#phone")) === phone && (await page.inputValue("#other-note")) === note && (await page.locator("input[name=window]:checked").getAttribute("data-date")) === date);
+  check("failed booking keeps its answers", (await page.inputValue("#name")) === name && (await page.inputValue("#street")) === street && (await page.inputValue("#zip")) === zip && (await page.inputValue("#phone")) === phone && (await page.inputValue("#other-note")) === note && (await page.locator("input[name=window]:checked").getAttribute("data-date")) === date);
   check("retry restores date navigation at the last page", await page.isEnabled("[data-prev]") && await page.isDisabled("[data-next]"));
   check("failed booking enables retry", await page.isEnabled("[data-submit]"));
   await submit("booking retry", "[data-book]", "[data-submit]", 200);
   step = "booking retry: waiting for confirmation";
   await page.waitForURL("**/book/confirmed**", { timeout });
   check("confirmation URL carries no personal data", page.url() === `${base}/book/confirmed`);
-  checkPosts("booking", bookStart, { type: "booking", job: "other", note, date, start: Number(start), street, unit: "Apt 2B", zip, phone });
+  checkPosts("booking", bookStart, { type: "booking", name, job: "other", note, date, start: Number(start), street, unit: "Apt 2B", zip, phone });
   await page.locator("[data-address]").waitFor({ state: "visible", timeout });
   const addr = await page.textContent("[data-address]");
   check("confirmation shows the entered address", addr?.includes("1200 Colonial Ave, Apt 2B") && addr.includes("Norfolk") || false, addr?.trim());
