@@ -1,14 +1,6 @@
 import common from "./common.frag?raw";
 import deep from "./deep.frag?raw";
-import side from "./side.frag?raw";
-import tube from "./tube.frag?raw";
-import dry from "./dry.frag?raw";
-import shape from "./shape.frag?raw";
-import pool from "./pool.frag?raw";
-import sheen from "./sheen.frag?raw";
-import wet from "./wet.frag?raw";
-import hole from "./hole.frag?raw";
-import metal from "./metal.frag?raw";
+import clear from "./clear.frag?raw";
 import lightVert from "./caustic.vert?raw";
 import lightFrag from "./caustic.frag?raw";
 
@@ -17,9 +9,7 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 // One small program per picture. Firefox holds the whole page while it builds one, so each is built
 // on its own, when scene.ts says so.
 const parts: Record<string, string[]> = {
-  deep: [quad, common + deep], side: [quad, common + side], tube: [quad, common + tube],
-  dry: [quad, common + dry], shape: [quad, common + shape], wet: [quad, common + pool + wet], sheen: [quad, common + pool + sheen], hole: [quad, common + hole],
-  metal: [quad, metal], light: [lightVert, lightFrag],
+  deep: [quad, common + deep], clear: [quad, common + clear], light: [lightVert, lightFrag],
 };
 
 // Runs inside a worker that owns the canvas, so drawing never blocks the page.
@@ -27,11 +17,10 @@ const parts: Record<string, string[]> = {
 function workerMain(parts: Record<string, string[]>) {
   const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
   const fail = (log?: unknown) => post({ type: "fail", log });
-  const LIGHT = 512, GRID = 110, METAL = 768;
+  const LIGHT = 512, GRID = 110;
   type Program = { p: WebGLProgram; at: Record<string, WebGLUniformLocation> };
   type Picture = { ctx: OffscreenCanvasRenderingContext2D; from?: Uint32Array; to?: Uint32Array; img?: ImageData; w: number; h: number; key: string };
-  let gl: WebGL2RenderingContext, canvas: OffscreenCanvas, lightTo: WebGLFramebuffer, lightTex: WebGLTexture, spare: WebGLFramebuffer, dot: WebGLFramebuffer;
-  let shapeTex: WebGLTexture | null = null, shapeW = 0, shapeH = 0;
+  let gl: WebGL2RenderingContext, canvas: OffscreenCanvas, lightTo: WebGLFramebuffer, lightTex: WebGLTexture, dot: WebGLFramebuffer;
   const built: Record<string, Program> = {}, photos: Picture[] = [];
 
   function texture(unit: number, target: number) {
@@ -39,7 +28,6 @@ function workerMain(parts: Record<string, string[]>) {
     const t = gl.createTexture()!;
     gl.bindTexture(target, t);
     gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    if (unit > 1) for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(target, side, gl.CLAMP_TO_EDGE);
     return t;
   }
   // Red: smooth repeating noise. Green, blue: its slope. Alpha: the copper scene's random bytes,
@@ -78,7 +66,6 @@ function workerMain(parts: Record<string, string[]>) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 256, 0, gl.RGBA, gl.FLOAT, noise());
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    spare = gl.createFramebuffer()!;
     dot = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, dot);
     gl.bindRenderbuffer(gl.RENDERBUFFER, gl.createRenderbuffer());
@@ -103,22 +90,19 @@ function workerMain(parts: Record<string, string[]>) {
       if (gl.isContextLost()) return fail();
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return fail([name, gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) || []).map((s) => gl.getShaderInfoLog(s))].join("\n"));
       const at: Program["at"] = {};
-      const names = name === "light" ? ["uT"]
-        : name === "metal" ? ["uPart", "uNoise"]
-        : ["uSize", "uEye", "uUp", "uFw", "uAim", "uLine", "uWave", "uSea", "uFlow", "uEnd", "uMore", "uDim", "uJoin", "uShape", "uNoise", "uLight", "uDrain", "uWater", "uZero"];
+      const names = name === "light" ? ["uT"] : ["uSize", "uLine", "uWave", "uJoin", "uRest", "uNoise", "uLight"];
       for (const n of names) {
         const loc = gl.getUniformLocation(p, n);
         if (loc) at[n] = loc;
       }
       gl.useProgram(p);
-      ["uNoise", "uLight", "uDrain", "uWater"].forEach((n, i) => at[n] && gl.uniform1i(at[n], i));
+      ["uNoise", "uLight"].forEach((n, i) => at[n] && gl.uniform1i(at[n], i));
       built[name] = { p, at };
       // The first drawing with a program costs extra: spend it now, on a dot nobody sees.
       gl.bindFramebuffer(gl.FRAMEBUFFER, dot);
       gl.viewport(0, 0, 1, 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      if (name === "metal") drain(built.metal);
       if (name === "light") {
         lightTex = texture(1, gl.TEXTURE_2D);
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, LIGHT, LIGHT);
@@ -135,21 +119,6 @@ function workerMain(parts: Record<string, string[]>) {
     if (!par) return done();
     const poll = () => (gl.isContextLost() || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR) ? done() : setTimeout(poll, 20));
     setTimeout(poll, 20);
-  }
-  // The drain's metal, drawn once into two pictures with smaller copies for the bent, distant parts.
-  function drain({ at }: Program) {
-    const t = texture(2, gl.TEXTURE_2D_ARRAY);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 8, gl.RGBA8, METAL, METAL, 2);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, spare);
-    gl.viewport(0, 0, METAL, METAL);
-    for (const layer of [0, 1]) {
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, layer);
-      gl.uniform2f(at.uPart, METAL, layer);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
   function net(t: number) {
     const { p, at } = built.light;
@@ -168,18 +137,6 @@ function workerMain(parts: Record<string, string[]>) {
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, lightTex);
-  }
-  // The picture shape.frag draws into: wet.frag reads it.
-  function bumps(w: number, h: number) {
-    if (w !== shapeW || h !== shapeH) {
-      gl.deleteTexture(shapeTex);
-      shapeTex = texture(3, gl.TEXTURE_2D);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, (shapeW = w), (shapeH = h));
-    }
-    gl.activeTexture(gl.TEXTURE3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, spare);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shapeTex, 0);
   }
   // Fetches one photo from the browser's cache and cuts it to its box, as object-fit: cover does.
   // Decoding and shrinking happen here, off the page's thread.
@@ -272,29 +229,11 @@ function workerMain(parts: Record<string, string[]>) {
         canvas.height = m.h;
       }
       gl.viewport(0, 0, m.w, m.h);
-      gl.enable(gl.SCISSOR_TEST);
-      // Each program draws only the part of the picture it is needed for.
-      for (const [name, from, to, left, right] of m.draw as [string, number, number, number, number][]) {
-        if (!built[name]) continue;
-        const { p, at } = built[name], shape = name === "shape", [sw, sh] = m.shape;
-        gl.useProgram(p);
-        for (const n in m.u) if (at[n]) (m.u[n].length > 3 ? gl.uniform4fv(at[n], m.u[n]) : m.u[n].length > 1 ? gl.uniform3fv(at[n], m.u[n]) : gl.uniform1fv(at[n], m.u[n]));
-        if (shape) {
-          bumps(sw, sh);
-          gl.uniform2f(at.uShape, m.w / sw, m.h / sh);
-          gl.viewport(0, 0, sw, sh);
-          gl.scissor(0, Math.floor((from * sh) / m.h), sw, Math.ceil(((to - from) * sh) / m.h) + 1);
-        } else gl.scissor(left, from, right - left, to - from);
-        if (name !== "dry" && name !== "deep" && !shape) gl.enable(gl.BLEND);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.disable(gl.BLEND);
-        if (shape) {
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-          gl.bindTexture(gl.TEXTURE_2D, shapeTex);
-          gl.viewport(0, 0, m.w, m.h);
-        }
-      }
-      gl.disable(gl.SCISSOR_TEST);
+      // In a very low window the surface can be in the picture before its program is built.
+      const { p, at } = built[m.draw] ?? built.deep;
+      gl.useProgram(p);
+      for (const n in m.u) if (at[n]) (m.u[n].length > 3 ? gl.uniform4fv(at[n], m.u[n]) : gl.uniform3fv(at[n], m.u[n]));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (m.first && gl.getError() !== gl.NO_ERROR) return fail("drawing");
       // Told when the graphics card is done, without waiting for it.
       const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
