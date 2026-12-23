@@ -71,7 +71,7 @@
 .visit #callback { padding-block: 2rem; }
 .visit #callback h1 { margin-top: 1.5rem; }
 .visit #callback .cbf { padding: 0; border: 0; box-shadow: none; background: transparent; }
-.visit #callback .cbf-h { display: none; }
+.visit #callback .cbf::before, .visit #callback .cbf-h { display: none; }
 .blueprint {
   position: absolute;
   inset: 0;

@@ -431,10 +431,21 @@ export async function mount(host: HTMLElement) {
   });
   new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; if (seen) { met = true; wake(); } else { cancelAnimationFrame(raf); raf = 0; } }, { rootMargin: "40px" }).observe(canvas.parentElement!);
   new IntersectionObserver((e) => { near = e[e.length - 1].isIntersecting; if (near) wake(); }, { rootMargin: "110% 0px" }).observe(section);
-  // Far from the section the drawing context is given back.
-  new IntersectionObserver((e) => { around = e[e.length - 1].isIntersecting; if (around) queue(); else stop(); }, { rootMargin: "250% 0px" }).observe(section);
+  // Starting holds the whole page for about 160 ms in Firefox, so it waits for a moment when nothing
+  // scrolls, or until the water is about to be seen. Once started it stays: giving the drawing
+  // context back far from here meant a new start, and a visible stop, on every way back.
+  new IntersectionObserver((e) => { around = e[e.length - 1].isIntersecting; if (around) queue(); }, { rootMargin: "250% 0px" }).observe(section);
   const win = window as unknown as { fmGpuQueue?: Promise<unknown> };
-  function queue() { if (!worker && !dead) win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => Promise.race([start(), new Promise((r) => setTimeout(r, 5000))])); }
+  let moved = performance.now(), waiting = 0;
+  addEventListener("scroll", () => { moved = performance.now(); }, { passive: true });
+  const moving = () => !seen && performance.now() - moved < 300;
+  function queue() {
+    clearTimeout(waiting);
+    if (worker || dead || !around || document.hidden) return;
+    if (moving()) { waiting = window.setTimeout(queue, 100); return; }
+    // Other scenes may be building first, and the visitor may scroll on or leave the tab meanwhile: look again.
+    win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => (moving() || document.hidden ? queue() : Promise.race([start(), new Promise((r) => setTimeout(r, 5000))])));
+  }
 
   // Once, when the valves first stand in view untouched: each handle gives a little, as if tried by a hand.
   let touched = !!(wheel.valveClosed || lever.valveClosed);

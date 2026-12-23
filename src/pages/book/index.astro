@@ -44,7 +44,7 @@ import "../../styles/visit.css";
           <StepProblem />
         </section>
         <section data-panel="2" data-reveal="off" hidden>
-          <h1 tabindex="-1">When works for you?</h1>
+          <h1 class="visually-hidden" tabindex="-1">When works for you?</h1>
           {problems.filter(p => p.urgent).map(p => <p class="urgent" data-urgent={p.slug} hidden>{p.urgent}</p>)}
           <div class="field" data-other hidden>
             <label for="other-note">What's going on? (optional)</label>
