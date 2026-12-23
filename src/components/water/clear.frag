@@ -17,7 +17,7 @@ void main(){
   vec3 col=mix(vec3(.25,.55,.80),vec3(.56,.79,.93),smoothstep(0.,.75,down));
   col=mix(col,SKY,uRest.x*smoothstep(.42,1.,down));
   float z=1./(.10+back*1.5);
-  col+=(caustic(vec2(mid/H*z*2.6,z*2.1))-.18)*.26*smoothstep(0.,.10,back)*smoothstep(1.,.62,down)*vec3(.85,.95,1.);
+  col+=(caustic(vec2(mid/H*z*2.6,z*2.1))-.18)*.26*smoothstep(0.,.10,back)*(1.-smoothstep(.62,1.,down))*vec3(.85,.95,1.);
   // Light on light goes to white, never to a colour of its own.
   col=1.-(1.-col)*(1.-min(shaft*vec3(1.,.62,.45)*(1.-.8*down),1.));
   // Clearing water lets red through last, so the change from navy passes through blue.

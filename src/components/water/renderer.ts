@@ -229,7 +229,8 @@ function workerMain(parts: Record<string, string[]>) {
         canvas.height = m.h;
       }
       gl.viewport(0, 0, m.w, m.h);
-      const { p, at } = built[m.draw];
+      // In a very low window the surface can be in the picture before its program is built.
+      const { p, at } = built[m.draw] ?? built.deep;
       gl.useProgram(p);
       for (const n in m.u) if (at[n]) (m.u[n].length > 3 ? gl.uniform4fv(at[n], m.u[n]) : gl.uniform3fv(at[n], m.u[n]));
       gl.drawArrays(gl.TRIANGLES, 0, 3);

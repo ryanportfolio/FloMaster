@@ -438,11 +438,13 @@ export async function mount(host: HTMLElement) {
   const win = window as unknown as { fmGpuQueue?: Promise<unknown> };
   let moved = performance.now(), waiting = 0;
   addEventListener("scroll", () => { moved = performance.now(); }, { passive: true });
+  const moving = () => !seen && performance.now() - moved < 300;
   function queue() {
     clearTimeout(waiting);
-    if (worker || dead || !around) return;
-    if (!seen && performance.now() - moved < 300) { waiting = window.setTimeout(queue, 100); return; }
-    win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => Promise.race([start(), new Promise((r) => setTimeout(r, 5000))]));
+    if (worker || dead || !around || document.hidden) return;
+    if (moving()) { waiting = window.setTimeout(queue, 100); return; }
+    // Other scenes may be building first, and the visitor may scroll on or leave the tab meanwhile: look again.
+    win.fmGpuQueue = (win.fmGpuQueue || Promise.resolve()).then(() => (moving() || document.hidden ? queue() : Promise.race([start(), new Promise((r) => setTimeout(r, 5000))])));
   }
 
   // Once, when the valves first stand in view untouched: each handle gives a little, as if tried by a hand.
