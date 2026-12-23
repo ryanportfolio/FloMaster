@@ -87,7 +87,6 @@ flat in float warm;
 uniform vec4 cam;
 uniform vec4 view;
 uniform vec4 run;
-uniform vec4 lamp;
 out vec4 o;
 ${SINK}
 float hump(float d){return exp(-d*d);}
@@ -126,6 +125,6 @@ void main(){
   if(full>1.18&&full<1.3)a*=run.w;
   // Like every line, it sinks into the page towards the words.
   vec2 q=vec2(gl_FragCoord.x,view.y*view.z-gl_FragCoord.y)/view.z;
-  a*=sink(q,.5,length(q-lamp.xy))*run.z;
+  a*=sink(q,.5)*run.z;
   o=vec4(c*a,a);
 }`;
