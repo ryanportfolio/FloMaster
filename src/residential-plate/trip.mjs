@@ -52,8 +52,8 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     const wide = w > h, gap = (a, b) => ({ top: a, bottom: b, mid: (a + b) / 2, tall: b - a });
     const g = [gap(fee.bottom, leaks.top), gap(leaks.bottom, heater.top), gap(heater.bottom, tub.top), gap(tub.bottom, drains.top), gap(drains.bottom, sewer.top), gap(sewer.bottom, order.top)];
     const first = wide ? fit(w * 0.5, 4, w - 12, h - lead - 4, 0.6, true) : fit(8, actions + 14, w - 8, Math.max(h - lead - 4, actions + 174), 0.74, true);
-    // The last picture reaches down beside the short first lines of the last heading.
-    const house = { top: g[5].top + 6, bottom: order.free - 2 }, last = fit(6, house.top, w - 4, house.bottom, 1, true);
+    // The last picture is the whole house, as wide as the phone allows.
+    const house = { top: g[5].top + 6, bottom: order.top - 4 }, last = fit(6, house.top, w - 6, house.bottom, 0.5, true);
     const hero = wide ? (h - lead) / 2 : (actions + fee.top) / 2, strip = (f) => ({ x: L, f }), ride = (i) => ({ x: L, page: g[i].mid });
     const main = { F: [l.water[0] - 0.12, l.water[1] + 0.7], x: wide ? 0.74 : 0.5, page: hero }, zm = Math.min(72 * u, (fee.top - actions) / 4, (w * (wide ? 0.5 : 1)) / 3.75);
     const open = (top, bottom, y0, y1, keep = []) => windows.push({ top, bottom, y0, y1, keep });
@@ -115,7 +115,7 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
     key(mix(A(g[4].mid, 0.03), e1, 0.45), S.line + 1.8, calm(30) * u, strip(0.5));
     key(e1, S.city - 2.4, last.z, last.spot);
     key(A(order.top, 0.06), S.end, last.z, last.spot);
-    open(house.top, order.free + 40, A(g[5].mid, 0.8), 1e6, ["tub"]);
+    open(house.top, order.top + 14, A(g[5].mid, 0.8), 1e6, ["tub"]);
   } else {
     // Words on one side, the drop on the other; it crosses in the gaps, riding with them.
     const mid = (p, q) => (p.bottom + q.top) / 2, g1 = mid(leaks, heater), g2 = mid(heater, tub), g3 = mid(tub, drains), g4 = mid(drains, sewer);

@@ -87,7 +87,7 @@ const notes: Record<string,string> = {
             <h2><a href={`/residential/${s.slug}`}><span class="cut-letter">{s.title}</span></a></h2>
           </div>
           <div class="account-body">{notes[s.slug] && <p class="account-note">{notes[s.slug]}</p>}
-            <div class="tariff"><table><caption class="register"><span aria-hidden="true">Typical prices</span><span class="visually-hidden">Typical prices for {s.title.toLowerCase()}</span></caption><tbody>
+            <div class="tariff"><table><caption class="visually-hidden">Typical prices for {s.title.toLowerCase()}</caption><tbody>
               {s.prices.map((p) => (
                 <tr>
                   <th scope="row">{p.job}</th>

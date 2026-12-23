@@ -249,11 +249,13 @@
   width: 100%;
   border-collapse: collapse;
 }
+/* Only read out: its unseen words must not reach across the sheet. */
 .pressure-print .tariff caption {
-  color: var(--cu-tone);
-  text-align: left;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 0.72rem;
+  font-size: 1px;
+  letter-spacing: 0;
+}
+.pressure-print .tariff table {
+  border-top: 1px solid var(--rule);
 }
 .tariff th,
 .tariff td {
@@ -457,9 +459,6 @@
     font-size: clamp(1.04rem, 4.25vw, 1.45rem);
     padding-left: 0.45rem;
   }
-  .tariff caption {
-    padding-bottom: 0.48rem;
-  }
   .pressure-print .coverage {
     font-size: 0.92rem;
   }
@@ -511,14 +510,6 @@
 .pressure-print .account::before,
 .pressure-print .last-order::before {
   content: none;
-}
-.pressure-print .tariff caption > span:not(.visually-hidden) {
-  margin: 0;
-}
-/* Its unseen words must not reach across the sheet. */
-.pressure-print .tariff caption .visually-hidden {
-  font-size: 1px;
-  letter-spacing: 0;
 }
 @media (min-width: 851px) {
   .mouth {
@@ -623,7 +614,7 @@
   }
   .press-ready .last-order {
     padding-top: 0;
-    margin-top: min(96vw, 59svh);
+    margin-top: min(160vw, 74svh);
   }
   .estimate {
     padding-block: 0.9rem;
