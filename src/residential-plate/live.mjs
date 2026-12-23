@@ -103,11 +103,11 @@ export async function pressPlate(root, spring, fallback) {
   };
 
   let l = layout(phone), w = 0, h = 0, ratio = 1, top = 0, extent = 0, trip = null, blocks = [], head = 0, weights = new Float32Array(48);
-  let scroll = -spring.y.get(), reveal = 0, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
+  let scroll = -spring.y.get(), reveal = 0, born = 0, fronts = [], filling = false, stir = 0, flow = 0, idle = 0, clock = 0, raf = 0, last = 0, ticked = -1, seen = true, drawn = false, spot = { x: 0, y: 0, p: 0, place: "street" };
   // The picture's own journey, in px of picture travel: where it is, its speed, the resting place it
   // is heading for, since when, and whether it is being lifted off to be set down nearer the reader.
   let c = -1, speed = 0, stop1 = -1, turned = 0, way = 1, chapter = 0, met = 0, since = 0, lift = false;
-  const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot, c, speed, busy: lift || speed !== 0 }) });
+  const api = (window.oneDrop = { frames: 0, at: () => ({ ...spot, c, speed, busy: lift || filling || speed !== 0 }) });
   // The resting place for a page height: the next one as soon as the reader sets off for it, in
   // either direction. A move back counts from 24 px, so a small one does not turn the picture round.
   function aim(y, now) {
@@ -192,16 +192,57 @@ export async function pressPlate(root, spring, fallback) {
     const y = scroll - top, hold = Math.min(Math.max(0, y), Math.max(0, extent - h));
     aim(hold, now);
     if (c < 0) c = trip.stops[stop1].c;
-    const v = trip.pose(trip.at(c), hold);
+    const at = trip.at(c), v = trip.pose(at, hold);
     canvas.style.transform = `translate3d(0,${hold}px,0)`;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (phone) {
+      // The pipe beside the words follows the trip; every picture on the screen stands in its own gap.
+      const pics = seenNow(hold);
+      paint(v, pics, hold, -112, reveal);
+      gl.enable(gl.SCISSOR_TEST);
+      for (const o of pics) {
+        const p = trip.pose(Math.min(o.to, Math.max(o.from, at)), hold), q = l.point((p.s = fronts[o.i]));
+        p.x = w / 2 + (q[0] - p.cx) * p.z;
+        p.y = h / 2 - (q[1] - p.cy) * p.z;
+        p.at = q;
+        gl.scissor(0, Math.round((h - o.bottom - 40) * ratio), canvas.width, Math.round((o.bottom - o.top + 80) * ratio));
+        paint(p, [o], hold, 0.01, born);
+      }
+      gl.disable(gl.SCISSOR_TEST);
+    } else paint(v, v.show.slice(0, 2), hold, 1e5, reveal);
+    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
+    api.frames++;
+    if (!drawn) { drawn = true; root.classList.add("impressed"); }
+  }
+  // The pictures on the screen. Water that has not been seen yet stands where the trip is.
+  function seenNow(hold) {
+    const s = trip.pose(trip.at(c), hold).s;
+    return trip.pictures.map((o, i) => ({ ...o, i, top: o.top - hold, bottom: o.bottom - hold, goal: Math.min(o.b, Math.max(o.a, s)) })).filter((o) => { const on = o.bottom > 0 && o.top < h; if (!on || fronts[o.i] === undefined) fronts[o.i] = o.goal; return on; }).slice(0, 3);
+  }
+  // In a picture the water runs at the calm speed too, also when the trip has jumped ahead.
+  function fill(dt) {
+    filling = false;
+    if (!phone) return;
+    const hold = Math.min(Math.max(0, scroll - top), Math.max(0, extent - h));
+    for (const o of seenNow(hold)) {
+      const left = o.goal - fronts[o.i], go = Math.max(trip.pace / trip.pose(o.to, hold).z, Math.abs(left) / 1.2) * dt;
+      if (Math.abs(left) <= go) fronts[o.i] = o.goal; else { fronts[o.i] += Math.sign(left) * go; filling = true; }
+    }
+  }
+
+  // One view of the drawing. shown: its open pictures; near: how far the front of the water lights its
+  // pipe (negative: only outside the open pictures).
+  function paint(v, shown, hold, near, reveal) {
     // Beside the words of a phone there is room for the pipe only: what lies mostly outside a
     // picture is left out there.
-    const shown = v.show, keep = (name) => shown.reduce((a, o) => (o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
+    const keep = (name) => shown.reduce((a, o) => (near > 0 && o.keep.includes(name) ? Math.max(a, o.on) : a), 0);
     sheet.parts.forEach(({ name, box }, i) => {
       if (i < 2 || !phone) { weights[i] = 1; return; }
       const X0 = w / 2 + (box[0] - v.cx) * v.z, X1 = w / 2 + (box[2] - v.cx) * v.z, Y0 = h / 2 - (box[3] - v.cy) * v.z, Y1 = h / 2 - (box[1] - v.cy) * v.z, all = (X1 - X0) * (Y1 - Y0) || 1;
       const part = (a, b, c, d) => (Math.max(0, Math.min(X1, c) - Math.max(X0, a)) * Math.max(0, Math.min(Y1, d) - Math.max(Y0, b))) / all;
-      const hid = 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0);
+      const hid = near < 0 ? 1 : 1 - shown.reduce((a, o) => Math.max(a, part(-1e4, o.top, 1e4, o.bottom)), 0);
       // A phone picture has one subject; the rest of the furniture belongs to the whole house.
       const others = 1 - Math.min(1, Math.max(0, (v.z - 12) / 8));
       weights[i] = Math.max(others * (1 - Math.min(1, Math.max(0, (hid - 0.4) / 0.3))), keep(name));
@@ -217,22 +258,19 @@ export async function pressPlate(root, spring, fallback) {
     const heat = l.heat(v.s), ink = INKS.flat();
     for (let i = 0; i < 3; i++) { ink[42 + i] = COOL[i] + (HOT[i] - COOL[i]) * heat; ink[45 + i] = WHITE[i]; }
     gl.useProgram(program);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    const pitch = phone ? 3.5 : 3.9, near = Math.min(1, Math.max(0, (v.z - 14) / 26));
+    const pitch = phone ? 3.5 : 3.9, close = Math.min(1, Math.max(0, (v.z - 14) / 26));
     gl.uniform4f(u.cam, v.cx, v.cy, v.z, (phone ? 2.1 : 2.7) * (1 + 0.28 * Math.min(1, Math.max(0, v.z - 100) / 60)));
     gl.uniform4f(u.view, w, h, ratio, pitch);
     gl.uniform4f(u.drop, v.at[0], v.at[1], 0.001, 1);
     gl.uniform4f(u.path, v.s, d.r * 2.5, 0, reveal);
     gl.uniform3fv(u.ink, ink);
     gl.uniform1fv(u.part, weights);
-    const open = [0, 1].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, hold] : [0, 0, 0, hold]));
+    const open = [0, 1, 2].flatMap((i) => (shown[i] ? [shown[i].top, shown[i].bottom, shown[i].on, hold] : [0, 0, 0, hold]));
     gl.uniform4fv(u.show, open);
-    gl.uniform1f(u.near, phone ? 112 : 1e5);
+    gl.uniform1f(u.near, near);
     const quiet = Array.from({ length: 10 }, (_, i) => { const b = blocks[i]; return b ? [b[0], b[1] - hold, b[2], b[3] - hold] : [1e5, 1e5, 1e5, 1e5]; }).flat();
     gl.uniform4fv(u.text, quiet);
-    const calm = phone ? [14, 52, 0.12, 1 - 0.14 * near] : [16, 200, 0.13, 1 - 0.3 * near];
+    const calm = phone ? [14, 52, near < 0 ? 0.12 : 0, 1 - 0.14 * close] : [16, 200, 0.13, 1 - 0.3 * close];
     gl.uniform4fv(u.calm, calm);
     gl.uniform4f(u.lamp, v.x, v.y, 0.01, Math.min(w, h) * (phone ? 0.75 : 0.62));
     // The water goes down first; the lines are printed over it.
@@ -244,7 +282,7 @@ export async function pressPlate(root, spring, fallback) {
     gl.uniform4fv(wu.calm, calm);
     gl.uniform4f(wu.lamp, v.x, v.y, 0, 0);
     gl.uniform4fv(wu.show, open);
-    gl.uniform1f(wu.near, phone ? 112 : 1e5);
+    gl.uniform1f(wu.near, near);
     gl.bindVertexArray(bed);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, stream.count);
     gl.drawArrays(gl.TRIANGLE_STRIP, stream.count, stream.pool);
@@ -266,9 +304,6 @@ export async function pressPlate(root, spring, fallback) {
       from(0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
-    spot = { x: v.x, y: v.y + hold - y, p: v.s / l.S.end, place: l.place(v.s) };
-    api.frames++;
-    if (!drawn) { drawn = true; root.classList.add("impressed"); }
   }
 
   // Opening: the lines are cut in over a second. After a move the water settles, then rest.
@@ -279,15 +314,16 @@ export async function pressPlate(root, spring, fallback) {
     ticked = now;
     stir *= Math.exp(-dt / 0.4);
     if (stir < 0.04) stir = 0;
-    if (trip && stop1 >= 0) advance(dt, now);
+    if (trip && stop1 >= 0) { advance(dt, now); fill(dt); }
+    born = Math.min(1, born + dt / 0.75);
     // The water runs on for a few seconds after the picture has arrived, then comes to rest.
-    idle = speed || reveal < 1 ? 0 : idle + dt;
+    idle = speed || filling || reveal < 1 ? 0 : idle + dt;
     flow = Math.max(0, Math.min(1, flow + (idle > 3 ? -dt / 1.2 : dt / 0.6)));
     clock += dt * flow;
     frame(now);
     wake();
   }
-  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || stir > 0 || flow > 0 || idle < 3 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
+  function wake() { if (!raf && !stop.signal.aborted && !document.hidden && seen && (reveal < 1 || born < 1 || filling || stir > 0 || flow > 0 || idle < 3 || (trip && stop1 >= 0 && c !== goalNow()))) raf = requestAnimationFrame(tick); else if (!raf) last = 0; }
   const off = spring.y.on("change", (y) => {
     // The spring creeps through its last half pixel for a second or two. Go straight to where it
     // will rest, so the plate comes to rest too.
@@ -334,7 +370,8 @@ export async function pressPlate(root, spring, fallback) {
       // A new drawing starts at rest where the reader is.
       speed = met = 0;
       lift = false;
-      reveal = way = 1;
+      reveal = born = way = 1;
+      fronts = [];
       turned = scroll - top;
     }
     measure();
@@ -355,7 +392,7 @@ export async function pressPlate(root, spring, fallback) {
   }, on);
   lay();
   measure();
-  if (scroll > innerHeight * 0.4) reveal = 1;
+  if (scroll > innerHeight * 0.4) reveal = born = 1;
   watch.observe(root);
   sight.observe(root);
   frame(performance.now());

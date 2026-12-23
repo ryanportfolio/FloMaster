@@ -197,5 +197,16 @@ export function plan(l, { w, h, lead, head, foot, blocks }) {
   const opens = phone ? [fee, leaks, heater, tub, drains, sewer].map((b) => A(b.bottom, 0.8)) : [leaks, heater, tub, drains, sewer, order].map((b) => A(b.top, 0.74));
   const scenes = phone ? [S.meter - 1.2, S.cold + 0.6, S.wall + 0.4, S.trap - 3.2, S.root - 1.8] : [S.riser - 0.6, S.cold + 1.2, S.valve - 1.6, S.trap - 1.2, S.lateral + 3];
   const chapters = [{ y: -1e9, c: 0 }, ...opens.map((y, i) => ({ y, c: i < 5 ? read((keys.find((k) => k.s >= scenes[i] - 0.01) ?? keys.at(-1)).y, 0, 1) : end.c }))];
-  return { pose, keys, marks: ys.map((y) => read(y, 0, 1)), pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
+  // A phone's pictures: each gap keeps its own view for as long as it is on the screen, wherever the
+  // trip is. from and to are the stretch of the trip spent in it, a and b the first and last of the
+  // water's way that it shows.
+  const runs = [];
+  if (phone) keys.forEach((k, i) => { if (!k.spot.F) return; if (runs.at(-1)?.[1] === i - 1) runs.at(-1)[1] = i; else runs.push([i, i]); });
+  const pictures = runs.map(([i, j], n) => {
+    const { top, bottom, keep } = windows[n], v = pose(ys[j], 0);
+    let a = S.end, b = 0;
+    for (let s = 0; s <= S.end; s += 0.5) { const q = l.point(s), x = w / 2 + (q[0] - v.cx) * v.z, y = h / 2 - (q[1] - v.cy) * v.z; if (x > -10 && x < w + 10 && y > top - 10 && y < bottom + 10) { a = Math.min(a, s); b = Math.max(b, s); } }
+    return { top, bottom, keep, on: 1, from: ys[i], to: ys[j], a: Math.min(a, b), b: b + 1.5 };
+  }).filter((o) => o.bottom - o.top > 20);
+  return { pose, keys, pictures, marks: ys.map((y) => read(y, 0, 1)), pace, stops, chapters, to: (y) => read(y, 0, 1), at: (c) => read(c, 1, 0) };
 }
