@@ -6,9 +6,10 @@ import FaqKey from "../components/FaqKey.astro";
 import FaqTerms from "../components/FaqTerms.astro";
 import CallToAction from "../components/CallToAction.astro";
 import { groups } from "../data/faq";
+import { show } from "../data/facts";
 const figLabel: Record<string, string> = { fees: "Call-out fee", booking: "Callback", emergencies: "After-hours reply", guarantee: "Labor warranty" };
 ---
-<Base title="Questions" description="Answers about FloMasters fees, arrival times, the guarantee, payment and emergencies.">
+<Base title="Questions" description={show("laborWarranty", "payment") ? "Answers about FloMasters fees, arrival times, the guarantee, payment and emergencies." : "What FloMasters charges to come out, how fast Antonio calls back, how booking works, and what happens after hours in Hampton Roads."}>
   <WorkOrderHero title="Ask me anything">
     <WorkOrderSlip title="The figures" id="wo-faq" head={false}>
       <ol class="wo-rows">

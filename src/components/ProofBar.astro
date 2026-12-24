@@ -9,13 +9,15 @@
 //   --card-hang         space reserved through the bottom of the card (desktop: the fee block starts below it)
 import Fact from "./Fact.astro";
 import Icon from "./Icon.astro";
-import { facts } from "../data/facts";
+import { facts, show, everyFee } from "../data/facts";
 interface Props { class?: string }
 const { class: cls } = Astro.props;
 const dpor = "https://www.dpor.virginia.gov/LicenseLookup";
 // The figures, read from the facts they come from.
 const years = facts.yearsInTrade.value.replace(/ years?$/, " yrs");
-const warranty = facts.laborWarranty.value.match(/^(\d+)-year/)?.[1];
+const warranty = show("laborWarranty") && facts.laborWarranty.value.match(/^(\d+)-year/)?.[1];
+const callback = facts.callback.value.match(/\d+ hour/)?.[0].replace("hour", "hr");
+const classA = show("contractorClass");
 const credited = facts.calloutCredited.value.replace(/^./, (c) => c.toUpperCase());
 ---
 <section class:list={["proofbar", cls]} aria-labelledby="proofbar-h">
@@ -28,23 +30,24 @@ const credited = facts.calloutCredited.value.replace(/^./, (c) => c.toUpperCase(
       </span>
       <p class="pb-lic">
         <span class="pb-lic-k">Founder of FloMasters</span>
-        <span class="pb-lic-n">Licensed</span>
+        <span class="pb-lic-n">{classA ? "Licensed" : "Virginia"}</span>
       </p>
-      <p class="pb-class"><Fact k="contractorClass" /><span>Licensed for jobs of any size</span></p>
+      <p class="pb-class">{classA ? <><Fact k="contractorClass" /><span>Licensed for jobs of any size</span></> : <><span>Master Plumber</span><span>{facts.owner.value}</span></>}</p>
       <a class="pb-check" href={dpor} rel="noopener">Check it on DPOR<span class="visually-hidden">, the Virginia license lookup</span><Icon name="external" /></a>
     </div>
 
     <div class="pb-why">
       <h2 id="proofbar-h">{facts.name.value.replace(/ Plumbing and Drains$/, "")}</h2>
       <ul class="pb-list" role="list">
-        <li><b class="pb-fig pb-fig--i"><Icon name="shield" /></b><span><strong>Licensed, <Fact k="bonded" text="bonded" /> and <Fact k="insurance" text="insured" /></strong></span></li>
+        {show("bonded", "insurance") && <li><b class="pb-fig pb-fig--i"><Icon name="shield" /></b><span><strong>Licensed, <Fact k="bonded" text="bonded" /> and <Fact k="insurance" text="insured" /></strong></span></li>}
         <li><b class="pb-fig num"><Fact k="yearsInTrade" plain text={years} /></b><span><strong>In the trade</strong></span></li>
-        <li><b class="pb-fig num"><Fact k="laborWarranty" plain text={warranty ? `${warranty} yr` : "In writing"} /></b><span><strong>Labor warranty</strong><span class="pb-sub">In writing</span></span></li>
+        {show("laborWarranty") ? <li><b class="pb-fig num"><Fact k="laborWarranty" plain text={warranty ? `${warranty} yr` : "In writing"} /></b><span><strong>Labor warranty</strong><span class="pb-sub">In writing</span></span></li>
+          : <li><b class="pb-fig num">{callback}</b><span><strong>Callback</strong><span class="pb-sub">During working hours</span></span></li>}
         <li><b class="pb-fig num"><Fact k="calloutFee" plain /></b><span><strong>Call-out fee</strong><span class="pb-sub"><Fact k="calloutCredited" text={credited} /></span></span></li>
       </ul>
     </div>
 
-    <p class="pb-fees"><strong>Every fee listed</strong><a href="/pricing">See prices and fees</a></p>
+    <p class="pb-fees">{everyFee ? <><strong>Every fee listed</strong><a href="/pricing">See prices and fees</a></> : <><strong>Know the fees first</strong><a href="/pricing">See my fees</a></>}</p>
   </div>
 </section>
 

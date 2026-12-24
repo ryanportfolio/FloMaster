@@ -11,7 +11,7 @@
 // from 480 px), .wo-row-link (a whole row that is a link).
 import Logo from "./Logo.astro";
 import Fact from "./Fact.astro";
-import { facts } from "../data/facts";
+import { facts, show } from "../data/facts";
 // With `head={false}` nothing is printed above the rows; the title only names the section for
 // screen readers.
 interface Props { title: string; id: string; sub?: string; form?: "plumber" | "title"; head?: boolean; class?: string }
@@ -28,12 +28,12 @@ const { title, id, sub, form, head = true, class: cls } = Astro.props;
         {form === "plumber" ? (
           <div class="fwho">
             <div><p class="fk">Plumber</p><h2 class="title fv" id={`${id}-t`}>{title}</h2></div>
-            <div><p class="fk">License</p><p class="fv fv--lic"><Fact k="contractorClass" /></p></div>
+            <div><p class="fk">License</p><p class="fv fv--lic">{show("contractorClass") ? <Fact k="contractorClass" /> : "Virginia Master Plumber"}</p></div>
           </div>
         ) : (
           <div class="ftitle">
             <h2 class="title" id={`${id}-t`}>{title}</h2>
-            <p class="ftitle-lic"><span><Fact k="contractorClass" /></span></p>
+            <p class="ftitle-lic"><span>{show("contractorClass") ? <Fact k="contractorClass" /> : `${facts.owner.value}, owner`}</span></p>
           </div>
         )}
       </>

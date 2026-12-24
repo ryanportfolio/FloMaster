@@ -14,7 +14,9 @@ export function check(root: HTMLElement, rawZip?: string) {
     form.querySelector<HTMLTemplateElement>(`[data-ans-${a.kind}]`)!.innerHTML
       .replaceAll("{city}", "city" in a ? a.city : "")
       .replaceAll("{zip}", "zip" in a ? a.zip : "");
-  const a = lookup(rawZip ?? input.value);
+  const found = lookup(rawZip ?? input.value);
+  // While coverage is unconfirmed (data-confirm), no ZIP gets a plain yes: the answer, the ring and the map label all say to check.
+  const a: Answer = found.kind === "yes" && "confirm" in root.dataset ? { ...found, kind: "maybe" } : found;
   if (a.kind === "bad") input.setAttribute("aria-invalid", "true");
   else input.removeAttribute("aria-invalid");
   // The written answer first, in the live region. The same answer again is cleared and

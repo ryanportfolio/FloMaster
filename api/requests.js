@@ -77,8 +77,8 @@ function email(data) {
         ...(who ? [{ k: "Name", lines: [who] }] : []),
         { k: "Where", lines: [where, `${city}, VA ${zip}`], ...(check && { warn: "Check coverage for this ZIP" }) },
         phoneRow,
-        // One flat price is exactly what the customer saw; a service with several rows gets its lowest.
-        ...(shown ? [shown.length === 1 ? { k: "They saw", text: `${shown[0].job} ${shown[0].range}` } : { k: "Prices", text: `Typical prices ${summary(shown).toLowerCase()}` }] : []),
+        // From the price list in prices.js, which the public site hides until the prices are confirmed.
+        ...(shown ? [shown.length === 1 ? { k: "Price list", text: `${shown[0].job} ${shown[0].range}` } : { k: "Prices", text: `Typical prices ${summary(shown).toLowerCase()}` }] : []),
       ],
       main: [reach[0], { label: "Text to confirm", href: smsUrl(phone, `Hi, this is FloMasters Plumbing. I can come ${when}. Reply YES to confirm.`) }],
       more: [

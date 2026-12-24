@@ -1,0 +1,23 @@
+---
+// The site's own artwork in a photo's place, where only an AI stand-in photo exists.
+// `scene`: a service's line drawing, from the strip the Prices page uses (public/pricing-scenes.webp).
+// `plate`: an engraving from the home services page (/plate/<name>.svg), in sky on the card's navy.
+import { services } from "../data/services";
+interface Props { scene?: string; plate?: string; alt?: string; class?: string }
+const { scene, plate, alt = "", class: cls } = Astro.props;
+// Left to right in the strip.
+const cells = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"];
+if (scene && !cells.includes(scene)) throw new Error(`Drawing: no scene "${scene}"`);
+if (plate && plate !== "house" && !services.some((s) => s.slug === plate)) throw new Error(`Drawing: no engraving "${plate}"`);
+const role = alt ? { role: "img", "aria-label": alt } : { "aria-hidden": "true" as const };
+---
+<div class:list={["drawing", plate ? "drawing--plate" : "drawing--scene", cls]} {...role}
+  style={plate ? `--art: url(/plate/${plate}.svg)` : `--x: ${(cells.indexOf(scene!) * 100) / (cells.length - 1)}%`}><span></span></div>
+<style>
+  .drawing { display: grid; place-items: center; overflow: hidden; print-color-adjust: exact; }
+  .drawing--scene { background: var(--white); container-type: size; }
+  /* The largest square that fits, so a tall or wide slot never cuts the drawing off. */
+  .drawing--scene span { width: min(100cqw, 100cqh); aspect-ratio: 1; background: url("/pricing-scenes.webp") var(--x) 0 / 500% 100% no-repeat; }
+  .drawing--plate { background: var(--navy-900); }
+  .drawing--plate span { width: 92%; height: 92%; background: var(--sky-300); -webkit-mask: var(--art) center / contain no-repeat; mask: var(--art) center / contain no-repeat; }
+</style>

@@ -20,7 +20,8 @@ import toiletRay from "../assets/photos/xray-toilet-ray.jpg";
 import tubPhoto from "../assets/photos/xray-tub.jpg";
 import tubRay from "../assets/photos/xray-tub-ray.jpg";
 import sewerRay from "../assets/photos/xray-sewer-ray.jpg";
-import { isPublicBuild, photoFacts } from "../data/facts";
+import { isPublicBuild, photoFacts, show } from "../data/facts";
+const priced = show("priceRanges");
 import { services } from "../data/services";
 import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
 
@@ -57,6 +58,7 @@ const list: SceneSrc[] = [
 const firstPhotoAvif = await getImage({ src: list[0].photo, widths, sizes, format: "avif", quality: list[0].q ?? HERO_AVIF_Q });
 const scenes = await Promise.all(list.map(async (s, i) => {
   const job = services.find((x) => x.slug === s.svc)!.prices[s.job];
+  const price = priced ? `${job.job}, ${job.range}` : job.job;
   const avifQ = s.q ?? HERO_AVIF_Q;
   const webpQ = s.wq ?? HERO_WEBP_Q;
   const [ray, rayW, photo, photoW] = await Promise.all([
@@ -65,7 +67,7 @@ const scenes = await Promise.all(list.map(async (s, i) => {
     i ? getImage({ src: s.photo, widths, sizes, format: "avif", quality: avifQ }) : null,
     i ? getImage({ src: s.photo, widths, sizes, format: "webp", quality: webpQ }) : null,
   ]);
-  const say = `Found it: ${s.found} ${job.job}, ${job.range}.`;
+  const say = `Found it: ${s.found} ${price}.`;
   return {
     ...s, job,
     say,
@@ -107,7 +109,7 @@ for (const s of scenes) if (s.photo.width !== first.ray.width || s.photo.height 
       <div class:list={["xr-note", { "is-on": i === 0 }]} data-xray-note>
         <p class="xr-note-k">Found it</p>
         <p class="xr-note-t">{s.found}</p>
-        <p class="xr-note-price"><span class="xr-note-job">{s.job.job}</span> <strong class="num"><Fact k="priceRanges" text={s.job.range} /></strong></p>
+        <p class="xr-note-price"><span class="xr-note-job">{s.job.job}</span> {priced ? <strong class="num"><Fact k="priceRanges" text={s.job.range} /></strong> : <span class="xr-note-ill">Illustration</span>}</p>
       </div>
     ))}
   </div>

@@ -70,7 +70,7 @@ form.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach(el => el.addEven
 function validTime() {
   const date = selectedWindow()?.dataset.date;
   const error = $('#err-when');
-  error.textContent = !date ? 'Choose an arrival window.' : !requestDates().includes(date) ? 'That day has passed. Reload to see new dates.' : '';
+  error.textContent = !date ? 'Choose a time.' : !requestDates().includes(date) ? 'That day has passed. Reload to see new dates.' : '';
   if (!error.textContent) return true;
   if (step !== 2) show(2);
   $<HTMLInputElement>('input[name=window]').focus();
@@ -138,7 +138,7 @@ form.addEventListener('submit', async e => {
   const sent = await send({
     type: 'booking', name: customer.value.trim(), job: b.jobId, date: b.windowDate, start: b.windowStart,
     street: street.value.trim(), unit: unit.value.trim(), zip: b.zip, phone: b.phone, note: comment,
-  }, 'Request sent. Your time isn’t booked until I confirm it by text.');
+  }, 'Request sent. Your time isn’t booked until I confirm it with you.');
   if (!sent) return;
   // With storage blocked, leave the locked form and inline receipt in place.
   try { sessionStorage.setItem('fm-request-sent', JSON.stringify(b)); } catch { return; }

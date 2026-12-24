@@ -86,7 +86,7 @@ function sceneIntegration(name, srcPath, file) {
 }
 
 export default defineConfig({
-  site: "https://flomasters.example",
+  site: "https://flomastersva.com",
   trailingSlash: "ignore",
   integrations: [
     sceneIntegration("copper", "src/components/copper/scene.ts", "scene"),

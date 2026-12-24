@@ -34,6 +34,7 @@ No build or browser needed:
 | Command | When |
 |---|---|
 | `npm run logo` | Logo changes: `src/assets/logo-static.svg`, `public/favicon.svg` |
+| `node scripts/build-share.mjs` | After `npm run build`, when the logo or house engraving changes: `public/share.png` |
 | `node scripts/build-repair-posters.mjs` | After `npm run build`, when `src/components/repair/` changes: `public/repair/repair.webp` |
 | `node scripts/build-tide-current.mjs` | Map shapes or `zipchart/field.ts` change: `src/assets/tide/current.json` |
 | `py scripts/build-streets.py` | ZIP list changes: `public/streets/index.json`. Downloads Census files |

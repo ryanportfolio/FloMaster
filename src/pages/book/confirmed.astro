@@ -8,13 +8,13 @@ import Photo from "../../components/Photo.astro";
 import Ring from "../../components/book/Ring.astro";
 import VTag from "../../components/book/VTag.astro";
 import portrait from "../../assets/photos/portrait.jpg";
-import { facts } from "../../data/facts";
+import { facts, isPublicBuild, show } from "../../data/facts";
 ---
-<Base title="Visit request" description="Your FloMasters booking request.">
+<Base title="Visit request" noindex description="Your FloMasters booking request.">
   <section class="section conf-wrap">
     <div class="wrap conf">
       <div class="who">
-        <Photo src={portrait} fact="portrait" priority alt="Antonio Spence" widths={[320, 480]} sizes="16rem" class="who-photo" shot="portrait" />
+        {!isPublicBuild && <Photo src={portrait} fact="portrait" priority alt="Antonio Spence" widths={[320, 480]} sizes="16rem" class="who-photo" shot="portrait" />}
         <div class="who-card on-navy">
           <p class="who-name">{facts.owner.value}</p>
           <p>Virginia Master Plumber</p>
@@ -31,7 +31,7 @@ import { facts } from "../../data/facts";
         <div data-receipt hidden>
           <p class="status"><Icon name="clock" /> <span data-status>Request sent</span></p>
           <h1>Thanks for requesting a visit</h1>
-          <p class="lead">Your appointment isn’t booked until I confirm the time by text. To make changes, please call.</p>
+          <p class="lead">Your appointment isn’t booked until I confirm the time with you. To make changes, please call.</p>
 
           <div class="kr">
             <div class="kr-ring"><Ring filled pipe /></div>
@@ -42,17 +42,17 @@ import { facts } from "../../data/facts";
                 <VTag size="lg"><span class="kr-day" data-ans="when-day"></span> <span class="kr-time" data-ans="when-window"></span></VTag>
               </li>
               <li><span class="kr-k">3 · Address</span><VTag ans="where-short"><span data-address></span></VTag></li>
-              <li><span class="kr-k">4 · Texts go to</span><VTag ans="phone"></VTag></li>
+              <li><span class="kr-k">4 · Your number</span><VTag ans="phone"></VTag></li>
             </ul>
           </div>
 
           <dl class="details">
             <div><dt>Call-out fee</dt><dd><Fact k="calloutFee" />, <Fact k="calloutCredited" /></dd></div>
-            <div><dt>Changes</dt><dd><Fact k="cancellation" /></dd></div>
+            {show("cancellation") && <div><dt>Changes</dt><dd><Fact k="cancellation" /></dd></div>}
           </dl>
           <div class="actions">
             <a class="btn btn--navy" data-ics download="flomasters-request.ics"><Icon name="calendar" /> Add tentative time to calendar</a>
-            <a class="btn btn--ghost" href="/appointment">See how updates look</a>
+            <a class="btn btn--ghost" href="/appointment">{show("bookingConfirm", "windows") ? "See how updates look" : "What happens next"}</a>
           </div>
         </div>
       </div>
@@ -99,7 +99,7 @@ import { facts } from "../../data/facts";
       `DTEND:${stamp(nyToUtc(win.date, win.end))}`,
       "STATUS:TENTATIVE",
       "SUMMARY:FloMasters visit request (not confirmed)",
-      "DESCRIPTION:Wait for Antonio to confirm the time by text.",
+      "DESCRIPTION:Not booked until Antonio confirms the time with you.",
       "END:VEVENT", "END:VCALENDAR",
     ].join("\r\n");
     document.querySelector<HTMLAnchorElement>("[data-ics]")!.href = URL.createObjectURL(new Blob([body], { type: "text/calendar" }));
@@ -113,6 +113,7 @@ import { facts } from "../../data/facts";
   .who { display: grid; gap: 0; max-width: 17rem; }
   .who :global(.who-photo) { aspect-ratio: 1; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
   .who-card { background: var(--navy) var(--waves); background-size: 60px 30px; color: var(--white); padding: 1rem 1.25rem 1.25rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); font-family: var(--font-slab); }
+  .who-card:first-child { border-radius: var(--radius-lg); }
   .who-card p { margin: 0; }
   .who-name { font-size: 1.45rem; font-weight: 700; }
   .who-card a { color: var(--white); font-weight: 700; display: inline-block; margin-top: 0.3rem; }

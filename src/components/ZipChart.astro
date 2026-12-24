@@ -6,6 +6,7 @@
 // The sea on it moves by itself: zipchart/sea.ts sets the water to the predicted tide of the moment
 // (zipchart/tide.ts), zipchart/water.ts draws it. Its data and the map's are credited on the privacy page.
 import Fact from "./Fact.astro";
+import { show } from "../data/facts";
 import { CITIES, SEAMS_D, NEIGHBORS_D, STATE_LINE_D, CROSSINGS, NUDGE, REST } from "./zipchart/shapes";
 import { pins, williamsburgPoint } from "./zipchart/coverage";
 import { transformOf } from "./zipchart/camera";
@@ -46,7 +47,7 @@ const labels: L[] = [
 ].map((l) => (PLACE[l.id] ? { ...l, x: PLACE[l.id].x, y: PLACE[l.id].y } : l));
 ---
 <div class="zc-wrap">
-  <div class="zc" data-zipchart aria-hidden="true" data-state="rest" data-cam={REST.join(",")} data-mark="none" data-field={fieldUrl} data-boot={bootUrl}>
+  <div class="zc" data-zipchart aria-hidden="true" data-state="rest" data-cam={REST.join(",")} data-mark="none" data-yes={show("zipList") ? "Yes, I cover {zip}" : undefined} data-field={fieldUrl} data-boot={bootUrl}>
     <div class="zc-water"></div>
     <svg class="zc-land" viewBox="0 0 1000 827" preserveAspectRatio="xMidYMid slice" focusable="false">
       <g data-cam-g transform={transformOf(REST)}>

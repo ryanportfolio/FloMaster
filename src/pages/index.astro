@@ -20,14 +20,15 @@ import drainsTall from "../assets/photos/drains-tall.jpg";
 import ValveStates from "../components/ValveStates.astro";
 import WaterRoom from "../components/valve/WaterRoom.astro";
 import CallbackHull from "../components/book/CallbackHull.astro";
-import { facts } from "../data/facts";
+import Drawing from "../components/Drawing.astro";
+import { everyFee, facts, isPublicBuild, show } from "../data/facts";
 import { services, priceSummary } from "../data/services";
 import { cities } from "../data/area";
 import { bundleInlineScript } from "../scripts/inline-bundle";
 const heroPreload = await getImage({ src: HERO_PHOTO, widths: HERO_WIDTHS, sizes: HERO_SIZES, format: "avif", quality: HERO_FIRST_AVIF_Q });
 const xrayScript = await bundleInlineScript("xray-hero.ts");
 ---
-<Base title="home" darkHero description="Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. Every price and fee listed. Call or book online.">
+<Base title="home" business darkHero description={"Antonio Spence, Virginia master plumber, fixes plumbing and drains across Hampton Roads and Williamsburg. " + (everyFee ? "Every price and fee listed. Call or book online." : facts.calloutFee.value + " call-out fee, taken off the price if you go ahead. Call or request a visit online.")}>
   <Fragment slot="head">
     <link rel="preload" as="image" type="image/avif" imagesrcset={heroPreload.srcSet.attribute} imagesizes={HERO_SIZES} fetchpriority="high" />
   </Fragment>
@@ -82,13 +83,21 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
     <div class="wrap proof">
       <RepairFirst />
       <div class="price-promise panel panel--lift">
-        <h2>How I price</h2>
+        <h2>{show("quoting") ? "How I price" : "What a visit costs"}</h2>
+        {/* While the quoting promises are open, the panel lists the confirmed fees. */}
+        {!show("quoting") && (
+          <dl class="fees-now">
+            <div><dt><strong>Call-out fee</strong> <Fact k="calloutCredited">{facts.calloutCredited.value.replace(/^./, (c) => c.toUpperCase())}</Fact></dt><dd class="num"><Fact k="calloutFee" plain /></dd></div>
+            <div><dt><strong>After hours</strong> Added outside my regular working hours</dt><dd class="num"><Fact k="afterHoursFee" plain text={`+${facts.afterHoursFee.value.replace(/ extra$/, "")}`} /></dd></div>
+            <div><dt><strong>Card fee</strong> Added if you pay by card</dt><dd class="num"><Fact k="cardFee" plain /></dd></div>
+          </dl>
+        )}
         <FactBlock k="quoting"><ol class="steps" role="list">
-          <li><strong>You see the price before I start</strong> A written, flat price for the job, no hourly meter</li>
-          <li><strong>Every fee is on the website</strong> Call-out fee: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
+          <li><strong>You see the price before I start</strong> {show("pricingModel") ? "A written, flat price for the job, no hourly meter" : "A written price for the job"}</li>
+          <li><strong>{everyFee ? "Every fee is on the website" : "Know the fees first"}</strong> Call-out fee: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
           <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M4 6 C 40 2, 78 20, 104 64"/><path d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first</strong> If a repair will do, I'll say so before quoting a replacement</li>
         </ol></FactBlock>
-        <a class="btn btn--navy" href="/pricing">See prices and fees</a>
+        <a class="btn btn--navy" href="/pricing">{show("priceRanges") ? "See prices and fees" : "See my fees"}</a>
       </div>
     </div>
   </section>
@@ -105,11 +114,11 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
         {services.map((s, i) => (
           <li class:list={["svc", { "svc--feature": i === 0 }]}>
             <a href={`/residential/${s.slug}`} class="svc-link">
-              <Photo src={s.photo} shot={s.shot === null ? null : undefined} alt="" fact="jobs" widths={i === 0 ? [480, 768, 1080] : [480, 768]} sizes={i === 0 ? "(min-width: 640px) 90vw, 100vw" : "(min-width: 1000px) 340px, (min-width: 640px) 45vw, 100vw"} class="svc-photo" art={i === 0 && s.slug === "drains" ? { media: "(min-width: 1000px)", src: drainsTall, widths: [480, 720, 1024], sizes: "480px" } : undefined} />
+              {isPublicBuild && s.shot !== null ? <Drawing scene={s.slug} class="svc-photo" /> : <Photo src={s.photo} shot={s.shot === null ? null : undefined} alt="" fact="jobs" widths={i === 0 ? [480, 768, 1080] : [480, 768]} sizes={i === 0 ? "(min-width: 640px) 90vw, 100vw" : "(min-width: 1000px) 340px, (min-width: 640px) 45vw, 100vw"} class="svc-photo" art={i === 0 && s.slug === "drains" ? { media: "(min-width: 1000px)", src: drainsTall, widths: [480, 720, 1024], sizes: "480px" } : undefined} />}
               <span class="svc-body">
                 <span class="svc-title">{s.title}</span>
                 <span class="svc-short">{s.short}</span>
-                <span class="svc-price"><strong class="num"><Fact k="priceRanges" plain text={priceSummary(s)} /></strong></span>
+                {show("priceRanges") && <span class="svc-price"><strong class="num"><Fact k="priceRanges" plain text={priceSummary(s)} /></strong></span>}
               </span>
             </a>
           </li>
@@ -117,7 +126,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
       </ul>
       <div class="svc-more">
         <p class="svc-more-title">Something else?</p>
-        <p class="svc-more-text">Gas lines, sump pumps, outdoor spigots, water pressure. If it carries water or waste, call and ask.</p>
+        <p class="svc-more-text">{show("serviceList") ? "Gas lines, sump pumps, outdoor spigots, water pressure. If it carries water or waste, call and ask." : "If it carries water or waste, call and ask."}</p>
         <a class="btn btn--ghost" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> {facts.phone.value}</a>
       </div>
     </div>
@@ -130,7 +139,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   <section class="band band--lg band--paper">
     <div class="wrap meet">
       <div class="meet-art">
-        <Photo src={van} fact="van" alt="White FloMasters van with a navy wave band and the logo on its side and back doors, parked in a driveway beside a brick house" widths={[480, 768, 1024]} sizes="(min-width: 900px) 440px, calc(100vw - 2rem)" class="meet-photo" shot="lettering concept" />
+        {isPublicBuild ? <Drawing plate="house" class="meet-photo meet-drawing" alt="Engraving: a house cut open from roof to sewer, showing the path of the water" /> : <Photo src={van} fact="van" alt="White FloMasters van with a navy wave band and the logo on its side and back doors, parked in a driveway beside a brick house" widths={[480, 768, 1024]} sizes="(min-width: 900px) 440px, calc(100vw - 2rem)" class="meet-photo" shot="lettering concept" />}
       </div>
       <div>
         <h2>Owner-operated, right here in Hampton Roads</h2>
@@ -140,6 +149,11 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
           <li>I explain what I find and show you the old part.</li>
           <li>Drop cloths down, mess cleaned up, water tested before I leave.</li>
           <li>Virginia Master Plumber.</li>
+        </ul>
+        <ul class="ticks" slot="unconfirmed">
+          <li>Virginia Master Plumber</li>
+          <li>Homes and small businesses</li>
+          <li>Hampton Roads and Williamsburg</li>
         </ul></FactBlock>
         <a href="/about">More about me <Icon name="arrow" class="i-arrow" /></a>
       </div>
@@ -286,6 +300,11 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
   .price-promise h2 { margin: 0 calc(-1 * var(--space-3)) var(--space-3); padding: 1.1rem var(--space-3); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--navy-900) var(--waves); background-size: 72px 36px; color: var(--white); font-size: var(--step-3); }
   @media (min-width: 900px) { .price-promise h2 { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); } }
   .price-promise .btn { display: flex; width: 100%; justify-content: center; }
+  .fees-now { margin: 0 0 1.75rem; }
+  .fees-now div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+  .fees-now div:last-child { border-bottom: 0; }
+  .fees-now strong { display: block; color: var(--navy-900); }
+  .fees-now dd { margin: 0; font: 800 var(--step-2)/1 var(--font-slab); color: var(--slate); }
   .steps { list-style: none; padding: 0; margin: 0 0 1.75rem; counter-reset: step; }
   .steps li { counter-increment: step; position: relative; padding: 0.9rem 0.75rem 0.9rem 3.6rem; border-bottom: 1px solid var(--line); }
   .steps li:last-child { border-bottom: 0; }
@@ -344,6 +363,7 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
     .meet-art { margin: 0 1.75rem 1.75rem 0; }
     .meet-art::before { inset: 2.5rem -1.75rem -1.75rem 2.5rem; }
   }
+  .meet :global(.meet-drawing) { box-shadow: 0 0 0 1px rgb(169 210 234 / 0.35), var(--shadow-2); }
   .meet :global(.meet-photo) { position: relative; border-radius: var(--radius-lg); aspect-ratio: 1; box-shadow: var(--shadow-2); }
 
   /* Emergency */

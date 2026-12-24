@@ -10,7 +10,7 @@ import Fact from "../components/Fact.astro";
 import Icon from "../components/Icon.astro";
 import CallToAction from "../components/CallToAction.astro";
 import { priceSummary, services } from "../data/services";
-import { facts } from "../data/facts";
+import { everyFee, facts, show } from "../data/facts";
 // Where each service's drawing sits in public/pricing-scenes.webp, left to right.
 const sceneCells = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"];
 const sceneX = (slug: string) => {
@@ -19,32 +19,40 @@ const sceneX = (slug: string) => {
   return `${(cell * 100) / (sceneCells.length - 1)}%`;
 };
 // "1-year labor warranty" -> "1"; the seal shows the years.
-const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
+const priced = show("priceRanges");
+const guaranteed = show("laborWarranty", "partsWarranty");
+const years = guaranteed && facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
 ---
-<Base title="Prices, fees and guarantee" description="Every fee FloMasters charges, typical prices for common plumbing jobs, and the written guarantee.">
+<Base title={priced && guaranteed ? "Prices, fees and guarantee" : "Plumbing fees in Hampton Roads"} description={everyFee && guaranteed ? "Every fee FloMasters charges, typical prices for common plumbing jobs, and the written guarantee." : `FloMasters call-out fee: ${facts.calloutFee.value}, ${facts.calloutCredited.value}. After-hours visits are ${facts.afterHoursFee.value}. Card payments add ${facts.cardFee.value}.`}>
   <section class="section pr">
     <div class="wrap pr-wrap">
-      <h1 class="visually-hidden">Prices</h1>
+      <h1 class="visually-hidden">{priced ? "Prices" : "Fees"}</h1>
       <div class="pr-strip on-navy">
         <p class="pr-fee"><span class="pr-n num"><Fact k="calloutFee" plain /></span><span class="pr-k"><b>Call-out fee</b><Fact k="calloutCredited" /></span></p>
         <ul class="pr-rules" role="list">
-          <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li>
+          {show("pricingModel") ? <li><Icon name="receipt" /><span><Fact k="pricingModel" text="You get the price in writing first" /></span></li> : <>
+            <li><Icon name="clock" /><span>After hours: <Fact k="afterHoursFee" />, <Fact k="afterHoursWhen" /></span></li>
+            <li><Icon name="receipt" /><span>Card fee: <Fact k="cardFee" />, only if you pay by card</span></li>
+          </>}
         </ul>
       </div>
 
-      <h2 class="visually-hidden">Typical prices</h2>
+      {priced ? <h2 class="visually-hidden">Typical prices</h2> : <div class="pr-ask">
+        <h2>What the job itself costs</h2>
+        <p>Job prices aren't on the site yet. Find your job below, then call <a class="nowrap" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> or <a href="/book">request a visit</a> and ask me.</p>
+      </div>}
       <div class="pr-list">
         {services.map((s, i) => (
           <details class="pr-row" name="pr-service" open={i === 0}>
             <summary>
               <span class="pr-art" style={`--x: ${sceneX(s.slug)}`} aria-hidden="true"></span>
               <h3>{s.title}</h3>
-              <span class="pr-from num"><Fact k="priceRanges" plain text={priceSummary(s)} /></span>
+              <span class="pr-from num">{priced && <Fact k="priceRanges" plain text={priceSummary(s)} />}</span>
               <svg class="pr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </summary>
             <div class="pr-body">
               <ul role="list">{s.prices.map((p) => (
-                <li><span>{p.job}</span><span class="pr-price num"><Fact k="priceRanges" text={p.range} /></span></li>
+                <li><span>{p.job}</span>{priced && <span class="pr-price num"><Fact k="priceRanges" text={p.range} /></span>}</li>
               ))}</ul>
               <a class="pr-more" href={`/residential/${s.slug}`}>More on {s.title.toLowerCase()}<Icon name="arrow" /></a>
             </div>
@@ -52,22 +60,23 @@ const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
         ))}
       </div>
 
-      <dl class="pr-terms">
-        <div><dt>After hours</dt><dd><Fact k="afterHoursFee" />, <Fact k="afterHoursWhen" /></dd></div>
-        <div><dt>Card fee</dt><dd><Fact k="cardFee" />. No fee for check or cash</dd></div>
-        <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>
-        <div><dt>Payment</dt><dd><Fact k="payment" /></dd></div>
-        <div><dt>Canceling</dt><dd><Fact k="cancellation" /></dd></div>
-        <div><dt>Permits</dt><dd><Fact k="permits" /></dd></div>
-      </dl>
+      {/* Each term shows as soon as its own fact is confirmed. The first two sit in the strip above while pricingModel is open. */}
+      {(["pricingModel", "diagnosticFee", "payment", "cancellation", "permits"] as const).some((k) => show(k)) && <dl class="pr-terms">
+        {show("pricingModel") && <div><dt>After hours</dt><dd><Fact k="afterHoursFee" />, <Fact k="afterHoursWhen" /></dd></div>}
+        {show("pricingModel") && <div><dt>Card fee</dt><dd><Fact k="cardFee" />{show("payment") && ". No fee for check or cash"}</dd></div>}
+        {show("diagnosticFee") && <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>}
+        {show("payment") && <div><dt>Payment</dt><dd><Fact k="payment" /></dd></div>}
+        {show("cancellation") && <div><dt>Canceling</dt><dd><Fact k="cancellation" /></dd></div>}
+        {show("permits") && <div><dt>Permits</dt><dd><Fact k="permits" /></dd></div>}
+      </dl>}
 
-      <section class="pr-g" id="guarantee" aria-labelledby="pr-g">
+      {guaranteed && <section class="pr-g" id="guarantee" aria-labelledby="pr-g">
         <div class="pr-seal" aria-hidden="true">{years ? <><strong>{years}</strong><span>Year</span></> : <span>Written</span>}</div>
         <div>
           <h2 id="pr-g">My guarantee</h2>
           <p><Fact k="laborWarranty" />. If my work fails, I fix it free. <Fact k="partsWarranty" />.</p>
         </div>
-      </section>
+      </section>}
     </div>
   </section>
   <CallToAction />
@@ -85,6 +94,10 @@ const years = facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
   .pr-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
   .pr-rules li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.75rem; align-items: center; font-weight: 600; line-height: 1.35; }
   .pr-rules :global(svg) { width: 1.6rem; height: 1.6rem; color: var(--sky); }
+
+  .pr-ask { margin-top: var(--space-4); }
+  .pr-ask h2 { font-size: var(--step-2); margin-bottom: 0.4rem; }
+  .pr-ask p { margin: 0; }
 
   /* One row per service: drawing, name, lowest price. The open row shows its prices. */
   .pr-list { margin-top: var(--space-3); border-radius: var(--radius-lg); background: var(--white); box-shadow: var(--ring), var(--shadow-1); }

@@ -4,7 +4,8 @@ import Fact from '../../components/Fact.astro';
 import ServiceHours from '../../components/ServiceHours.astro';
 import Icon from '../../components/Icon.astro';
 import {services as all} from '../../data/services';
-import {facts} from '../../data/facts';
+import {facts, show} from '../../data/facts';
+const priced = show('priceRanges');
 import '../../styles/pressure-plate.css';
 import '../../residential-plate/scroll/smooth-scroll.css';
 import plateSceneUrl from 'virtual:plate-scene-url';
@@ -43,6 +44,7 @@ const plateLoaderMin = minifyInlineJs('plate-loader', `(() => {
     } catch { clearTimeout(t); requestAnimationFrame(afterPaint); }
   } else requestAnimationFrame(afterPaint);
 })();`);
+const covered = priced ? "What's covered and how long it takes" : "What's covered";
 // In the order the water meets them: street, crawlspace, heater, bathroom, drains, sewer.
 const services = ['leaks-and-pipes', 'water-heaters', 'fixtures', 'drains', 'sewer-lines'].map((slug) => all.find((s) => s.slug === slug)!);
 const stills: Record<string,string> = {
@@ -56,7 +58,7 @@ const notes: Record<string,string> = {
   fixtures: "If you're replacing a fixture, I'll fit the one you chose or recommend a reliable one.",
 };
 ---
-<Base plate title="Home plumbing services and prices" description="Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads, with prices for common jobs.">
+<Base plate title={priced ? "Home plumbing services and prices" : "Home plumbing services in Hampton Roads"} description={`Drain clearing, water heaters, leak and pipe repair, fixtures and sewer lines for homes across Hampton Roads${priced ? ", with prices for common jobs" : " and Williamsburg, by a Virginia master plumber"}.`}>
   <Fragment slot="head">
     <script is:inline set:html={headInitMin}></script>
   </Fragment>
@@ -69,7 +71,7 @@ const notes: Record<string,string> = {
       <div class="mouth-copy">
         <p class="register mouth-region">Hampton Roads <span>/</span> Residential</p>
         <h1 id="res-title"><span class="cut-letter">Home<br/>plumbing</span></h1>
-        <p class="mouth-sub">Prices for common jobs</p>
+        <p class="mouth-sub">{priced ? "Prices for common jobs" : "Repairs and replacements"}</p>
         <div class="mouth-actions" data-hero-actions>
           <a class="dial" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /><span>Call {facts.phone.value}</span></a>
           <a href="/book">Request a visit <Icon name="arrow" /></a>
@@ -80,7 +82,7 @@ const notes: Record<string,string> = {
     <section class="estimate" aria-labelledby="estimate-label">
       <h2 class="register" id="estimate-label">On every home job</h2>
       <div class="estimate-fee"><span class="plate-figure"><Fact k="calloutFee" /></span><span>Call-out fee</span></div>
-      <div class="estimate-detail"><p>You get a <Fact k="pricingModel" text="flat price" /> in writing, before I start.</p><p>If you go ahead, <Fact k="calloutCredited">the {facts.calloutFee.value} comes off the price</Fact>.</p><p><Fact k="laborWarranty"><strong>1-year</strong> labor warranty</Fact></p></div>
+      <div class="estimate-detail">{show("pricingModel") && <p>You get a <Fact k="pricingModel" text="flat price" /> in writing, before I start.</p>}<p>If you go ahead, <Fact k="calloutCredited">the {facts.calloutFee.value} comes off the price</Fact>.</p>{show("laborWarranty") ? <p><Fact k="laborWarranty"><strong>1-year</strong> labor warranty</Fact></p> : <p>After-hours visits are <Fact k="afterHoursFee" />.</p>}</div>
     </section>
     <div class="accounts">
       {services.map((s,i)=>(
@@ -89,18 +91,18 @@ const notes: Record<string,string> = {
             <span class="folio" aria-hidden="true">0{i+1}</span>
             <h2><a href={`/residential/${s.slug}`}><span class="cut-letter">{s.title}</span></a></h2>
           </div>
-          <div class="account-body">{notes[s.slug] && <p class="account-note">{notes[s.slug]}</p>}
-            <div class="tariff"><table><caption class="visually-hidden">Typical prices for {s.title.toLowerCase()}</caption><tbody>
+          <div class="account-body">{show("workPromises") && notes[s.slug] && <p class="account-note">{notes[s.slug]}</p>}
+            <div class="tariff"><table><caption class="visually-hidden">{priced ? "Typical prices for" : "Common jobs:"} {s.title.toLowerCase()}</caption><tbody>
               {s.prices.map((p) => (
                 <tr>
                   <th scope="row">{p.job}</th>
-                  <td class:list={[{ "qualified-price": p.range.includes("plus parts") }]}>
+                  {priced && <td class:list={[{ "qualified-price": p.range.includes("plus parts") }]}>
                     <Fact k="priceRanges" text={p.range} />
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody></table>
-            <a class="coverage" href={`/residential/${s.slug}`} aria-label={`What's covered and how long it takes: ${s.title}`}><span>What's covered and how long it takes</span><Icon name="arrow" /></a></div>
+            <a class="coverage" href={`/residential/${s.slug}`} aria-label={`${covered}: ${s.title}`}><span>{covered}</span><Icon name="arrow" /></a></div>
           </div>
           <div class="still" data-still style={`--art:url(/plate/${s.slug}.svg)`}><img src={`/plate/${s.slug}.svg`} width="800" height="600" loading="lazy" decoding="async" alt={stills[s.slug]}/></div>
         </article>
@@ -113,7 +115,7 @@ const notes: Record<string,string> = {
         <a href={`tel:${facts.phoneHref.value}`}><span>Call {facts.phone.value}</span><Icon name="arrow" /></a>
         <a href="/book#callback"><span>Ask for a callback</span><small>Leave your number and I'll call you back <Fact k="callback" plain /></small><Icon name="arrow" /></a>
       </div>
-      <div class="order-foot"><ServiceHours /><p>Licensed, <Fact k="bonded" plain text="bonded" /> and <Fact k="insurance" plain text="insured" /></p></div>
+      <div class="order-foot"><ServiceHours /><p>{show("bonded", "insurance") ? <>Licensed, <Fact k="bonded" plain text="bonded" /> and <Fact k="insurance" plain text="insured" /></> : "Virginia Master Plumber"}</p></div>
     </section>
   </div>
   <Fragment slot="after-footer">

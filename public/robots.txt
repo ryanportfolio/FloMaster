@@ -1,4 +1,4 @@
-# Private review deploy: keep every page out of search engines.
-# Replace before a public launch.
+# Review builds: keep every page out of search engines.
+# scripts/build-public.mjs replaces this file in the public build.
 User-agent: *
 Disallow: /
