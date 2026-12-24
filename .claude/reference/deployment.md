@@ -20,6 +20,6 @@ To bring content back: set the fact to `"confirmed"` in `src/data/facts.ts` with
 ## Still open
 
 - Virginia's fee-disclosure and advertising rules, not checked yet.
-- The owner has not reviewed the privacy notice.
+- The owner has not reviewed the privacy page, which describes what the code does (`src/pages/privacy.astro`).
 - A final speed pass. The user set the 400 KB home page limit aside until then.
 - A screen reader (NVDA) run and a test on a real iPhone.

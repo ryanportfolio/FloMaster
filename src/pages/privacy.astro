@@ -1,30 +1,34 @@
 ---
 import Base from "../layouts/Base.astro";
 import PageHero from "../components/PageHero.astro";
-import { facts, isPublicBuild } from "../data/facts";
+import { facts } from "../data/facts";
+// Every statement here describes what the code does. Change the page with it: api/requests.js (what is sent, the
+// request counter), api/_email.js (the Maps and Calendar links), and each use of sessionStorage.
 ---
-<Base title="Privacy" description="What FloMasters does with the details you give when you book or ask for a callback.">
-  <PageHero title="Privacy" lead="What happens to the details you give me" />
+<Base title="Privacy" description="FloMasters' website has no ads, tracking or cookies. Here is what happens to the details you send when you ask for a callback or a visit.">
+  <PageHero title="Privacy" lead="This website has no ads, no tracking and no cookies" />
   <section class="section">
     <div class="wrap prose">
-      {!isPublicBuild && <p class="draft"><strong>Draft.</strong> This notice is still under review.</p>}
-      <h2>What I collect</h2>
-      <p>For a callback, I ask for your name, your number and an optional message. For a home visit, I ask for your name, your number, the address, what's wrong and the time you'd like. For a business, I ask for the business name, a number, the site address and what's needed.</p>
-      <h2>Where your request goes</h2>
-      <p>This site uses Vercel to process your request and Resend to email it to me. I use the details to contact you and arrange the work. I don’t sell them or send marketing texts.</p>
-      <p>The email about a visit has links I can open in Google Maps and, for a home visit, Google Calendar. If I open one, the details in it go to Google. The Maps link carries the street address, city and ZIP, or the site address you typed for a business. The Calendar link carries your name, number, full address, the problem and any note, and the time you asked for.</p>
-      <p>To limit repeated requests, I keep a count in Upstash for 10 minutes using a code derived from your network address.</p>
-      <p>Your browser remembers your number in this tab so you don’t have to retype it. It also passes your visit details to the next page in this tab, not in the web address. Close the tab when you’re done on a shared device.</p>
-      <h2>How long I keep it</h2>
-      <p>The site keeps no copy of your request. I have it in my email, and in Google Calendar if I add your visit there. Resend keeps the emails it sends for 30 days. To ask about your details or have them deleted, use the number or email below.</p>
-      <h2>Where the service area map comes from</h2>
-      <p>The map is drawn from U.S. Census Bureau data, and its predicted tide is worked out from NOAA data.</p>
-      <h2>Questions</h2>
-      <p>Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> or email <a href={`mailto:${facts.email.value}`}>{facts.email.value}</a>.</p>
+      <h2>What you send me</h2>
+      <p>When you ask for a callback or a visit, I get what you put in the form. That's your phone number and, depending on the form, your name, address, business name, what's wrong and the time you'd like.</p>
+      <p>I use it to contact you and do the work. I don't sell it or use it for marketing.</p>
+      <h2>Who else handles it</h2>
+      <ul>
+        <li><strong>Vercel</strong> runs the website and processes the form. Like most web hosts, it sees technical details such as your IP address when you visit.</li>
+        <li><strong>Resend</strong> emails me your request and keeps a copy for 30 days.</li>
+        <li><strong>Upstash</strong> helps block spam by counting form requests for 10 minutes. It gets a scrambled code made from your IP address, and nothing you typed.</li>
+        <li><strong>Google</strong> gets the address if I open it in Google Maps. If I add a home visit to Google Calendar, it also gets your name, phone number, what's wrong and the time.</li>
+      </ul>
+      <h2>What stays in your browser</h2>
+      <p>To save you retyping, your browser can remember your phone number until you close the tab. It also holds your visit request long enough to show it on the next page, and remembers that you've seen the opening animation.</p>
+      <h2>Seeing or deleting your details</h2>
+      <p>The website doesn't keep a copy of your request, but I have it in my email. To ask what I have or to have it deleted, call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> or email <a href={`mailto:${facts.email.value}`}>{facts.email.value}</a>.</p>
+      <p class="fine">Last updated December 23, 2026. The service area map uses U.S. Census Bureau and NOAA data.</p>
     </div>
   </section>
 </Base>
 
 <style>
-  .draft { background: #fff4cc; border: 1px solid #f0d27a; padding: 0.9rem 1.1rem; border-radius: var(--radius); }
+  ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.7rem; }
+  .fine { margin-top: 2.5rem; font-size: 0.95rem; color: var(--ink-soft); }
 </style>
