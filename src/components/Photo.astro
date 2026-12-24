@@ -15,9 +15,11 @@ interface Props {
   priority?: boolean;
   class?: string;
   shot?: string | null; // Explicit null marks a real job photo.
-  art?: { media: string; src: ImageMetadata; widths: number[]; sizes: string };
+  /** Has its own `shot`: the public build leaves the second picture out until it is null (a real photo). */
+  art?: { media: string; src: ImageMetadata; widths: number[]; sizes: string; shot?: string | null };
 }
-const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, art } = Astro.props;
+const { src, alt, fact, widths = [480, 768, 1080, 1536], sizes = "(min-width: 1180px) 560px, 100vw", priority = false, class: cls = "", shot, art: second } = Astro.props;
+const art = isPublicBuild && second?.shot !== null ? undefined : second;
 const pf = photoFacts[fact];
 if (isPublicBuild && shot !== null) throw new Error(`Public build: photo ${pf.code} is an AI stand-in. Show a Drawing or nothing until the real photo is in (shot={null}).`);
 const mainWidths = widths.filter((w) => w <= src.width);

@@ -93,8 +93,8 @@ const xrayScript = await bundleInlineScript("xray-hero.ts");
           </dl>
         )}
         <FactBlock k="quoting"><ol class="steps" role="list">
-          <li><strong>You see the price before I start</strong> A written, flat price for the job, no hourly meter</li>
-          <li><strong>Every fee is on the website</strong> Call-out fee: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
+          <li><strong>You see the price before I start</strong> {show("pricingModel") ? "A written, flat price for the job, no hourly meter" : "A written price for the job"}</li>
+          <li><strong>{everyFee ? "Every fee is on the website" : "Know the fees first"}</strong> Call-out fee: <Fact k="calloutFee" />, <Fact k="calloutCredited" /></li>
           <li class="step-hl"><svg class="hl-arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M4 6 C 40 2, 78 20, 104 64"/><path d="M90 60 L 105 67 L 108 50"/></svg><strong>Repair first</strong> If a repair will do, I'll say so before quoting a replacement</li>
         </ol></FactBlock>
         <a class="btn btn--navy" href="/pricing">{show("priceRanges") ? "See prices and fees" : "See my fees"}</a>

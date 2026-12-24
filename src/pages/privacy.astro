@@ -12,10 +12,11 @@ import { facts, isPublicBuild, show } from "../data/facts";
       <p>For a callback, I ask for your name, your number and an optional message. For a home visit, I ask for your name, your number, the address, what's wrong and the time you'd like. For a business, I ask for the business name, a number, the site address and what's needed.</p>
       <h2>Where your request goes</h2>
       <p>This site uses Vercel to process your request and Resend to email it to me. I use the details to contact you and arrange the work. I don’t sell them or send marketing texts.</p>
+      <p>The email about a visit has links I can open in Google Maps and, for a home visit, Google Calendar. If I open one, the details in it go to Google. The Maps link carries the street address, city and ZIP, or the site address you typed for a business. The Calendar link carries your name, number, full address, the problem and any note, and the time you asked for.</p>
       <p>To limit repeated requests, I keep a count in Upstash for 10 minutes using a code derived from your network address.</p>
       <p>Your browser remembers your number in this tab so you don’t have to retype it. It also passes your visit details to the next page in this tab, not in the web address. Close the tab when you’re done on a shared device.</p>
       <h2>How long I keep it</h2>
-      <p>{show("laborWarranty") ? "Job records are kept for as long as your guarantee and my tax records need them." : "The site keeps no copy of your request; it stays in my email."} Ask and I'll delete anything I don't have to keep.</p>
+      <p>{show("laborWarranty") ? "Job records are kept for as long as your guarantee and my tax records need them." : "The site keeps no copy of your request. I have it in my email, and in Google Calendar if I add your visit there."} Ask and I'll delete anything I don't have to keep.</p>
       <h2>Where the service area map comes from</h2>
       <p>The map is drawn from U.S. Census Bureau data, and its predicted tide is worked out from NOAA data.</p>
       <h2>Questions</h2>

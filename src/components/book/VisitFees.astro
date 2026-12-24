@@ -21,8 +21,8 @@ import { show } from '../../data/facts';
     <div><dt>Card fee</dt><dd><Fact k="cardFee" /></dd></div>
     <div><dt>After-hours fee</dt><dd>None</dd></div>
   </dl>
-  {/* Without the diagnostic fee and the cancellation terms, the last step's list already says it all. */}
-  <details data-initial-fees={show('diagnosticFee', 'cancellation') ? undefined : ''}>
+  {/* The last step hides this only when it would add nothing to the list above. */}
+  <details data-initial-fees={show('diagnosticFee') || show('cancellation') ? undefined : ''}>
     <summary>{show('cancellation') ? 'Fees and cancellation' : 'Other fees'}</summary>
     <dl class="fee-list">
       {show('diagnosticFee') && <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>}
