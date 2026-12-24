@@ -137,12 +137,16 @@ const plain: Record<string, { intro: string; options: string }> = {
 export const services: Service[] = allServices.map((s) => guard({
   ...s,
   ...(show("workPromises", "quoting") ? {} : plain[s.slug]),
-  // Gas work is left out until serviceList is confirmed: Virginia licenses gas fitting separately.
-  ...(show("serviceList") ? {} : { short: s.short.replace("Gas and electric tank water heater", "Tank water heater") }),
+  // Gas work and inspection videos are left out until serviceList is confirmed: Virginia licenses gas fitting separately.
+  ...(show("serviceList") ? {} : {
+    short: s.short.replace("Gas and electric tank water heater", "Tank water heater"),
+    topOfRange: s.topOfRange.replace("heater, venting changes for gas units, or", "heater or"),
+    topTags: s.topTags.filter((t) => !/\bgas\b/i.test(t)),
+  }),
   covers: s.covers
     .filter((c) => show("permits") || !/permit/i.test(c))
-    .map((c) => show("serviceList") ? c : c.replace("Gas and electric tank heaters", "Tank water heaters").replace("Thermostats, elements and gas valves", "Thermostats and elements")),
-  prices: s.prices.map((p) => guard(p, "range", "priceRanges")),
+    .map((c) => show("serviceList") ? c : c.replace("Gas and electric tank heaters", "Tank water heaters").replace("Thermostats, elements and gas valves", "Thermostats and elements").replace(" with video", "")),
+  prices: s.prices.map((p) => guard({ ...p, job: show("serviceList") ? p.job : p.job.replace(" with video", "") }, "range", "priceRanges")),
 }, "timeOnSite", "priceRanges"));
 
 export const priceSummary =(s: Service) => summary(s.prices);

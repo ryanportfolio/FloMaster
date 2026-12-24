@@ -15,7 +15,7 @@ Review builds are hidden in three places: the `X-Robots-Tag` header in `vercel.j
 - Open facts. Pages ask `show("factKey")`; anything that reads an open fact's value stops the build. `scripts/build-public.mjs` then searches `dist/` for the same values and for other wordings of them, and deletes the build if it finds one.
 - AI stand-in photos (`Photo.astro` refuses them). `Drawing.astro` puts the site's own drawings there. The home page X-ray scenes are AI pictures that stay, labelled "Illustration".
 
-To bring content back: set the fact to `"confirmed"` in `src/data/facts.ts` with its real value and source, and run `npm run build:public`. For a photo, replace the file and change the page's `isPublicBuild` condition; `shot={null}` marks a real photo.
+To bring content back: set the fact to `"confirmed"` in `src/data/facts.ts` with its real value and source, and run `npm run build:public`. For a photo, replace the file and change the page's `isPublicBuild` condition; `shot={null}` marks a real photo, and the file name goes in `clearedPhotos` in `src/data/facts.ts` (the build refuses any other picture from `src/assets/photos`).
 
 ## Still open
 

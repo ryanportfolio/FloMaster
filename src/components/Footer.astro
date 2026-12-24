@@ -23,7 +23,7 @@ const links = [
   { href: "/emergency", label: "Emergency help", urgent: true },
   { href: "/book", label: "Request a visit" },
   { href: "/book#callback", label: "Ask for a callback" },
-  { href: "/pricing", label: show("priceRanges", "laborWarranty") ? "Prices, fees and guarantee" : "Fees" },
+  { href: "/pricing", label: show("priceRanges", "laborWarranty", "partsWarranty") ? "Prices, fees and guarantee" : "Fees" },
   { href: "/faq", label: "Questions" },
   { href: "/privacy", label: "Privacy" },
 ];
@@ -61,7 +61,7 @@ const links = [
     </section>
 
     <section class="plate f-hours" aria-labelledby="f-hours-h">
-      <h2 class="f-h" id="f-hours-h"><a class="f-pricing" href="/pricing">Hours<span class="visually-hidden"> and pricing</span></a> <Fact k="hours" text="" /></h2>
+      <h2 class="f-h" id="f-hours-h"><a class="f-pricing" href="/pricing">Hours<span class="visually-hidden">{show("priceRanges") ? " and pricing" : " and fees"}</span></a> <Fact k="hours" text="" /></h2>
       <dl class="f-times">
         {hours.map((h) => <div><dt>{h.d}</dt><dd>{h.t}</dd></div>)}
       </dl>

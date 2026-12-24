@@ -10,7 +10,7 @@ import Fact from "../components/Fact.astro";
 import Icon from "../components/Icon.astro";
 import CallToAction from "../components/CallToAction.astro";
 import { priceSummary, services } from "../data/services";
-import { facts, show } from "../data/facts";
+import { everyFee, facts, show } from "../data/facts";
 // Where each service's drawing sits in public/pricing-scenes.webp, left to right.
 const sceneCells = ["drains", "water-heaters", "leaks-and-pipes", "fixtures", "sewer-lines"];
 const sceneX = (slug: string) => {
@@ -23,7 +23,7 @@ const priced = show("priceRanges");
 const guaranteed = show("laborWarranty", "partsWarranty");
 const years = guaranteed && facts.laborWarranty.value.match(/^(\d+)-year\b/)?.[1];
 ---
-<Base title={priced && guaranteed ? "Prices, fees and guarantee" : "Plumbing fees in Hampton Roads"} description={priced && guaranteed ? "Every fee FloMasters charges, typical prices for common plumbing jobs, and the written guarantee." : `FloMasters call-out fee: ${facts.calloutFee.value}, ${facts.calloutCredited.value}. After-hours visits are ${facts.afterHoursFee.value}. Card payments add ${facts.cardFee.value}.`}>
+<Base title={priced && guaranteed ? "Prices, fees and guarantee" : "Plumbing fees in Hampton Roads"} description={everyFee && guaranteed ? "Every fee FloMasters charges, typical prices for common plumbing jobs, and the written guarantee." : `FloMasters call-out fee: ${facts.calloutFee.value}, ${facts.calloutCredited.value}. After-hours visits are ${facts.afterHoursFee.value}. Card payments add ${facts.cardFee.value}.`}>
   <section class="section pr">
     <div class="wrap pr-wrap">
       <h1 class="visually-hidden">{priced ? "Prices" : "Fees"}</h1>

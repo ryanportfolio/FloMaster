@@ -97,6 +97,16 @@ export const photoFacts = {
   beforeAfter: f("P28", "Before and after", "AI-generated stand-in", "Can you photograph one real job in four shots from the same spot (the problem, the cause up close, the repair, the finished test), and will that customer agree to them being shown?", ["Home", "Service pages"]),
 };
 
+// The only pictures from src/assets/photos the public site may show. Every other file there counts as
+// an AI stand-in, and scripts/build-public.mjs refuses a build that contains one. Add a file here
+// when a real photo replaces it.
+export const clearedPhotos = [
+  "fixtures.jpg", // the client's own photo
+  // Home page X-ray scenes: AI pictures labelled "Illustration", kept for the owner to decide.
+  "story-1-problem.jpg", "story-2-xray.jpg", "xray-heater.jpg", "xray-heater-ray.jpg", "xray-sewer.jpg",
+  "xray-sewer-ray.jpg", "xray-toilet.jpg", "xray-toilet-ray.jpg", "xray-tub.jpg", "xray-tub-ray.jpg",
+];
+
 export { workingHours } from "./requestRules.js";
 export const hoursRows = [
   { d: "Mon, Tue", t: "12PM - 5PM" },

@@ -21,7 +21,7 @@ const fail = (problems) => {
 
 // The facts themselves, loaded as code (not matched as text), so no layout of the file can hide a row.
 const bundle = await esbuild({ entryPoints: ["src/data/facts.ts"], bundle: true, write: false, format: "esm", logLevel: "error", define: { "import.meta.env.PUBLIC_BUILD": '"0"' } });
-const { facts } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString("base64")}`);
+const { facts, clearedPhotos } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString("base64")}`);
 const rows = Object.entries(facts ?? {}).map(([key, row]) => ({ key, ...row }));
 const unread = rows.filter((row) => typeof row.value !== "string" || !row.code || !["open", "confirmed"].includes(row.status));
 if (!rows.length || unread.length) fail([`facts in src/data/facts.ts that can't be read: ${unread.map((row) => row.key).join(", ") || "all"}`]);
@@ -49,10 +49,17 @@ const claims = {
   reviewCount: [/\b86 reviews\b/i],
   payment: [/\bcheck or cash\b/i],
   diagnosticFee: [/diagnostic fee/i],
-  priceRanges: [/\bFrom ?\$ ?\d/i, ...Object.values(prices).flat().filter((p) => p.range.includes("$")).map((p) => p.range)],
+  priceRanges: [/\bFrom ?\$ ?\d/i, /\bPriced on site\b/i, ...Object.values(prices).flat().map((p) => p.range)],
   pricingModel: [/\bflat price\b/i, /\bhourly meter\b/i],
   quoting: [/\bin writing\b/i, /\bwritten, flat\b/i],
   zipList: [/\bYes, I cover\b/i, /\bin my (service )?area\b/i],
+  // These have no value of their own, or one too short to search for.
+  reviewSource: [/\b(Google|Yelp|Nextdoor|Angi) reviews?\b/i, /\breviews? (on|from) (Google|Yelp|Nextdoor|Angi)\b/i],
+  windows: [/\barrival windows?\b/i, /\btwo-hour windows?\b/i],
+  workPromises: [/\bdrop cloths?\b/i, /\bthe old part\b/i, /\bperson who shows up\b/i, /\bno call center\b/i, /\byou get me\b/i],
+  commercialOffer: [/\bcertificate of insurance\b/i, /\bitemized invoice\b/i, /\bscheduled around you/i, /\bwithin one working day\b/i, /\bfor your records\b/i],
+  // "Gas: turn the dial" on the emergency page is safety advice, not an offer of gas work.
+  serviceList: [/\bgas (lines?|valves?|units?|venting|fitting|work|and electric)\b/i, /\bwith video\b/i],
 };
 // Lines that say "in writing" on the strength of another fact. Once that fact is confirmed, exactly
 // these lines are allowed; any other "in writing" is still the open quoting promise.
@@ -62,20 +69,30 @@ const allowed = [
 ].map((line) => new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*"), "gi"));
 const always = [/Sample review/i, /AI-generated stand-in/i, /Replace with (a )?real photo/i];
 
-const plain = (s) => s.replace(/&#39;/g, "'").replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, "&").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+// One spelling for every character: entities (decimal, hex, named) and script escapes decoded, curly quotes made straight.
+const named = { quot: '"', apos: "'", nbsp: " ", lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', amp: "&" };
+const char = (code) => code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+const plain = (s) => s
+  .replace(/&#x([\da-f]{1,6});|\\u([\da-f]{4})/gi, (_, a, b) => char(parseInt(a ?? b, 16)))
+  .replace(/&#(\d{1,7});/g, (_, d) => char(Number(d)))
+  .replace(/&(quot|apos|nbsp|lsquo|rsquo|ldquo|rdquo|amp);/gi, (_, n) => named[n.toLowerCase()])
+  .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ");
 const inline = /<\/?(a|abbr|b|em|i|mark|small|span|strong|sub|sup)\b[^>]*>/gi;
 // A file's text, read three ways, because removing tags can glue two words together and replacing
 // them with spaces can cut one in half: all tags removed, all tags as spaces, and as a reader sees
 // it (inline tags removed, the rest as spaces). A page's attributes and scripts are read as well.
 const textsOf = (f) => {
   const s = fs.readFileSync(f, "utf8");
-  if (!f.endsWith(".html")) return [s];
+  if (!f.endsWith(".html")) return [plain(s)];
   const attrs = [...s.matchAll(/\s(?:content|alt|aria-label|title|data-[\w-]+)="([^"]*)"/g)].map((m) => m[1]);
   const scripts = [...s.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   const body = s.replace(/<(style|script)[\s\S]*?<\/\1>/g, " ");
   return [body.replace(/<[^>]+>/g, ""), body.replace(/<[^>]+>/g, " "), body.replace(inline, "").replace(/<[^>]+>/g, " "), [...attrs, ...scripts].join("\n")].map(plain);
 };
 const found = new Set();
+// What is left in dist/_astro is on a page. A built copy keeps its source's name up to the first dot.
+const standIns = new Set(fs.readdirSync("src/assets/photos").filter((f) => !clearedPhotos.includes(f)).map((f) => f.split(".")[0]));
+for (const f of files()) if (path.basename(path.dirname(f)) === "_astro" && !isText(f) && standIns.has(path.basename(f).split(".")[0])) found.add(`${f}: a stand-in photo (not in clearedPhotos, src/data/facts.ts)`);
 for (const f of files()) {
   // The street index and the engravings hold only street names, numbers and paths.
   if (!isText(f) || f.endsWith(".css") || /[\\/](streets|plate)[\\/]/.test(f)) continue;
@@ -84,7 +101,7 @@ for (const f of files()) {
     const promises = allowed.reduce((t, line) => t.replace(line, " "), s);
     for (const { key, code, value } of open) {
       // Short values ("None", "86", "Bonded") would match unrelated code; the claims cover those.
-      if (value.length > 6 && lower.includes(value.toLowerCase())) found.add(`${f}: ${code} ${key}: "${value}"`);
+      if (value.length > 6 && lower.includes(plain(value).toLowerCase())) found.add(`${f}: ${code} ${key}: "${value}"`);
       for (const c of claims[key] ?? []) {
         // Bundled scenes are full of bare decimals.
         if (key === "rating" && !f.endsWith(".html")) continue;

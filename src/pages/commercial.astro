@@ -28,7 +28,7 @@ import { facts, isPublicBuild, show } from "../data/facts";
           <li>Commercial water heaters and fixture repairs</li>
           <li>Leaks, shut-off valves and supply lines</li>
           <li>Tenant turnovers and rental unit repairs</li>
-          <li>Sewer camera inspections with video for your records</li>
+          <li>{show("commercialOffer", "serviceList") ? "Sewer camera inspections with video for your records" : "Sewer camera inspections"}</li>
         </ul>
         <FactBlock k="commercialOffer"><ul class="ticks" role="list" aria-label="Working with me">
           <li><strong>Scheduled around you:</strong> early mornings, after close or weekends.</li>
@@ -62,6 +62,7 @@ import { facts, isPublicBuild, show } from "../data/facts";
         </div>
         <button class="btn btn--navy btn--block" type="submit" data-vsubmit disabled data-needs-js>Request a visit</button>
         <p class="small" role="status" data-vdone></p>
+        <p class="small urgent-call"><a href="/privacy">What I do with your details</a></p>
         <p class="small urgent-call">Urgent? Call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a></p>
       </form>
     </div>

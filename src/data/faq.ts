@@ -19,12 +19,12 @@ const years = (v: string) => v.match(/(\d+)-year/)?.[1];
 
 // Questions whose whole answer rests on an open fact, left out of the public build until it is confirmed.
 const needs: Record<string, FactKey[]> = {
-  "q-hourly": ["pricingModel"], "q-change": ["quoting"], "q-late": ["bookingConfirm"], "q-cancel": ["cancellation"],
+  "q-hourly": ["pricingModel"], "q-change": ["quoting"], "q-late": ["windows", "bookingConfirm"], "q-cancel": ["cancellation"],
 };
 
 const allGroups: Group[] = [
   {
-    id: "fees", n: 1, title: "Fees and prices", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Call-out",
+    id: "fees", n: 1, title: show("pricingModel") || show("quoting") ? "Fees and prices" : "Fees", key: "calloutFee", big: facts.calloutFee.value, unit: "", tag: "Call-out",
     qs: [
       { id: "q-callout", q: "Do you charge just to come out?" },
       { id: "q-hourly", q: "Do you charge by the hour?" },

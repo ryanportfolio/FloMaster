@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import PageHero from "../components/PageHero.astro";
-import { facts, isPublicBuild, show } from "../data/facts";
+import { facts, isPublicBuild } from "../data/facts";
 ---
 <Base title="Privacy" description="What FloMasters does with the details you give when you book or ask for a callback.">
   <PageHero title="Privacy" lead="What happens to the details you give me" />
@@ -16,7 +16,7 @@ import { facts, isPublicBuild, show } from "../data/facts";
       <p>To limit repeated requests, I keep a count in Upstash for 10 minutes using a code derived from your network address.</p>
       <p>Your browser remembers your number in this tab so you don’t have to retype it. It also passes your visit details to the next page in this tab, not in the web address. Close the tab when you’re done on a shared device.</p>
       <h2>How long I keep it</h2>
-      <p>{show("laborWarranty") ? "Job records are kept for as long as your guarantee and my tax records need them." : "The site keeps no copy of your request. I have it in my email, and in Google Calendar if I add your visit there."} Ask and I'll delete anything I don't have to keep.</p>
+      <p>The site keeps no copy of your request. I have it in my email, and in Google Calendar if I add your visit there. Resend keeps the emails it sends for 30 days. To ask about your details or have them deleted, use the number or email below.</p>
       <h2>Where the service area map comes from</h2>
       <p>The map is drawn from U.S. Census Bureau data, and its predicted tide is worked out from NOAA data.</p>
       <h2>Questions</h2>
@@ -26,7 +26,5 @@ import { facts, isPublicBuild, show } from "../data/facts";
 </Base>
 
 <style>
-  .prose { max-width: 46rem; }
-  .prose h2 { font-size: var(--step-2); margin-top: var(--space-4); }
   .draft { background: #fff4cc; border: 1px solid #f0d27a; padding: 0.9rem 1.1rem; border-radius: var(--radius); }
 </style>
