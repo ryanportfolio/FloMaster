@@ -15,7 +15,7 @@ import pricesArt from "../assets/howiwork/prices.png";
 import partArt from "../assets/howiwork/part.png";
 import clothArt from "../assets/howiwork/cloth.png";
 import warrantyArt from "../assets/howiwork/warranty.png";
-import { facts } from "../data/facts";
+import { facts, isPublicBuild, show } from "../data/facts";
 import { cities } from "../data/area";
 import { dpor } from "../data/faq";
 import { CITIES, REST } from "./zipchart/shapes";
@@ -46,13 +46,14 @@ const phases = [
     <div class="rb">
       <h2 id="ab-why">Why I started FloMasters</h2>
       <p class="lead">I've been a plumber for <Fact k="yearsInTrade" />, and I started FloMasters to give customers what I'd want in my own house</p>
+      {!show("quoting", "workPromises") && <p>FloMasters is my own business. I work on homes and small businesses across Hampton Roads and Williamsburg.</p>}
       <FactBlock k="quoting"><p>That means a straight answer, a fair price written down before the work starts, and the same person from the phone call to the clean-up.</p></FactBlock>
       <FactBlock k="workPromises"><p>There's no call center and no sales team. When you call, I pick up, or I call you back as soon as I'm out from under the sink. When you book, I'm the one who turns up, and I'm the one who stands behind the work.</p></FactBlock>
     </div>
-    <Photo src={hero} fact="hero" alt="Antonio beside his van, shelves of parts inside" widths={[480, 768, 1080]} sizes="(min-width: 900px) 25rem, 100vw" class="r-van" shot="Antonio with the van" />
+    {!isPublicBuild && <Photo src={hero} fact="hero" alt="Antonio beside his van, shelves of parts inside" widths={[480, 768, 1080]} sizes="(min-width: 900px) 25rem, 100vw" class="r-van" shot="Antonio with the van" />}
   </section>
 
-  <section class="row row--how" aria-labelledby="ab-how">
+  {show("workPromises", "laborWarranty") && <section class="row row--how" aria-labelledby="ab-how">
     <div class="rb">
       <h2 id="ab-how">How I work, on every job</h2>
       <FactBlock k="workPromises">
@@ -74,7 +75,7 @@ const phases = [
         </div>
       </FactBlock>
     </div>
-  </section>
+  </section>}
 
 
   <section class="row row--full" aria-labelledby="ab-creds">
@@ -92,16 +93,17 @@ const phases = [
         </svg>
       </div>
       <div class="cz-body">
-        <h2 id="ab-creds">Licensed and insured</h2>
+        <h2 id="ab-creds">{show("insurance") ? "Licensed and insured" : "Licensed in Virginia"}</h2>
         <ul class="cz-list" role="list">
           <li><Icon name="shield" /><span><strong>Virginia Master Plumber</strong><a href={dpor} rel="noopener">Licensed by Virginia DPOR</a></span></li>
-          <li><Icon name="shield" /><span><strong><Fact k="insurance" /></strong></span></li>
-          <li><Icon name="shield" /><span><strong><Fact k="bonded" /></strong></span></li>
-          {facts.contractorLicense.status === "confirmed" ? <li><Icon name="shield" /><span><strong>{facts.contractorLicense.value}</strong></span></li> : <li class="tags-only"><Icon name="shield" /><span><strong><Fact k="contractorLicense" /></strong></span></li>}
+          {show("insurance") && <li><Icon name="shield" /><span><strong><Fact k="insurance" /></strong></span></li>}
+          {show("bonded") && <li><Icon name="shield" /><span><strong><Fact k="bonded" /></strong></span></li>}
+          {!show("insurance", "bonded") && <li><Icon name="valve" /><span><strong><Fact k="yearsInTrade" /> in the trade</strong></span></li>}
+          {!show("contractorLicense") ? null : facts.contractorLicense.status === "confirmed" ? <li><Icon name="shield" /><span><strong>{facts.contractorLicense.value}</strong></span></li> : <li class="tags-only"><Icon name="shield" /><span><strong><Fact k="contractorLicense" /></strong></span></li>}
         </ul>
         <div class="cz-call">
           <a class="call num" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>
-          <p>Call or text, you get me</p>
+          <p>{show("workPromises") ? "Call or text, you get me" : "Call or text"}</p>
         </div>
       </div>
     </div>

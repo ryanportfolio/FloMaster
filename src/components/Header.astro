@@ -3,21 +3,22 @@ import Logo from "./Logo.astro";
 import Icon from "./Icon.astro";
 import TagSwitch from "./TagSwitch.astro";
 import Fact from "./Fact.astro";
-import { facts, isPublicBuild } from "../data/facts";
+import { facts, show } from "../data/facts";
+const classA = show("contractorClass");
 interface Props { plate?: boolean }
 const { plate = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const nav = [
   { href: "/residential", label: "Home services" },
   { href: "/commercial", label: "Commercial" },
-  { href: "/pricing", label: "Prices" },
+  { href: "/pricing", label: show("priceRanges") ? "Prices" : "Fees" },
   { href: "/service-area", label: "Service area" },
   { href: "/about", label: "About" },
 ];
 ---
 <header class="site-header on-navy">
-  {/* Prototype only: sticky-header offsets and the tag fixes (no visible bar) */}
-  {!isPublicBuild && <TagSwitch />}
+  {/* Sticky-header offsets and keyboard focus fixes (no visible bar) */}
+  <TagSwitch />
   <div class="bar wrap">
     <a class="brand" href="/" aria-label="FloMasters Plumbing and Drains, home">
       <Logo class="brand-logo" />
@@ -52,9 +53,9 @@ const nav = [
       <div data-scroll-content>
         <div class="license-band on-navy">
           <p class="license wrap">
-            <span class="cls"><Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact></span>
-            <span class="wide" aria-hidden="true">·</span>
-            <span>Master Plumber</span>
+            <span class="cls">{classA ? <Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact> : "Virginia Master Plumber"}</span>
+            {classA && <span class="wide" aria-hidden="true">·</span>}
+            {classA && <span>Master Plumber</span>}
           </p>
         </div>
         <slot />
@@ -65,9 +66,9 @@ const nav = [
 ) : (
   <div class="license-band on-navy">
     <p class="license wrap">
-      <span class="cls"><Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact></span>
-      <span class="wide" aria-hidden="true">·</span>
-      <span>Master Plumber</span>
+      <span class="cls">{classA ? <Fact k="contractorClass" plain><span class="wide">Virginia </span>Class A contractor</Fact> : "Virginia Master Plumber"}</span>
+      {classA && <span class="wide" aria-hidden="true">·</span>}
+      {classA && <span>Master Plumber</span>}
     </p>
   </div>
 )}

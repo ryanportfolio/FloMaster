@@ -1,6 +1,10 @@
 // Every business fact on the site lives here. Pages read values only from this
-// file. "open" facts render with a "confirm this" tag in the prototype and fail
-// the public build (scripts/build-public.mjs).
+// file. "open" facts render with a "confirm this" tag in the prototype. The public
+// build leaves them out: pages ask show("factKey") first, and reading the value of an
+// open fact stops that build. Set a fact's status to "confirmed" once the owner has
+// answered its question and its content comes back by itself.
+
+export const isPublicBuild = import.meta.env.PUBLIC_BUILD === "1";
 
 export type Fact = {
   code: string;
@@ -68,7 +72,23 @@ export const facts = {
 
 export type FactKey = keyof typeof facts;
 
-// Photo stand-ins: AI-generated, replaced by real photos before launch.
+// True when every named fact may be shown in this build.
+export const show = (...keys: FactKey[]) => !isPublicBuild || keys.every((k) => facts[k].status === "confirmed");
+
+// Makes reading one field stop the public build while its fact is open.
+export function guard<T extends object>(row: T, field: keyof T, k: FactKey): T {
+  if (show(k)) return row;
+  return Object.defineProperty({ ...row }, field, {
+    enumerable: true,
+    get() { throw new Error(`Public build: "${k}" (${facts[k].code}) is not confirmed, so its text can't be shown. Wrap it in show("${k}").`); },
+  });
+}
+for (const k of Object.keys(facts) as FactKey[]) (facts as Record<string, Fact>)[k] = guard<Fact>(facts[k], "value", k);
+
+// "Every fee is listed" is true only once every fee and price is.
+export const everyFee = show("priceRanges", "diagnosticFee", "cancellation", "permits");
+
+// Photo stand-ins: AI-generated. Photo.astro refuses to render one in the public build.
 export const photoFacts = {
   portrait: f("P25", "Owner portrait", "AI-generated stand-in", "Can we take a portrait of you in work clothes, outside, in morning light?", ["Confirmation"]),
   hero: f("P26", "Owner with van", "AI-generated stand-in", "Can we photograph you beside your van on a residential street?", ["About"]),
@@ -84,5 +104,3 @@ export const hoursRows = [
   { d: "Thu, Fri", t: "12PM - 5PM" },
   { d: "Sat, Sun", t: "8AM - 5PM" },
 ];
-
-export const isPublicBuild = import.meta.env.PUBLIC_BUILD === "1";

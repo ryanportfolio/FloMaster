@@ -1,9 +1,10 @@
 ---
 import Fact from '../Fact.astro';
 import { problems } from './problems';
+import { show } from '../../data/facts';
 ---
 <aside class="visit-fees" aria-label="Visit costs">
-  {problems.map(p => (
+  {show('priceRanges') && problems.map(p => (
     <div data-fees={p.slug} hidden>
       {p.prices.length > 1 && <p data-price-job>{p.service.title}</p>}
       <div data-price-rows>
@@ -20,13 +21,14 @@ import { problems } from './problems';
     <div><dt>Card fee</dt><dd><Fact k="cardFee" /></dd></div>
     <div><dt>After-hours fee</dt><dd>None</dd></div>
   </dl>
-  <details>
-    <summary>Fees and cancellation</summary>
+  {/* Without the diagnostic fee and the cancellation terms, the last step's list already says it all. */}
+  <details data-initial-fees={show('diagnosticFee', 'cancellation') ? undefined : ''}>
+    <summary>{show('cancellation') ? 'Fees and cancellation' : 'Other fees'}</summary>
     <dl class="fee-list">
-      <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>
+      {show('diagnosticFee') && <div><dt>Diagnostic fee</dt><dd><Fact k="diagnosticFee" /></dd></div>}
       <div data-initial-fees><dt>Card fee</dt><dd><Fact k="cardFee" /></dd></div>
       <div data-initial-fees><dt>After-hours fee</dt><dd><Fact k="afterHoursFee" /></dd></div>
     </dl>
-    <p class="cancel-note"><Fact k="cancellation" />.</p>
+    {show('cancellation') && <p class="cancel-note"><Fact k="cancellation" />.</p>}
   </details>
 </aside>

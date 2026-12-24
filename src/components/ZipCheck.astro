@@ -2,7 +2,8 @@
 // "Do you cover my ZIP?" Answers yes, no, or "call me to check" from src/data/area.ts.
 import Fact from "./Fact.astro";
 import { zips, sometimes } from "../data/area";
-import { facts } from "../data/facts";
+import { facts, show } from "../data/facts";
+const sure = show("zipList");
 interface Props { id?: string }
 const { id = "zip" } = Astro.props;
 ---
@@ -13,8 +14,8 @@ const { id = "zip" } = Astro.props;
     <button class="btn btn--navy" type="submit">Check</button>
   </div>
   <p class="result" id={`${id}-result`} role="status" data-result></p>
-  <template data-yes><strong>Yes, I cover {"{city}"}.</strong> <a href="/book">Request a visit</a> or call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</template>
-  <template data-maybe><strong>Call me to check.</strong> Parts of {"{city}"} are a longer drive, so it depends on the job: <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</template>
+  <template data-yes><strong>{sure ? <>Yes, I cover {"{city}"}.</> : <>{"{city}"} is in my service area.</>}</strong> <a href="/book">Request a visit</a> or call <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</template>
+  <template data-maybe><strong>Call me to check.</strong> {sure ? <>Parts of {"{city}"} are a longer drive, so it depends on the job:</> : <>I need to confirm this part of {"{city}"}:</>} <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</template>
   <template data-no><strong>That ZIP isn't on my list.</strong> In Hampton Roads or Williamsburg? Call to check: <a href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a>.</template>
   <template data-bad>Enter a 5-digit ZIP code, for example 23510.</template>
 </form>

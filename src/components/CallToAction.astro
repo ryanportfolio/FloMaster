@@ -5,7 +5,7 @@ import ServiceHours from "./ServiceHours.astro";
 import WorkOrderSlip from "./WorkOrderSlip.astro";
 import Icon from "./Icon.astro";
 import Fact from "./Fact.astro";
-import { facts } from "../data/facts";
+import { facts, show } from "../data/facts";
 interface Props { title?: string }
 const { title = "Need a plumber?" } = Astro.props;
 ---
@@ -21,7 +21,7 @@ const { title = "Need a plumber?" } = Astro.props;
         </ul>
         <div class="foot">
           <ServiceHours />
-          <p class="stamp">Licensed, <Fact k="bonded" plain text="bonded" /><br />and <Fact k="insurance" plain text="insured" /></p>
+          <p class="stamp">{show("bonded", "insurance") ? <>Licensed, <Fact k="bonded" plain text="bonded" /><br />and <Fact k="insurance" plain text="insured" /></> : <>Virginia<br />Master Plumber</>}</p>
         </div>
       </WorkOrderSlip>
     </div>

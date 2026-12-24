@@ -206,7 +206,7 @@ export function initChart(root: HTMLElement): Chart {
     tagOn = kind !== "bad";
     tag.hidden = !tagOn;
     if (!tagOn) return;
-    tag.innerHTML = kind === "yes" ? `Yes, I cover ${zip}` : kind === "maybe" ? `<b>${zip}</b><span>Call me to check</span>` : `<span>${zip} isn't on my list</span><span>Call me to check</span>`;
+    tag.innerHTML = kind === "yes" ? `${zip}: in my area` : kind === "maybe" ? `<b>${zip}</b><span>Call me to check</span>` : `<span>${zip} isn't on my list</span><span>Call me to check</span>`;
     tag.classList.toggle("dash", kind === "maybe");
     // An outside answer runs as two full-width lines; beside a dot on a phone (sticky bar shown) it
     // keeps its usual width, so it fits next to the dot near the top instead of under the bar.

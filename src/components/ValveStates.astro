@@ -4,6 +4,7 @@
 // On the home page (tone "navy") they sit on one drawn main that runs from the edge of the page to a broken
 // end, and valve/WaterRoom.astro lets the water out there. The valve advice is an open fact (valveTypes) until
 // Antonio confirms it.
+import { show } from "../data/facts";
 import FactBlock from "./FactBlock.astro";
 import ValveArt from "./valve/ValveArt.astro";
 import handleUrl from "virtual:valve-handle-scene-url";
@@ -11,6 +12,10 @@ import { bundleInlineScript, minifyInlineJs } from "../scripts/inline-bundle";
 interface Props { tone?: "navy" | "light"; level?: 2 | 3; step?: string; class?: string }
 const { tone = "light", level = 2, step, class: cls } = Astro.props;
 const Title = level === 3 ? "h3" : "h2";
+// While Antonio's own advice is open, the public build keeps the drawings with how each kind of
+// valve works in general, and says nothing about which ones he sees or recommends.
+const advised = show("valveTypes");
+const Advice = advised ? FactBlock : Fragment;
 const main = tone === "navy";
 const valveBoot = main
   ? minifyInlineJs("valve-boot-lazy", `(() => {
@@ -56,13 +61,13 @@ const valveBoot = main
   <div class="vs-box">
     <Title class="vs-title">{step && <span class="vs-step">{step}</span>}<span>Turn off the main water shut-off</span></Title>
     <p class="vs-where">It's usually where the water line comes into the house: garage, utility room, under the kitchen sink or crawlspace.</p>
-    <FactBlock k="valveTypes">
+    <Advice k="valveTypes">
       <div class="vs-grid">
         <button type="button" class="vs-valve vs-valve--wheel" aria-pressed="false" data-valve>
           <ValveArt kind="wheel" main={main} />
           <span class="vs-text">
             <span class="vs-name">Wheel valve</span>
-            <span class="vs-how">Turn it right, clockwise, until it stops.</span>
+            <span class="vs-how">{advised ? "Turn it right, clockwise, until it stops." : "Clockwise closes it."}</span>
             <span class="vs-state" data-valve-state>Open</span>
           </span>
         </button>
@@ -70,12 +75,12 @@ const valveBoot = main
           <ValveArt kind="lever" main={main} />
           <span class="vs-text">
             <span class="vs-name">Lever valve</span>
-            <span class="vs-how">A quarter turn. Lever across the pipe means off.</span>
+            <span class="vs-how">{advised ? "A quarter turn. Lever across the pipe means off." : "Closed when the lever sits at a right angle to the pipe."}</span>
             <span class="vs-state" data-valve-state>Open</span>
           </span>
         </button>
       </div>
-    </FactBlock>
+    </Advice>
   </div>
   <slot />
 </div>

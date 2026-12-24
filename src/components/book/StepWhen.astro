@@ -1,4 +1,5 @@
 ---
+import { show } from "../../data/facts";
 import { calendarMonths } from "./schedule";
 const [month] = calendarMonths();
 const first = month.days[0];
@@ -23,7 +24,7 @@ const first = month.days[0];
     <template data-unavailable><span class="unavailable" aria-hidden="true"></span></template>
   </div>
   <div class="arrival">
-    <h2 id="when-arrival">Arrival windows</h2>
+    <h2 id="when-arrival">{show("windows") ? "Arrival windows" : "Preferred time"}</h2>
     <p class="caption" id="when-selected-day">{first.label}</p>
     <div class="windows" role="radiogroup" aria-labelledby="when-arrival when-selected-day" aria-describedby="err-when" data-windows>
       {first.windows.map((win) => (

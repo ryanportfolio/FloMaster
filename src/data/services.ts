@@ -5,6 +5,7 @@ import waterHeater from "../assets/photos/water-heater.jpg";
 import leakRepair from "../assets/photos/leak-repair.jpg";
 import fixtures from "../assets/photos/fixtures.jpg";
 import sewer from "../assets/photos/sewer.jpg";
+import { guard, show } from "./facts";
 import { prices, summary } from "./prices.js";
 
 export type Service = {
@@ -25,7 +26,7 @@ export type Service = {
   options: string;
 };
 
-export const services: Service[] = [
+const allServices: Service[] = [
   {
     slug: "drains",
     title: "Drain clearing",
@@ -108,4 +109,40 @@ export const services: Service[] = [
   },
 ];
 
-export const priceSummary = (s: Service) => summary(s.prices);
+// The public build's wording while the facts behind the copy above are open: general plumbing
+// information, with no promise about how Antonio works or what a job costs.
+const plain: Record<string, { intro: string; options: string }> = {
+  drains: {
+    intro: "Grease in the kitchen line and hair in the tub are common causes of a blocked drain. When several drains back up at once, the blockage is often further down, toward the sewer.",
+    options: "One blocked fixture is usually a clearing job. If the same line keeps blocking, something in the pipe itself may be catching, and that section may need repair.",
+  },
+  "water-heaters": {
+    intro: "No hot water, a leaking tank and rust in the water can each have a different cause. A failed element, thermostat or valve can often be replaced on its own. A tank that has rusted through can't be repaired.",
+    options: "Age and the state of the tank decide it. A sound tank with a failed part can usually be repaired. A tank leaking through its own wall needs replacing.",
+  },
+  "leaks-and-pipes": {
+    intro: "Older homes can still have galvanized steel or early copper lines, which corrode over time. Water can show up well away from the spot where the pipe failed, so finding the source comes first.",
+    options: "One leak in sound pipe needs one repair. When the pipe is corroding along its length, new leaks tend to follow, and replacing the run can make more sense.",
+  },
+  fixtures: {
+    intro: "A running toilet can waste a lot of water without making much noise. The cause is often a worn flapper, fill valve or cartridge, not the whole fixture.",
+    options: "Worn parts inside a toilet or faucet can often be replaced. A cracked tank or bowl, or a badly corroded faucet body, means a new fixture.",
+  },
+  "sewer-lines": {
+    intro: "Gurgling drains, sewage smells or a yard that's wet over the line can all mean trouble in the sewer pipe. A camera sent down the line shows where the problem is and what is causing it.",
+    options: "Roots at one joint may only need cutting or a spot repair. A line that has collapsed, or cracked in several places, may need replacing.",
+  },
+};
+
+export const services: Service[] = allServices.map((s) => guard({
+  ...s,
+  ...(show("workPromises", "quoting") ? {} : plain[s.slug]),
+  // Gas work is left out until serviceList is confirmed: Virginia licenses gas fitting separately.
+  ...(show("serviceList") ? {} : { short: s.short.replace("Gas and electric tank water heater", "Tank water heater") }),
+  covers: s.covers
+    .filter((c) => show("permits") || !/permit/i.test(c))
+    .map((c) => show("serviceList") ? c : c.replace("Gas and electric tank heaters", "Tank water heaters").replace("Thermostats, elements and gas valves", "Thermostats and elements")),
+  prices: s.prices.map((p) => guard(p, "range", "priceRanges")),
+}, "timeOnSite", "priceRanges"));
+
+export const priceSummary =(s: Service) => summary(s.prices);

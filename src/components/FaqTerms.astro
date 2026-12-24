@@ -9,7 +9,7 @@ import FaqKey from "./FaqKey.astro";
 import FaqAnswer from "./FaqAnswer.astro";
 import Chevron from "./Chevron.astro";
 import { groups } from "../data/faq";
-import { facts } from "../data/facts";
+import { facts, show } from "../data/facts";
 import { cities } from "../data/area";
 ---
 <section class="section fa">
@@ -17,7 +17,7 @@ import { cities } from "../data/area";
     <article class="sheet" aria-labelledby="terms-h">
       <header class="sh-top">
         <div>
-          <h2 id="terms-h">The terms on every job</h2>
+          <h2 id="terms-h">{show("laborWarranty", "quoting", "cancellation") ? "The terms on every job" : "Fees, callbacks and emergencies"}</h2>
         </div>
         <p class="sh-no">Va. Master Plumber</p>
       </header>
@@ -41,7 +41,7 @@ import { cities } from "../data/area";
 
       <footer class="sh-foot">
         <p>Question not on here? Call or text <a class="num" href={`tel:${facts.phoneHref.value}`}>{facts.phone.value}</a> and I'll answer it.</p>
-        <button type="button" class="btn btn--ghost sh-print" data-print>Print these terms</button>
+        <button type="button" class="btn btn--ghost sh-print" data-print>{show("laborWarranty", "quoting", "cancellation") ? "Print these terms" : "Print these answers"}</button>
       </footer>
     </article>
   </div>

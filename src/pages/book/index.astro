@@ -8,13 +8,13 @@ import StepWhen from "../../components/book/StepWhen.astro";
 import VisitFees from "../../components/book/VisitFees.astro";
 import CallbackForm from "../../components/CallbackForm.astro";
 import TagSwitch from "../../components/TagSwitch.astro";
-import { facts, isPublicBuild } from "../../data/facts";
+import { facts, show } from "../../data/facts";
 import { problems } from "../../components/book/problems";
 import "../../styles/visit.css";
 ---
-<Base focused title="Request a visit" description="Request a FloMasters plumbing visit. Wait for Antonio to confirm the time by text.">
+<Base focused title="Request a visit" description="Request a plumbing visit from FloMasters in Hampton Roads or Williamsburg. Pick a preferred time; the visit is booked once Antonio confirms it with you.">
   <div class="visit">
-    {!isPublicBuild && <TagSwitch />}
+    <TagSwitch />
     <header class="visit-head" data-reveal="off">
       <a href="/" aria-label="FloMasters home"><Logo class="visit-logo" /></a>
       <a class="call-link" href={`tel:${facts.phoneHref.value}`}><Icon name="phone" /> Call Antonio</a>
@@ -98,7 +98,7 @@ import "../../styles/visit.css";
       <div class="send" data-reveal="off" hidden>
         <button class="primary" type="submit" data-submit disabled data-needs-js>Request this time</button>
         <p data-send-error role="status"></p>
-        <p class="hint"><Fact k="bookingConfirm" text="I'll confirm your appointment soon." /></p>
+        <p class="hint">{show("bookingConfirm") ? <Fact k="bookingConfirm" text="I'll confirm your appointment soon." /> : "Your time isn't booked until I confirm it with you."} <a href="/privacy">Privacy</a></p>
       </div>
     </form>
     <section id="callback" data-reveal="off" hidden>

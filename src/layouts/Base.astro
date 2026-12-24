@@ -5,7 +5,8 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import StickyBar from "../components/StickyBar.astro";
-import { facts, isPublicBuild } from "../data/facts";
+import { facts, isPublicBuild, workingHours } from "../data/facts";
+import { cities } from "../data/area";
 import revealJs from "../scripts/reveal.js?raw";
 import { minifyInlineJs } from "../scripts/inline-bundle";
 import logoStatic from "../assets/logo-static.svg?raw";
@@ -13,8 +14,24 @@ import logoStatic from "../assets/logo-static.svg?raw";
 const logoInner = logoStatic.replace(/^<svg[^>]*>\s*/, "").replace(/\s*<\/svg>\s*$/, "");
 (Astro.locals as Record<string, unknown>).__fmLogoMark = true;
 
-interface Props { title: string; description: string; plate?: boolean; darkHero?: boolean; focused?: boolean }
-const { title, description, plate = false, darkHero = false, focused = false } = Astro.props;
+interface Props { title: string; description: string; plate?: boolean; darkHero?: boolean; focused?: boolean; noindex?: boolean; business?: boolean }
+// `noindex` keeps a page out of search in every build. `business` adds the business's details for
+// search engines (home page only).
+const { title, description, plate = false, darkHero = false, focused = false, noindex = false, business = false } = Astro.props;
+const hidden = noindex || !isPublicBuild;
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, "$1"), Astro.site).href;
+const shareImage = new URL("/share.png", Astro.site).href;
+// Confirmed facts only. There is no street address, because none is confirmed for publishing.
+const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const clock = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const plumber = {
+  "@context": "https://schema.org", "@type": "Plumber", "@id": new URL("/#business", Astro.site).href,
+  name: facts.name.value, url: new URL("/", Astro.site).href, image: shareImage,
+  telephone: facts.phoneHref.value, email: facts.email.value,
+  founder: { "@type": "Person", name: facts.owner.value },
+  areaServed: cities.map((name) => ({ "@type": "City", name: `${name}, Virginia` })),
+  openingHoursSpecification: workingHours.map(([opens, closes], i) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: `https://schema.org/${days[i]}`, opens: clock(opens), closes: clock(closes) })),
+};
 const revealMin = !plate ? minifyInlineJs("reveal", revealJs) : "";
 const tagInitMin = !isPublicBuild ? minifyInlineJs("tag-init", `(() => {
   const apply = (fromUrl) => {
@@ -40,7 +57,22 @@ const fullTitle = title === "home" ? `${facts.name.value} | Master plumber in Ha
     {darkHero && <style is:inline>@media screen and (forced-colors:none){html.dark-hero,html.dark-hero body{background:#0c1b30}}</style>}
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {!isPublicBuild && <meta name="robots" content="noindex, nofollow" />}
+    {hidden ? <meta name="robots" content="noindex, nofollow" /> : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={facts.name.value} />
+        <meta property="og:title" content={fullTitle} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="FloMasters logo over an engraving of a house cut open to show its pipes" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    {business && !hidden && <script type="application/ld+json" is:inline set:html={JSON.stringify(plumber)}></script>}
     <meta name="theme-color" content="#0c1b30" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={slabUrl} as="font" type="font/woff2" crossorigin fetchpriority="high" />

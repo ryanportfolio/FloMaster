@@ -1,6 +1,7 @@
 ---
 import sceneUrl from 'virtual:copper-scene-url';
 import { minifyInlineJs } from '../scripts/inline-bundle';
+import { show } from '../data/facts';
 
 const zoomBoot = minifyInlineJs("zoom-story-boot", `(() => {
   const section = document.querySelector('#zoom');
@@ -70,7 +71,7 @@ const stages = [
     </div>
     <div class="record">
       <div class="readout" aria-hidden="true">
-        <div class="index"><span class="count">05 <i>/</i> 05</span></div>
+        <div class="index"><span class="count">05 <i>/</i> 05</span>{!show("sampleJob") && <span>Animation, not a real job</span>}</div>
         <div class="steps">
           {stages.map(([label, title], i) => (
             <div class="step" data-current={i === 4 ? '' : undefined}>
@@ -82,7 +83,7 @@ const stages = [
       </div>
     </div>
     <i class="tail" aria-hidden="true"></i>
-    <p class="visually-hidden">A copper pipe sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. A torch heats each end of the new coupling and solder runs round both joints. With the water back on, an X-ray view shows water running through the joint while the outside stays dry.</p>
+    <p class="visually-hidden">{!show("sampleJob") && "Animation, not a real job. "}A copper pipe sprays from a pinhole at a corroded joint. With the water off, the old joint is cut out and new copper is fitted. A torch heats each end of the new coupling and solder runs round both joints. With the water back on, an X-ray view shows water running through the joint while the outside stays dry.</p>
   </div>
 </section>
 

@@ -8,7 +8,8 @@ import Photo from "./Photo.astro";
 import Fact from "./Fact.astro";
 import CardBack from "./CardBack.astro";
 import truck from "../assets/photos/truck.jpg";
-import { facts } from "../data/facts";
+import Drawing from "./Drawing.astro";
+import { isPublicBuild, show } from "../data/facts";
 import { dpor } from "../data/faq";
 interface Props { title: string }
 const { title } = Astro.props;
@@ -20,10 +21,11 @@ const { title } = Astro.props;
       <a class="hl" href={dpor} rel="noopener">
         <span class="hl-n">Licensed</span>
       </a>
-      <p class="ca"><span class="ca-k">Class A</span><span class="ca-t"><Fact k="contractorClass" text="Virginia contractor" />, licensed for jobs of any size</span></p>
+      {!show("contractorClass") && <p class="ca"><span class="ca-k">Virginia</span><span class="ca-t">Master Plumber</span></p>}
+      {show("contractorClass") && <p class="ca"><span class="ca-k">Class A</span><span class="ca-t"><Fact k="contractorClass" text="Virginia contractor" />, licensed for jobs of any size</span></p>}
     </div>
     <div class="ah-art">
-      <Photo src={truck} fact="van" alt="Navy FloMasters pickup with a white service body, the logo on the door and side, and pipe on the roof rack, parked on a tree-lined street" widths={[240, 480, 768]} sizes="(min-width: 960px) 400px, 8rem" class="ah-pic" shot="lettering concept" priority />
+      {isPublicBuild ? <Drawing plate="house" class="ah-pic ah-drawing" alt="Engraving: a house cut open from roof to sewer, showing the path of the water" /> : <Photo src={truck} fact="van" alt="Navy FloMasters pickup with a white service body, the logo on the door and side, and pipe on the roof rack, parked on a tree-lined street" widths={[240, 480, 768]} sizes="(min-width: 960px) 400px, 8rem" class="ah-pic" shot="lettering concept" priority />}
       <CardBack class="ah-card" />
     </div>
   </div>

@@ -6,7 +6,7 @@
 import FactBlock from "../FactBlock.astro";
 import Icon from "../Icon.astro";
 import sceneUrl from "virtual:repair-scene-url";
-import { facts } from "../../data/facts";
+import { facts, show } from "../../data/facts";
 import { minifyInlineJs } from "../../scripts/inline-bundle";
 const repairBoot = minifyInlineJs("repair-first-boot", `(() => {
   const root = document.getElementById("repair-first");
@@ -67,7 +67,8 @@ const repairBoot = minifyInlineJs("repair-first-boot", `(() => {
 
 // The marked words are highlighted only while the rule still contains them.
 const MARKED = "give you the price for both";
-const rule = facts.repairRule.value.replace(/'/g, "’");
+const promised = show("repairRule");
+const rule = promised ? facts.repairRule.value.replace(/'/g, "’") : "";
 const at = rule.indexOf(MARKED);
 const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MARKED, rule.slice(at + MARKED.length)];
 ---
@@ -77,8 +78,12 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
       <span class="rf-qm" aria-hidden="true">“</span>
       <p>“{before}{marked && <mark>{marked}</mark>}{after}”</p>
     </blockquote>
+    <Fragment slot="unconfirmed">
+      <h2>One bad joint in an old pipe</h2>
+      <p class="rf-who">The drawing finds the joint that leaks and seals it with new solder. The rest of the pipe stays where it is.</p>
+    </Fragment>
   </FactBlock>
-  <p class="rf-who"><strong>Antonio Spence</strong>, Virginia Master Plumber</p>
+  {promised && <p class="rf-who"><strong>Antonio Spence</strong>, Virginia Master Plumber</p>}
 
   <figure class="rf" id="repair-first" data-scene={sceneUrl}>
     <div class="rf-stage">
@@ -91,7 +96,7 @@ const [before, marked, after] = at < 0 ? [rule, "", ""] : [rule.slice(0, at), MA
     </div>
     <figcaption class="visually-hidden">Drawing: an old copper pipe run on a wall. An X-ray loupe scans along it, finds the one leaking joint, and shows new solder sealing it; the rest of the run stays as it is.</figcaption>
   </figure>
-  <p class="rf-more"><a href="/about">How I work <Icon name="arrow" class="i-arrow" /></a></p>
+  <p class="rf-more"><a href={show("workPromises") ? "/about" : "/residential/leaks-and-pipes"}>{show("workPromises") ? "How I work" : "Leaks and pipe repair"} <Icon name="arrow" class="i-arrow" /></a></p>
 </div>
 
 <script is:inline set:html={repairBoot}></script>
