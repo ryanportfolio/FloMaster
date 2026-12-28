@@ -14,8 +14,8 @@ Won't compromise on:
 
 ## Writing
 
-- Chat replies: `caveman` skill at ultra.
-- Files and anything for another reader: the `writing` skill, normal prose. Keep facts, caveats, exact quotations, code and identifiers.
+- Chat replies and files only agents read: `caveman` style.
+- Anything for another reader: the `writing` skill, normal prose. Keep facts, caveats, exact quotations, code and identifiers.
 - No jargon anywhere: say what a thing does in plain words. Define an unavoidable term the first time.
 
 ## CRITICAL: Verification
