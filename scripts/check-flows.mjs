@@ -1,9 +1,9 @@
 // Drives the booking, callback, tag-switch and repair flows in headed Chrome and
 // reports pass/fail for each check. Run after `astro build`.
 import { isDeepStrictEqual } from "node:util";
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { requestDates } from "../src/data/requestRules.js";
 import { startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 
 const timeout = 8000;
 const deadlineMs = 90_000;
@@ -20,8 +20,8 @@ async function run() {
   if (expired) { preview.stop(); return; }
   server = preview;
   const { base } = server;
-  step = "launch Chrome";
-  const chrome = await launchPlacedChrome({ place: "offscreen", purpose: "flow checks", timeout, args: ["--mute-audio"] });
+  step = "connect to the shared Chrome";
+  const chrome = await connectSharedChrome({ purpose: "flow checks" });
   if (expired) { await chrome.close(); return; }
   browser = chrome;
   const ctx = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });

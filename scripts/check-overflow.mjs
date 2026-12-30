@@ -1,12 +1,12 @@
 // Finds horizontal overflow at phone width (320 and 375) on every built page.
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 import fs from "node:fs";
 
 const pages = fs.readdirSync("dist", { recursive: true }).filter((f) => f.endsWith("index.html")).map((f) => "/" + f.replace(/\\/g, "/").replace(/index\.html$/, ""));
 const server = await startPreview();
 const base = server.base;
-const browser = await launchPlacedChrome({ place: "offscreen", purpose: "overflow check" });
+const browser = await connectSharedChrome({ purpose: "overflow check" });
 let bad = 0;
 try {
   for (const width of [320, 375]) {

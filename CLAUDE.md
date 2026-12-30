@@ -23,8 +23,8 @@ Won't compromise on:
 A clean `npm run build`, then the checks in `.claude/reference/commands.md` that cover the change, on the production build. There is no CI for them.
 
 - Never claim a check, or a visual result, you didn't run. Can't run it → say so plainly.
-- Visual checks: headed Chrome on the real GPU through `launchPlacedChrome()` (`scripts/lib/launch-chrome.mjs`). Never headless (WebGL falls back to the CPU), never minimized (rAF drops to 1 fps). Put this rule in every subagent prompt that does browser work.
-- Each parallel subagent launches its own Chrome that way. The `mcp__playwright-iso__*` tools are one browser shared by the whole session: one agent at a time. Never the shared playwright plugin or the app's Browser pane.
+- Visual checks: headed Chrome on the real GPU through `connectSharedChrome()` (`scripts/lib/shared-browser.mjs`); a separate one through `launchPlacedChrome()` only for frame timing, heavy 3D or special launch flags. Never headless (WebGL falls back to the CPU), never minimized (rAF drops to 1 fps). Put this rule in every subagent prompt that does browser work.
+- All sessions and subagents share one test Chrome: `connectSharedChrome()` (`scripts/lib/shared-browser.mjs`, needs `playwright` or `playwright-core` installed). Each parallel job uses its own `browser.newContext()` and ends with `browser.close()`, which leaves Chrome running for the others. Launch a separate one through `launchPlacedChrome()` only for frame-timing or performance measurements, heavy 3D, special launch flags, a visible window, a persistent profile, or crash and memory tests. The `mcp__playwright-iso__*` tools are one browser per session, shared by the main session and all its subagents (`--isolated` only keeps the profile in memory): use them from the main session or one subagent at a time. Never the shared playwright plugin or the app's Browser pane, which hold one browser and deadlock a second user.
 - No unit tests or type tests unless the user asks.
 
 ## Working rules

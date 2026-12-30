@@ -4,11 +4,11 @@
 // Run after `npm run build` whenever src/components/repair/ changes: node scripts/build-repair-posters.mjs
 import fs from "node:fs";
 import sharp from "sharp";
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 
 const server = await startPreview();
-const browser = await launchPlacedChrome({ place: "offscreen", args: ["--mute-audio"], purpose: "repair posters" });
+const browser = await connectSharedChrome({ purpose: "repair posters" });
 try {
   // Reduced motion: the scene draws the settled state at once.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, reducedMotion: "reduce" });

@@ -1,14 +1,14 @@
 // Runs axe-core (local node_modules copy) on every built page, WCAG 2.x A/AA
 // rules only, with tags off and on. Reports violations and "incomplete" items
 // that need a manual check. Run after `astro build`.
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 import fs from "node:fs";
 
 const axeSource = fs.readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const pages = fs.readdirSync("dist", { recursive: true }).filter((f) => f.endsWith("index.html")).map((f) => "/" + f.replace(/\\/g, "/").replace(/index\.html$/, ""));
 const server = await startPreview();
-const browser = await launchPlacedChrome({ place: "offscreen", purpose: "axe" });
+const browser = await connectSharedChrome({ purpose: "axe" });
 let violations = 0;
 const incomplete = new Map();
 try {
