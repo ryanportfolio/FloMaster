@@ -2,12 +2,12 @@
 // focused element has a visible focus style and is not hidden under the sticky
 // bottom bar, under the sticky header, or off screen (WCAG 2.4.7, 2.4.11).
 // Also measures interactive target sizes (2.5.8).
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 
 const pages = ["/", "/book", "/pricing", "/emergency", "/residential/drains", "/appointment", "/commercial", "/faq"];
 const server = await startPreview();
-const browser = await launchPlacedChrome({ place: "offscreen", purpose: "keyboard check" });
+const browser = await connectSharedChrome({ purpose: "keyboard check" });
 let problems = 0;
 try {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true });

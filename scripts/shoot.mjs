@@ -1,7 +1,7 @@
-// Screenshots pages at phone and desktop sizes in headed Chrome (offscreen).
+// Screenshots pages at phone and desktop sizes in the shared test Chrome (offscreen).
 // Usage: node scripts/shoot.mjs [--base http://localhost:4321] [--out D:/screenshots/FloMaster/run] [--tags on] path [path ...]
-import { launchPlacedChrome } from "./lib/launch-chrome.mjs";
 import { defaultPort, startPreview } from "./lib/preview.mjs";
+import { connectSharedChrome } from "./lib/shared-browser.mjs";
 import fs from "node:fs";
 
 const argv = process.argv.slice(2);
@@ -23,7 +23,7 @@ const viewports = {
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(wanted).hostname);
 const server = local ? await startPreview(Number(new URL(wanted).port || defaultPort)) : null;
 const base = local ? server.base : wanted.replace(/\/$/, "");
-const browser = await launchPlacedChrome({ place: "offscreen", purpose: "flomasters screenshots" });
+const browser = await connectSharedChrome({ purpose: "flomasters screenshots" });
 try {
   for (const [vp, ctxOpts] of Object.entries(viewports)) {
     const ctx = await browser.newContext(ctxOpts);
